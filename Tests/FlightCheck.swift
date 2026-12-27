@@ -1,0 +1,108 @@
+import Foundation
+import simd
+
+@main struct FlightCheck {
+    static func main() throws {
+        setbuf(stdout, nil)
+        var fixture = [Face]()
+        func panel(_ p: V, _ u: V, _ v: V) {
+            fixture.append(Face(a: Q(p, 10), b: Q(p + u, 0), c: Q(p + u + v, 1)))
+            fixture.append(Face(a: Q(p, 10), b: Q(p + u + v, 0), c: Q(p + v, 1)))
+        }
+        panel(V(-50, -50, 80), V(100, 0, 0), V(0, 100, 0))
+        for sign: Float in [-1, 1] {
+            panel(V(1.075 * sign, -55, 0), V(0, 110, 0), V(0, 0, 40))
+            panel(V(120, -30, 0), V(10 * sign, 80, 0), V(0, 0, 40))
+        }
+        let test = Solids(fixture.withUnsafeBytes { Data($0) })
+        for x: Float in [-30, 0, 15, 30] {
+            precondition(test.moved(V(x, 0, 180), by: V(0, 0, -189)).z > 81)
+            precondition(test.moved(V(x, 0, 60), by: V(0, 0, 189)).z < 79)
+        }
+        let lane = test.moved(V(0, -48, 18), by: V(10, 96, 0))
+        precondition(lane.y > 47.8 && abs(lane.x) < 0.026 && test.clear(lane))
+        let corner = test.moved(V(120, 40, 11), by: V(0, -110, 0))
+        precondition(corner.y > -23 && corner.y < -18 && test.clear(corner))
+        print("Thin roof in both directions, grid seams, 2.15 m alley and acute corner passed.")
+        let data = try Data(contentsOf: URL(fileURLWithPath: "Model/city.bin"), options: .mappedIfSafe)
+        let walls = Solids(data)
+        let pilot = Pilot(walls)
+        var roofs = 0
+        data.withUnsafeBytes { raw in
+            for face in raw.bindMemory(to: Face.self) where [19, 23, 24].contains(face.material) {
+                precondition(face.c.w == 1, "A roof material lacks collision")
+                roofs += 1
+            }
+        }
+        precondition(roofs > 10000)
+        let tower = walls.moved(V(-166, -661, 125), by: V(28, 41, -4))
+        let gherkin = walls.moved(V(289.5, 464, 68), by: V(0, 68, 0))
+        let roof = walls.moved(V(87, 485, 410), by: V(0, 0, -399))
+        print(roofs, "roof faces, impact positions", tower, gherkin, roof)
+        precondition(tower.y < -624 && walls.clear(tower))
+        precondition(gherkin.y < 476 && walls.clear(gherkin))
+        precondition(roof.z > 200 && walls.clear(roof))
+        for s in sites {
+            let eye = s.view.eye
+            let high = V(eye.x, eye.y, 550)
+            precondition(walls.clear(eye) && length(walls.moved(high, by: eye - high) - eye) < 0.02, s.name)
+        }
+        var flights = 0
+        var samples = 0
+        var instant = 0
+        for hz: Float in [30, 60, 120, 0] {
+            for i in sites.indices {
+                for j in sites.indices where i != j {
+                    pilot.camera = sites[i].view
+                    if !pilot.visit(j) {
+                        instant += 1
+                        print("No clear path", i + 1, j + 1)
+                    }
+                    var frame = 0
+                    while let route = pilot.route {
+                        let dt: Float = hz > 0 ? 1 / hz : [0.001, 0.250, 0.008, 0.016, 0.033, 0.010][frame % 6]
+                        let next = route.at(min(1, (route.time + min(dt, 1 / 24)) / route.seconds))
+                        let p = pilot.camera.eye
+                        pilot.update(dt)
+                        precondition(length(pilot.camera.eye - next.eye) < 0.01, "Unexpected change of position")
+                        let steps = max(1, Int(ceil(length(next.eye - p) / 0.205)))
+                        for k in 1...steps {
+                            let q = p + (next.eye - p) * (Float(k) / Float(steps))
+                            precondition(walls.clear(q), "Blocked route")
+                        }
+                        samples += steps
+                        frame += 1
+                        precondition(frame <= 900)
+                    }
+                    precondition(length(pilot.camera.eye - sites[j].view.eye) < 0.01)
+                    flights += 1
+                }
+            }
+        }
+        print(flights, "routes checked,", samples, "clearance samples,", instant, "instant changes")
+        precondition(instant == 0)
+        pilot.camera = sites[0].view
+        precondition(Tour.check(walls))
+        pilot.toggleTour()
+        for _ in 0..<1255 { pilot.update(1 / 60) }
+        precondition(pilot.touring != nil)
+        pilot.rotate(4, 1)
+        precondition(pilot.touring == nil)
+        print("Five tour shots checked at 240 Hz and manual interrupt passed.")
+        pilot.camera = sites[0].view
+        let initial = pilot.camera.yaw
+        pilot.keys = [124]
+        let duration = Float.pi * 2 * 46 / (1.52 * pilot.camera.fov)
+        for _ in 0..<400 { pilot.update(duration / 400) }
+        precondition(abs(pilot.camera.yaw - initial) < 0.001)
+        pilot.rotate(40, -1200)
+        precondition(pilot.camera.pitch > 1.56 && pilot.camera.yaw > initial)
+        pilot.rotate(-40, 2400)
+        precondition(pilot.camera.pitch < -1.56)
+        pilot.camera = sites[0].view
+        pilot.keys = [12]
+        for _ in 0..<600 { pilot.update(1 / 60) }
+        precondition(pilot.camera.eye.z >= 132)
+        print("Full turn, pitch, drag and outer altitude limit passed.")
+    }
+}

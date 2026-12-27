@@ -1,0 +1,341 @@
+import AppKit
+import Metal
+import QuartzCore
+
+final class Stage: NSView {
+    weak var app: CityApp!
+    let layer3D = CAMetalLayer()
+    var dragging = false
+    override var acceptsFirstResponder: Bool { true }
+    override var isFlipped: Bool { true }
+    override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
+    override func layout() {
+        super.layout()
+        app?.resize()
+    }
+    override func viewDidChangeBackingProperties() {
+        super.viewDidChangeBackingProperties()
+        app?.resize()
+    }
+    override func mouseDown(with e: NSEvent) {
+        dragging = !app.click(convert(e.locationInWindow, from: nil))
+    }
+    override func mouseUp(with e: NSEvent) { dragging = false }
+    override func mouseDragged(with e: NSEvent) {
+        guard dragging else { return }
+        if app.earlyHelp { app.hud.help = false }
+        app.pilot.rotate(Float(e.deltaX), Float(e.deltaY))
+    }
+    override func mouseMoved(with e: NSEvent) {
+        let pt = convert(e.locationInWindow, from: nil)
+        let hud = app.hud
+        if !hud.hiddenAll && app.pilot.touring == nil
+            && (hud.buttons.contains(where: { $0.contains(pt) }) || (hud.mapping && hud.pinAt(pt) != nil))
+        {
+            NSCursor.pointingHand.set()
+        } else {
+            NSCursor.arrow.set()
+        }
+        let hit = hud.mapping ? hud.pinAt(pt) : nil
+        if hud.hover != hit {
+            hud.hover = hit
+            hud.needsDisplay = true
+        }
+    }
+    override func scrollWheel(with e: NSEvent) {
+        app.pilot.zoom(-Float(e.scrollingDeltaY) * (e.hasPreciseScrollingDeltas ? 0.0035 : 0.072))
+    }
+    override func magnify(with e: NSEvent) { app.pilot.zoom(-Float(e.magnification)) }
+    override func keyDown(with e: NSEvent) { app.handle(e, true) }
+    override func keyUp(with e: NSEvent) { app.handle(e, false) }
+    override func flagsChanged(with e: NSEvent) {
+        app.pilot.slow = e.modifierFlags.contains(.option)
+        app.pilot.shift = e.modifierFlags.contains(.shift)
+    }
+}
+
+final class CityApp: NSObject, NSApplicationDelegate, NSWindowDelegate {
+    let stage = Stage(), hud = Overlay()
+    let r: Renderer, pilot: Pilot
+    let atlas: Atlas
+    var window: NSWindow!
+    var link: CADisplayLink!
+    var start = 0.0, last = 0.0, nextHUD = 0.0, lastReport = 0.0, noticeUntil = 0.0
+    var frames = 0
+    var pendingPhoto = false
+    var earlyHelp = true
+    let semaphore = DispatchSemaphore(value: 2)
+    var check: LiveCheck?
+    init(_ renderer: Renderer, _ map: Atlas) {
+        r = renderer
+        pilot = Pilot(r.walls)
+        atlas = map
+    }
+    func applicationDidFinishLaunching(_ notification: Notification) {
+        let main = NSMenu()
+        let bar = NSMenuItem()
+        let menu = NSMenu()
+        main.addItem(bar)
+        bar.submenu = menu
+        menu.addItem(withTitle: "About London", action: #selector(about), keyEquivalent: "").target = self
+        menu.addItem(.separator())
+        menu.addItem(withTitle: "Hide London", action: #selector(NSApplication.hide(_:)), keyEquivalent: "h")
+        menu.addItem(withTitle: "Quit London", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
+        NSApp.mainMenu = main
+        let screen = NSScreen.main?.visibleFrame.size ?? NSSize(width: 1440, height: 900)
+        let w = min(1500, screen.width - 64, (screen.height - 60) * 16 / 9)
+        window = NSWindow(
+            contentRect: NSRect(x: 0, y: 0, width: w, height: w * 9 / 16),
+            styleMask: [.titled, .resizable, .closable, .miniaturizable, .fullSizeContentView],
+            backing: .buffered, defer: false)
+        window.title = "London · The Shard and the City"
+        window.titleVisibility = .hidden
+        window.titlebarAppearsTransparent = true
+        window.minSize = NSSize(width: 820, height: 566)
+        window.backgroundColor = .black
+        window.isReleasedWhenClosed = false
+        window.collectionBehavior.insert(.fullScreenPrimary)
+        window.delegate = self
+        window.acceptsMouseMovedEvents = true
+        stage.layer3D.device = r.device
+        stage.layer3D.pixelFormat = .bgra8Unorm
+        stage.layer3D.framebufferOnly = false
+        stage.layer3D.maximumDrawableCount = 3
+        stage.layer3D.isOpaque = true
+        stage.layer = stage.layer3D
+        stage.wantsLayer = true
+        stage.app = self
+        hud.app = self
+        hud.atlas = atlas
+        hud.wantsLayer = true
+        hud.autoresizingMask = [.width, .height]
+        window.contentView = stage
+        hud.frame = stage.bounds
+        stage.addSubview(hud)
+        window.center()
+        window.makeKeyAndOrderFront(nil)
+        window.makeFirstResponder(stage)
+        NSApp.activate(ignoringOtherApps: true)
+        resize()
+        start = CACurrentMediaTime()
+        lastReport = start
+        if let i = args.firstIndex(of: "--live-check") { check = LiveCheck(args[i + 1]) }
+        link = stage.displayLink(target: self, selector: #selector(tick))
+        link.preferredFrameRateRange = CAFrameRateRange(minimum: 30, maximum: 60, preferred: 60)
+        link.add(to: .main, forMode: .common)
+    }
+    func resize() {
+        let s = stage.bounds.size
+        guard s.width > 0, s.height > 0 else { return }
+        let ratio = min(window.backingScaleFactor, 2200 / s.width, 1500 / s.height)
+        let size = NSSize(width: floor(s.width * ratio), height: floor(s.height * ratio))
+        if size != stage.layer3D.drawableSize {
+            stage.layer3D.drawableSize = size
+            r.reset = true
+        }
+        hud.frame = stage.bounds
+        hud.needsDisplay = true
+    }
+    func windowDidResignKey(_ notification: Notification) {
+        pilot.stop()
+        pilot.shift = false
+        pilot.slow = false
+        last = 0
+    }
+    func windowDidBecomeKey(_ notification: Notification) { r.reset = true }
+    func windowDidChangeOcclusionState(_ notification: Notification) {
+        if window.occlusionState.contains(.visible) { r.reset = true }
+    }
+    func windowWillClose(_ notification: Notification) {
+        link?.invalidate()
+        NSApp.terminate(nil)
+    }
+    func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool { true }
+    @objc func about() {
+        let alert = NSAlert()
+        alert.messageText = "London  ·  Shard & City"
+        alert.informativeText =
+            "A local study in glass, light and flight.\n\n© OpenStreetMap contributors, ODbL\nopenstreetmap.org/copyright\nContains Environment Agency information © Environment Agency and/or database right.\nSky by Sergej Majboroda and Jarod Guest, Poly Haven.\n\nP saves a picture to Pictures/London Flight. F shows the frame rate."
+        alert.runModal()
+    }
+    func notify(_ msg: String) {
+        hud.message = msg
+        noticeUntil = CACurrentMediaTime() + 3.1
+        hud.needsDisplay = true
+    }
+    func fly(_ n: Int) {
+        hud.mapping = false
+        hud.help = false
+        if !pilot.visit(n) { r.reset = true }
+        hud.needsDisplay = true
+    }
+    func play() {
+        pilot.toggleTour()
+        hud.mapping = false
+        hud.help = false
+        hud.hiddenAll = false
+        hud.needsDisplay = true
+        r.reset = true
+    }
+    func toggleMap() {
+        if pilot.touring != nil { pilot.stop() }
+        hud.hover = nil
+        hud.mapping.toggle()
+        hud.hiddenAll = false
+        hud.help = false
+        hud.needsDisplay = true
+    }
+    func light() {
+        r.light = Float((Int(r.light) + 1) % 3)
+        r.reset = true
+        hud.needsDisplay = true
+    }
+    func handle(_ e: NSEvent, _ down: Bool) {
+        let k = e.keyCode
+        if !down {
+            pilot.keys.remove(k)
+            return
+        }
+        guard !e.isARepeat else { return }
+        if [123, 124, 125, 126, 13, 0, 1, 2, 12, 14].contains(k) {
+            pilot.takeControl()
+            pilot.keys.insert(k)
+            if earlyHelp { hud.help = false }
+            return
+        }
+        if let t = e.charactersIgnoringModifiers, let n = Int(t), n >= 1, n <= sites.count {
+            fly(n - 1)
+            return
+        }
+        switch k {
+        case 15: play()
+        case 46: toggleMap()
+        case 4: hud.hiddenAll.toggle()
+        case 37: light()
+        case 35: pendingPhoto = true
+        case 3:
+            hud.metrics.toggle()
+            hud.hiddenAll = false
+        case 44:
+            earlyHelp = false
+            hud.help.toggle()
+            hud.hiddenAll = false
+        case 53:
+            pilot.stop()
+            hud.mapping = false
+            hud.help = false
+            hud.hiddenAll = false
+        case 49: pilot.stop()
+        default: break
+        }
+        hud.needsDisplay = true
+    }
+    func click(_ p: NSPoint) -> Bool {
+        if pilot.touring != nil {
+            pilot.stop()
+            hud.needsDisplay = true
+            return false
+        }
+        if hud.hiddenAll { return false }
+        for (i, b) in hud.buttons.enumerated() where b.contains(p) {
+            switch i {
+            case 0: toggleMap()
+            case 1: light()
+            case 2: pendingPhoto = true
+            case 4: play()
+            default:
+                earlyHelp = false
+                hud.help.toggle()
+                hud.needsDisplay = true
+            }
+            return true
+        }
+        if hud.mapping {
+            if let i = hud.pinAt(p) {
+                fly(i)
+                return true
+            }
+            if !hud.mapRect.contains(p) || (p.x > hud.mapRect.maxX - 54 && p.y < hud.mapRect.minY + 51) {
+                toggleMap()
+            }
+            return true
+        }
+        if hud.help && NSRect(x: 24, y: hud.bounds.height - 189, width: 345, height: 165).contains(p) {
+            hud.help = false
+            hud.needsDisplay = true
+            return true
+        }
+        return false
+    }
+    func photo() {
+        let url =
+            check?.folder
+            ?? FileManager.default.urls(for: .picturesDirectory, in: .userDomainMask)[0].appendingPathComponent(
+                "London Flight")
+        do {
+            try FileManager.default.createDirectory(at: url, withIntermediateDirectories: true)
+            let dst = url.appendingPathComponent("London-\(Int(Date().timeIntervalSince1970*1000)).png")
+            let w = Int(stage.layer3D.drawableSize.width)
+            let h = Int(stage.layer3D.drawableSize.height)
+            let photo = r.texture(w, h)
+            r.render(pilot.camera, photo) { _ in
+                DispatchQueue.global(qos: .userInitiated).async {
+                    do {
+                        try saveImage(photo, dst)
+                        DispatchQueue.main.async { self.notify("Saved in Pictures / London Flight") }
+                    } catch { DispatchQueue.main.async { self.notify("Couldn’t save the picture") } }
+                }
+            }
+        } catch { notify("Couldn’t create the pictures folder") }
+    }
+    @objc func tick(_ link: CADisplayLink) {
+        let t = CACurrentMediaTime()
+        if check == nil && (!window.isVisible || !window.occlusionState.contains(.visible)) {
+            last = 0
+            return
+        }
+        let dt = Float(last == 0 ? 1 / 60.0 : min(0.045, t - last))
+        last = t
+        pilot.update(dt)
+        if earlyHelp && t - start > 7.5 {
+            hud.help = false
+            earlyHelp = false
+        }
+        if t > noticeUntil { hud.message = "" }
+        // Once the still view has converged, the compositor can keep it. No repeated
+        // full-frame ray tracing while the user reads the map or leaves the window open.
+        let mayIdle = check == nil && !hud.metrics && !pendingPhoto && !r.reset && r.settledFrames >= 72
+        if mayIdle && r.matches(pilot.camera) {
+            if t > nextHUD {
+                hud.needsDisplay = true
+                nextHUD = t + 0.25
+            }
+            frames = 0
+            lastReport = t
+            return
+        }
+        guard semaphore.wait(timeout: .now()) == .success else { return }
+        guard let draw = stage.layer3D.nextDrawable() else {
+            semaphore.signal()
+            return
+        }
+        frames += 1
+        if t - lastReport >= 0.55 {
+            hud.fps = Int(round(Double(frames) / (t - lastReport)))
+            frames = 0
+            lastReport = t
+        }
+        if t > nextHUD {
+            hud.needsDisplay = true
+            nextHUD = t + 0.10
+        }
+        if pendingPhoto {
+            pendingPhoto = false
+            photo()
+        }
+        let s = semaphore
+        if let test = check { draw.addPresentedHandler { d in test.present(d.presentedTime) } }
+        r.render(pilot.camera, draw.texture, drawable: draw) { _ in s.signal() }
+        check?.step(self, t)
+    }
+}
