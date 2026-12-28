@@ -1,0 +1,9 @@
+.DS_Store
+.build/
+*.app/
+__pycache__/
+*.pyc
+London.zip
+Gallery/Flight-master.mp4
+
+London.zip.sha256

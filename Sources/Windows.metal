@@ -1,0 +1,285 @@
+inline float slot(float x, float centre, float halfWidth, float fp) {
+    return 1. - smoothstep(halfWidth - max(.001, fp * .5), halfWidth + max(.001, fp * .5), abs(x - centre));
+}
+inline float3 practicalWhite(float t) {
+    float3 tungsten = float3(1., .496, .204), neutral = float3(1., .887, .719), cold = float3(.488, .781, 1.);
+    return mix(mix(tungsten, neutral, smoothstep(.12, .61, t)), cold, smoothstep(.61, .96, t));
+}
+struct Suite {
+    float3 daylight, radiance;
+    float blinds;
+};
+inline Suite rooms(float2 uv, float2 slope, float2 panel, float fp, uint id, bool office, bool ground,
+                   thread const Day &l) {
+    float seed = rand(id + 191);
+    float storey = floor(uv.y);
+    float cells = ground ? 3. : office ? floor(3. + 4. * seed) : 2.;
+    float2 roomCell = float2(floor((uv.x + floor(seed * 7.)) / cells), storey);
+    float rnd = hash(roomCell, id);
+    float suite = hash(float2(roomCell.x, floor(storey * .5)), id + 71);
+    float tenant = hash(float2(floor((storey + 1.) / 3.), 81.), id);
+    float floorRand = hash(float2(storey, 62.), id);
+    float desk = hash(uv, id + 112);
+    float fill = ground ? .73 : office ? .41 : .333;
+    float usage = .40 * rnd + .27 * suite + .22 * floorRand + .11 * tenant;
+    float power = .421 + .098 * seed;
+    if (office)
+        usage = .34 * rnd + .22 * suite + .29 * floorRand + .15 * tenant;
+    float active =
+        smoothstep(power + .175 - fill * .235 - .049, power + .175 - fill * .235 + .033, usage - .017 * l.night);
+    if (ground)
+        active = .12 + .88 * smoothstep(.19, .49, rnd);
+    if (office && !ground && floorRand < .137)
+        active *= .048;
+    float tint = office ? .065 + .272 * tenant + .714 * seed + .11 * (suite - .5) : .072 + .28 * suite;
+    if (ground)
+        tint = .19 + .44 * tenant + .29 * (rnd - .5);
+    float3 spectrum = practicalWhite(tint);
+    float jitter = hash(roomCell, id + 581);
+    float watt = exp2((jitter - .73) * 4.62);
+    float intensity = (.009 + .594 * active) * watt * (.82 + .32 * desk);
+    if (ground)
+        intensity = (.24 + .53 * active) * (.108 + .26 * jitter);
+    float blindStep = hash(float2(floor(uv.x / 2.), storey), id + 491);
+    float lowered = step(.64, blindStep) * (.25 + .74 * desk);
+    float blinds = smoothstep(1. - lowered - .015, 1. - lowered + .014, fract(uv.y)) * step(.01, lowered);
+    float daylight = .038 + .064 * desk;
+    float ceilingBand = slot(fract(uv.y), .785, .062, clamp(fp / panel.y, .016, .71));
+    float fold = hash(uv, id + 1111);
+    float received = (.207 + .133 * desk + .681 * ceilingBand) * mix(.38, 1.27, smoothstep(.14, .83, fold));
+
+    float detail = 1. - smoothstep(.43, 1.36, fp);
+    if (detail > .001) {
+        float2 box = float2(cells, 1.) * panel;
+        float2 pos = fract(float2((uv.x + floor(seed * 7.)) / cells, uv.y)) * box;
+        float2 reach = select(pos, box - pos, slope > 0.) / max(abs(slope), float2(.00001));
+        float depth = office ? 7.32 : 4.3;
+        float t = min(min(reach.x, reach.y), depth);
+        float2 hit = pos + slope * t;
+        float3 q = float3(hit / box, t);
+        float ceiling = step(reach.y, min(depth, reach.x)) * step(0., slope.y);
+        float floorHit = step(reach.y, min(depth, reach.x)) * step(slope.y, 0.);
+        float side = step(reach.x, min(depth, reach.y));
+        float along = mix(hit.x, q.z, side);
+        float post = gridLine(along * .435, .024, fp * .22);
+        float wainscot = smoothstep(.22, .27, q.y);
+        float downlight = gridLine(hit.x * .49, .071, fp * .31) * gridLine(q.z * .5, .318, fp * .27);
+        float strip = gridLine(q.z * .47, .034, fp * .31) * (1. - gridLine(hit.x * .22, .056, fp * .12));
+        float light = mix(downlight, strip, step(.49, tenant));
+        float stripAbove = slot(q.y, .869, .028, fp * .21) * (.35 + .65 * gridLine(along * .31, .36, fp * .23));
+        float wall = (.095 + .47 * wainscot) * (.85 + .15 * suite) * (1. - .58 * post) + stripAbove * .88;
+        float shadow = 1. - .38 * exp(-.81 * t);
+        float lamp = ceiling * (.73 + light * 3.8);
+        float room = mix(wall, .094 + .038 * post, floorHit);
+        room = mix(room, lamp, ceiling) * shadow;
+        float2 furniture = pos + slope * (1.03 + 1.36 * rnd);
+        float unit = fract(furniture.x * .575);
+        float top = furniture.y / box.y;
+        float counter = slot(top, .234, .02, fp * .32);
+        float monitor = slot(top, .348, .064, fp * .22) * slot(unit, .5, .154, fp * .5);
+        float stool = slot(top, .191, .094, fp * .21) * slot(unit, .562, .096, fp * .37);
+        float screens = max(counter, max(monitor, stool));
+        float column = gridLine(furniture.x / 4.36, .026, fp * .112);
+        float mask = 1. - .83 * max(screens, column) * smoothstep(.91, 1.50, t);
+        if (!office) {
+            float curtains = smoothstep(.32, .38, abs(fract(uv.x) - .5)) * (.51 + .41 * desk);
+            mask *= 1. - curtains * .82;
+            room += .85 * slot(q.y, .54, .076, fp * .20) * slot(fract(along * .27), .54, .105, fp * .135);
+        }
+        if (ground) {
+            float shelving = gridLine(top * 7., .055, fp * .86) * (1. - smoothstep(.42, .72, top));
+            mask *= .56 + .44 * smoothstep(.19, .27, top);
+            room +=
+                shelving * .15 + gridLine(unit * 3., .19, fp * 1.04) * .123 * (1. - smoothstep(.34, .72, top));
+        }
+        room *= mask;
+        room += .35 * ceilingBand * (1. - lowered);
+        float screen = gridLine(fract(uv.y) * 23., .082, fp * 3.);
+        float slats = blinds * (1. - .19 * screen);
+        received = mix(received, mix(room, .224 + .07 * desk, slats), detail);
+        daylight = mix(daylight, .014 + .18 * min(room, .81) + .105 * slats, detail);
+    }
+    received *= 1. - .344 * blinds;
+    if (office && !ground) {
+        float work = step(.443, tenant) * step(.531, floorRand);
+        received += .254 * ceilingBand * work;
+    }
+    Suite ret;
+    ret.daylight = float3(.84, .902, .94) * daylight;
+    ret.radiance = spectrum * (received * intensity + .0009);
+    ret.blinds = blinds;
+    return ret;
+}
+inline Finish frontage(float3 p, float3 n, float3 d, int m, uint id, float x, float fp, thread const Day &l) {
+    Finish a = {float3(.22), float3(0), 0., .18};
+    float seed = rand(id), shift = rand(id + 226);
+    bool brick = m == 30 || (m == 33 && seed > .67);
+    bool classic = brick || m == 31 || m == 32;
+    bool horizontal = (m == 34 && seed < .57) || (m == 33 && shift < .45);
+    bool base = p.z < 4.6;
+    float height = base ? 4.6 : classic ? 3.09 + shift * .71 : 3.42 + shift * .62;
+    float width = base ? 2.85 + .68 * seed : classic ? 2.19 + 1.24 * seed : 1.49 + seed * .91;
+    float2 cell = float2(x / width, base ? p.z / 4.6 : 1. + (p.z - 4.6) / height);
+    float2 f = fract(cell), df = fp / float2(width, height);
+    float2 along = float2(dot(d.xy, float2(-n.y, n.x)), d.z);
+    float2 slope = along / max(.146, abs(dot(d, n)));
+    float2 inset = slope * (base ? .24 : classic ? .221 : .116) / float2(width, height);
+    float2 g = f + inset;
+    float3 wall;
+    if (brick)
+        wall = mix(float3(.105, .064, .053), float3(.391, .179, .095), shift);
+    else if (m == 31 || m == 32)
+        wall = mix(float3(.34, .298, .242), float3(.68, .627, .515), shift);
+    else if (m == 33)
+        wall = float3(.254, .225, .202);
+    else if (m == 34)
+        wall = mix(float3(.156, .164, .174), float3(.593, .58, .545), shift);
+    else
+        wall = mix(float3(.079, .073, .067), float3(.143, .147, .151), shift);
+    float3 metal = mix(float3(.041, .045, .049), float3(.316, .326, .338), smoothstep(.43, .89, shift));
+    float broad = gridLine(cell.x * .3333, .045, df.x * .213);
+    float side = classic ? .158 + .08 * shift : .053 + .056 * shift;
+    if (horizontal)
+        side = .019;
+    float bottom = classic ? .196 : .109;
+    float top = classic ? .815 : .865;
+    if (base) {
+        side = classic ? .137 : .061;
+        bottom = .061;
+        top = classic ? .773 : .891;
+    }
+    float foot = slot(f.y, bottom - .014, .022, df.y);
+    float lintel = slot(f.y, top + .037, .043, df.y);
+    float2 halfSpan = float2(.5 - side, (top - bottom) * .5);
+    float2 centre = float2(.5, (top + bottom) * .5);
+    float2 region = 1. - smoothstep(halfSpan - .5 * df - .0001, halfSpan + .5 * df + .0001, abs(f - centre));
+    float2 back = 1. - smoothstep(halfSpan - .5 * df - .0001, halfSpan + .5 * df + .0001, abs(g - centre));
+    float opening = region.x * region.y;
+    float paneArea = mix(back.x * back.y, 1., smoothstep(.61, 1.95, fp)) * opening;
+    if (!classic && !base && !horizontal)
+        paneArea *= 1. - .91 * broad;
+    float seam = gridLine(cell.y, .016, df.y * .64);
+    float groove = gridLine(cell.x, .029, df.x * .47);
+    float piers = 1. - .53 * groove;
+    float lintelShadow = slot(f.y, top - .015, .081, df.y);
+    float recess = 1. - .62 * (opening - paneArea) - .23 * lintelShadow;
+    float3 sill = classic ? float3(.46, .421, .37) : metal;
+    if (fp < .52) {
+        float2 block = float2(x, p.z) * (brick ? float2(4.57, 13.333) : float2(.843, 1.62));
+        block.x += .5 * floor(block.y);
+        float joint = max(gridLine(block.x, .026, fp * (brick ? 2.18 : .51)),
+                          gridLine(block.y, .049, fp * (brick ? 6.66 : .81)));
+        float granular = hash(block, id);
+        float mottled = layers(float2(x * .62, p.z * .114));
+        float runoff = noise(float2(x * 2.43, p.z * .11));
+        float3 aged = wall * (.825 + .263 * mottled + .071 * runoff + (.5 - granular) * (brick ? .33 : .109));
+        aged = mix(aged, brick ? float3(.269, .213, .179) : wall * .538, joint * .63);
+        wall = mix(wall, aged, 1. - smoothstep(.17, .52, fp));
+    }
+    float course = gridLine(cell.y - .924, .025, df.y * .55);
+    wall = mix(wall, sill, foot * region.x * .935);
+    wall *= recess * (1. - .39 * seam - .19 * course) * piers;
+    wall += lintel * region.x * (classic ? .062 : .019);
+    if (base) {
+        float fascia = slot(f.y, .826, .064, df.y);
+        wall = mix(wall, mix(float3(.018, .044, .047), float3(.107, .067, .055), shift), fascia * region.x);
+    }
+    float post = gridLine(g.x - .5, .018, df.x * .52);
+    float rail = gridLine(g.y - (classic ? .531 : .685), .013, df.y * .53);
+    if (base) {
+        post = gridLine(g.x * 3., .022, df.x * 1.4);
+        rail = gridLine(g.y - .616, .015, df.y * .5);
+    }
+    float bar = classic ? max(post * step(.27, seed), rail) : max(post * .84, rail * step(.71, seed));
+    float glass = paneArea * (1. - bar * .91);
+    Suite room = rooms(cell + inset, slope, float2(width, height), fp, id, !brick, base, l);
+    float3 pane = mix(float3(.013, .020, .027), float3(.04, .077, .093), seed);
+    pane += room.daylight * (brick ? .68 : .45) * (1. - .81 * l.dusk);
+    float3 casing = classic && seed > .62 ? float3(.48, .472, .44) : metal * .58;
+    a.albedo = mix(mix(wall, casing, bar * paneArea), pane, glass);
+    a.glass = glass * (brick ? .138 : base ? .298 : .26);
+    a.emission = room.radiance * glass * mix(base ? .114 : .018, 1., l.dusk);
+    if (base && top > .81)
+        a.emission += slot(f.y, .881, .006, df.y) * region.x * float3(.62, .41, .226) * l.dusk;
+    return a;
+}
+inline Finish axe(float3 p, float3 n, float3 d, int m, uint id, float fp, thread const Day &l) {
+    Finish a = {float3(.2), float3(0.), 0., .114};
+    float2 loc = p.xy - float2(289.5, 503.5);
+    float radius = max(1., length(loc));
+    float az = atan2(loc.y, loc.x) * (36. / PI) + 36.;
+    float2 tangent = normalize(float2(-loc.y, loc.x));
+    float2 slope = float2(dot(d.xy, tangent), d.z) / max(.176, abs(dot(n, d)));
+    if (m == 70) {
+        a.albedo = float3(.68, .697, .716);
+        a.glass = .14;
+        a.emission = l.dusk * float3(.035, .046, .057) * (.44 + .52 * smoothstep(12., 140., p.z)) +
+                     l.dusk * float3(.314, .191, .073) * exp(-p.z * .207);
+        return a;
+    }
+    if (m == 71) {
+        a.albedo = float3(.073, .096, .12);
+        a.glass = .204;
+        return a;
+    }
+    if (m == 72) {
+        a.albedo = float3(.057, .081, .099);
+        a.glass = .667;
+        return a;
+    }
+    if (m == 73) {
+        float2 uv = float2(az, p.z / 8.38);
+        float frame = max(gridLine(az, .028, fp * .35), gridLine(p.z / 3.73, .017, fp * .16));
+        Suite room = rooms(uv, slope, float2(1.94, 8.38), fp, 202, true, true, l);
+        a.glass = .32 * (1. - .78 * frame);
+        a.albedo = mix(float3(.019, .041, .045) + room.daylight * .44, float3(.21, .24, .25), frame);
+        a.emission = room.radiance * (.28 + 2. * l.dusk) * (1. - frame);
+        return a;
+    }
+    float level = (p.z - 8.4) / 4.08;
+    bool dome = p.z > 155.279;
+    if (dome) {
+        float u = asin(clamp((p.z - 70.) / 110., 0., 1.));
+        level = 36. + 7. * saturate((u - .8866) / .638);
+    }
+    float ax = az - level;
+    float bx = az + level;
+    float fw = fp * (11.46 / radius + .245) * .51;
+    float thin = max(gridLine(ax, .029, fw), gridLine(bx, .028, fw));
+    float rib = max(gridLine(bx * .25, .008, fw * .25), gridLine(ax * .25, .012, fw * .25));
+    float transom = gridLine(level, .018, .134 * fp);
+    float twill = max(thin, .74 * transom);
+    float2 tile = floor(float2(ax, bx));
+    float rough = hash(tile, 202);
+    float spiral = 1. - smoothstep(1.82 - fw * .68, 2.02 + fw * .68, abs(fract((ax + 4.) / 12.) * 12. - 6.));
+    spiral *= 1. - smoothstep(153., 162., p.z);
+    float spandrel = gridLine(level - .078, .087, .121 * fp);
+    float bracing = max(rib, .41 * gridLine(ax * .25 - .034, .013, fw * .25));
+    float2 roomUV = float2(az, level);
+    Suite room = rooms(roomUV, slope, float2(radius * .08727, 4.08), fp, 202, true, false, l);
+    float3 tint = mix(float3(.019, .047, .064), float3(.052, .103, .117), rough);
+    float3 pane = mix(tint + room.daylight * .38, float3(.007, .018, .03), .91 * spiral);
+    pane *= 1. - .44 * spandrel;
+    float3 frame = mix(float3(.056, .077, .084), float3(.4, .463, .487), bracing);
+    a.albedo = mix(pane, frame, max(twill, bracing));
+    a.glass = (.389 + .042 * rough - .173 * spiral) * (1. - .66 * twill) * (1. - .30 * spandrel);
+    float3 emit = room.radiance * (.026 + 1.17 * l.dusk) * (1. - .85 * spandrel);
+    if (l.dusk > .5 && !dome) {
+        float lamp = gridLine(level - .759, .041, fp * .14);
+        float suite = hash(float2(floor(az * .193), floor(level)), 202);
+        float floorLevel = hash(float2(8., floor(level)), 203);
+        float band = .015 + .017 * suite + .224 * smoothstep(.378, .805, .61 * floorLevel + .39 * suite);
+        float3 white = mix(float3(.537, .769, 1.), float3(.985, .851, .667), smoothstep(.48, .98, suite));
+        emit += white * band * (.42 + 1.66 * lamp + .293 * rough) * (1. - spandrel * .87);
+    }
+    if (dome) {
+        a.glass = .365 + .044 * rough;
+        float restaurant = .069 + .473 * gridLine(p.z / 5.1, .046, fp * .125) + .109 * rough;
+        emit = l.dusk * float3(1., .636, .28) * restaurant * smoothstep(154., 163., p.z) *
+               (1. - smoothstep(171., 179., p.z));
+        a.albedo *= .61;
+    }
+    a.emission =
+        emit * (1. - max(twill, bracing)) * (1. - .966 * spiral) + bracing * float3(.014, .021, .029) * l.dusk;
+    return a;
+}

@@ -1,0 +1,141 @@
+import Foundation
+import simd
+
+typealias V = SIMD3<Float>
+typealias Q = SIMD4<Float>
+typealias XY = SIMD2<Float>
+
+struct Viewpoint {
+    var eye: V
+    var yaw, pitch: Float
+    var fov: Float = 59
+    init(_ p: V, _ target: V, _ field: Float = 59) {
+        eye = p
+        let d = normalize(target - p)
+        yaw = atan2(d.x, d.y)
+        pitch = asin(d.z)
+        fov = field
+    }
+    var forward: V { V(sin(yaw) * cos(pitch), cos(yaw) * cos(pitch), sin(pitch)) }
+    var right: V { V(cos(yaw), -sin(yaw), 0) }
+    var up: V { cross(right, forward) }
+    mutating func look(_ dx: Float, _ dy: Float) {
+        yaw = (yaw + dx).remainder(dividingBy: 2 * .pi)
+        pitch = min(1.564, max(-1.564, pitch + dy))
+    }
+}
+
+// Both the GPU and the camera use these exact faces, even on setbacks and sloping glass.
+struct Face {
+    var a, b, c: Q
+    var material: Int { Int(a.w) }
+    var A: V { V(a.x, a.y, a.z) }
+    var B: V { V(b.x, b.y, b.z) }
+    var C: V { V(c.x, c.y, c.z) }
+    func closest(_ p: V) -> V {
+        // Voronoi region test, Ericson, Real-Time Collision Detection §5.1.5.
+        let x = A
+        let y = B
+        let z = C
+        let ab = y - x
+        let ac = z - x
+        let ap = p - x
+        let d1 = dot(ab, ap)
+        let d2 = dot(ac, ap)
+        if d1 <= 0 && d2 <= 0 { return x }
+        let bp = p - y
+        let d3 = dot(ab, bp)
+        let d4 = dot(ac, bp)
+        if d3 >= 0 && d4 <= d3 { return y }
+        let vc = d1 * d4 - d3 * d2
+        if vc <= 0 && d1 >= 0 && d3 <= 0 && d1 > d3 { return x + ab * (d1 / (d1 - d3)) }
+        let cp = p - z
+        let d5 = dot(ab, cp)
+        let d6 = dot(ac, cp)
+        if d6 >= 0 && d5 <= d6 { return z }
+        let vb = d5 * d2 - d1 * d6
+        if vb <= 0 && d2 >= 0 && d6 <= 0 && d2 > d6 { return x + ac * (d2 / (d2 - d6)) }
+        let va = d3 * d6 - d5 * d4
+        if va <= 0 && d4 >= d3 && d5 >= d6 && d4 - d3 + d5 - d6 > 0 {
+            return y + (z - y) * ((d4 - d3) / (d4 - d3 + d5 - d6))
+        }
+        return x + (ab * vb + ac * vc) / max(va + vb + vc, 1e-14)
+    }
+}
+
+final class Solids {
+    let radius: Float = 1.05
+    private let invCell: Float = 1 / 15
+    private var grid = [Int: [Int32]]()
+    private var faces: [Face] = []
+    var size: Int { faces.count }
+    private func cell(_ t: Float) -> Int { Int(floor(t * invCell)) }
+    private func key(_ x: Int, _ y: Int) -> Int { x * 10000 + y }
+
+    init(_ data: Data) {
+        precondition(data.count > 0 && data.count % MemoryLayout<Face>.stride == 0)
+        data.withUnsafeBytes { raw in
+            for face in raw.bindMemory(to: Face.self) {
+                // Skip flat markings, foliage, the display base and the water surface.
+                if face.c.w < 0.5 { continue }
+                let low = simd_min(face.A, simd_min(face.B, face.C)) - V(repeating: radius + 0.02)
+                let high = simd_max(face.A, simd_max(face.B, face.C)) + V(repeating: radius + 0.02)
+                let i = Int32(faces.count)
+                faces.append(face)
+                for x in cell(low.x)...cell(high.x) {
+                    for y in cell(low.y)...cell(high.y) { grid[key(x, y), default: []].append(i) }
+                }
+            }
+        }
+    }
+    private func nearest(_ p: V) -> (Float, V) {
+        var best = radius * radius
+        var out = V.zero
+        for i in grid[key(cell(p.x), cell(p.y))] ?? [] {
+            let f = faces[Int(i)]
+            if max(f.a.z, f.b.z, f.c.z) < p.z - radius || min(f.a.z, f.b.z, f.c.z) > p.z + radius { continue }
+            let v = p - f.closest(p)
+            let d = length_squared(v)
+            if d < best {
+                best = d
+                out = v
+            }
+        }
+        return (sqrt(best), out)
+    }
+    func clear(_ p: V) -> Bool { nearest(p).0 >= radius - 0.001 }
+    // Substeps smaller than half a radius keep even a sprint from crossing a pane.
+    // Resolve along its normal. At an acute corner, keep the last valid centre.
+    func moved(_ from: V, by delta: V) -> V {
+        var pos = from
+        let n = max(1, Int(ceil(length(delta) / (radius * 0.42))))
+        let step = delta / Float(n)
+        for _ in 0..<n {
+            var p = pos + step
+            p.x = max(-736, min(806, p.x))
+            p.y = max(-1050, min(892, p.y))
+            let axis = normalize(XY(120,290))
+            let loc = XY(p.x-575,p.y+635)
+            let offset = abs(dot(loc,XY(axis.y,-axis.x)))
+            let station = dot(loc,axis)
+            let shoulder = max(0, min(1, (32-offset)/22))
+            let span = max(0, min(1, (104-abs(station-182))/66))
+            let ramp = max(abs(p.x)-620, max(p.y-780,-p.y-743))
+            let outside = ramp * (1 - shoulder*span)
+            let floor = max(1.75, min(132, outside * 0.52))
+            p.z = max(floor, min(700, p.z))
+            for _ in 0..<6 {
+                let (d, s) = nearest(p)
+                if d >= radius - 0.0005 {
+                    pos = p
+                    break
+                }
+                if d < 0.0001 { break }
+                p += s * ((radius - d + 0.001) / d)
+                p.z = max(floor, p.z)
+                if length(p - pos) > radius * 0.95 { break }
+            }
+        }
+        return pos
+    }
+}
