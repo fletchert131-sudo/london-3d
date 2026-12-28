@@ -3,6 +3,7 @@
 from mesh import *
 from landmarks import towers
 from bridge import tower_bridge
+from frontage import frontage, relief, rooftop
 from detail import watercraft, station
 
 parts = {i: (poly(p), h, b) for i, p, h, b in data["parts"]}
@@ -39,6 +40,10 @@ def upper(i, material, seed, base=0):
         return
     p, h, b = parts[i]
     prism(p, max(base, b), h, material, seed)
+    if h > 185:
+        x, y = max(list(p.exterior.coords), key=lambda xy: xy[1])
+        shaft(x, y, h, 0.84, 0.092, 14, 818, 6)
+        shaft(x, y, h + 0.82, 0.48, 0.275, 21, 818, 8)
     for ring0 in plan(p, h):
         for a, j in enumerate(ring0):
             beam(ring0[a - 1], j, 0.46, 13, seed)
@@ -104,7 +109,11 @@ def structures():
         if i == 140152277:
             h = 12.5
         roof = choose([19, 19, 19, 23, 24])
+        mat = frontage(i, p, h, k, mat)
         prism(p, 0, h, mat, i, roof)
+        relief(i, p, h, k, mat)
+        if mat in (80, 84):
+            continue
 
         if A > 240:
             pts = plan(p, h + 0.17)[0]
@@ -154,20 +163,7 @@ def structures():
             w = min(w, p.exterior.distance(Point(x, y)) * 1.65)
             d = w * 0.68
             up = rng.uniform(0.65, 1.7) if j else min(4, w * 0.5)
-            box(x, y, h, w, d, up, choose([18, 19, 14, 24]), i + j, ang)
-            if w > 5:
-                for s in (-0.24, 0.24):
-                    box(
-                        x + cos(ang) * s * w,
-                        y + sin(ang) * s * w,
-                        h + up,
-                        w * 0.3,
-                        d * 0.62,
-                        0.26,
-                        14,
-                        i + j,
-                        ang,
-                    )
+            rooftop(i, j, x, y, h, w, d, up, choose([18, 19, 14, 24]), ang)
     shaft(-100.5, 21.5, 0, 6, 5, 17, 11)
     shaft(-100.5, 21.5, 6, 46, 2.25, 17, 11, 24)
     shaft(-100.5, 21.5, 52, 3, 3.5, 18, 11)
@@ -177,37 +173,10 @@ def structures():
     watercraft()
 
 
-def plane_tree(x, y, h, r, rng, seed):
-    h = max(h, 7.2)
-    r = max(1.7, min(3.3, r))
-    fork = (x + 0.09, y - 0.06, h * 0.39)
-    beam((x, y, 0), fork, 0.36, 69, seed)
-    for k in range(7):
-        a = k * 2.399 + seed
-        extent = r * rng.uniform(0.48, 0.87) if k < 6 else 0.16
-        tip = x + cos(a) * extent, y + sin(a) * extent, h * (0.58 + 0.038 * k)
-        beam(fork, tip, 0.14, 69, seed)
-        for j in range(6):
-            angle = j * 2.399 + a
-            radius = r * rng.uniform(0.31, 0.54)
-            d = r * rng.uniform(0.24, 0.57)
-            X = tip[0] + cos(angle) * d
-            Y = tip[1] + sin(angle) * d
-            z = tip[2] + radius * (0.51 + sin(1.07 * j + angle))
-            if j % 3 == 0:
-                beam(tip, (X, Y, z), 0.068, 69, seed)
-            levels = []
-            for dz, scale in [(-0.94, 0.17), (-0.13, 1.0), (0.65, 0.83), (1.15, 0.19)]:
-                level = []
-                for m in range(5):
-                    t = m * 2 * pi / 5 + a + 0.18 * dz
-                    w = radius * scale * rng.uniform(0.71, 1.29)
-                    level.append((X + cos(t) * w, Y + sin(t) * w, z + (dz + rng.uniform(-0.22, 0.22)) * radius))
-                levels.append(level)
-            loft(levels, 5, seed + 3 * k)
-
-
 def streets():
+    import public_realm
+
+    roads = []
     board = rectangle(*data["bounds"])
     river = unary_union([poly(p) for p in data["river"]])
     for p in pieces(board.difference(river)):
@@ -217,6 +186,7 @@ def streets():
         for j, b in enumerate(pts):
             a = pts[j - 1]
             if math.dist(a, b) > 0.55 and max(abs(a[0]), abs(b[0])) < 739.98:
+                public_realm.rail(a, b, river)
                 beam(a, b, 0.52, 17, 7)
                 beam((*a[:2], 1.05), (*b[:2], 1.05), 0.08, 14, 7)
         if p.area > 160000:
@@ -244,6 +214,8 @@ def streets():
             .intersection(board)
             .difference(river)
         )
+        if k != "pedestrian":
+            roads.append(g)
         for p in pieces(g):
             cap(plan(p, 0.047), 3 if k != "pedestrian" else 1, i)
         if w >= 6:
@@ -288,35 +260,10 @@ def streets():
                         b = min(a + 2.8, L) if off == 0 else L
                         quad(P(a, -0.075), P(b, -0.075), P(b, 0.075), P(a, 0.075), 4 if off == 0 else 8, 0)
 
-    for j, (x, y) in enumerate(data["trees"]):
-        rng = random.Random(9912 + j)
-        h = rng.uniform(5, 13)
-        r = h * rng.uniform(0.21, 0.39)
-        if any(
-            math.dist((x, y), p) < 119
-            for p in [(66, 144), (634, -493), (-140, -610), (230, -355), (-230, -210)]
-        ):
-            plane_tree(x, y, h, r, rng, j)
-            continue
-        beam((x, y, 0), (x, y, h * 0.72), 0.31, 69, j)
-        for k in range(3):
-            a = 2 * pi * k / 3 + j
-            X = x + r * 0.47 * cos(a)
-            Y = y + r * 0.47 * sin(a)
-            Z = h * 0.72 + rng.uniform(-0.8, 0.8)
-            rings = []
-            for dz, s in [(-0.92, 0.23), (-0.26, 0.85), (0.42, 0.72), (0.91, 0.16)]:
-                rings.append(
-                    [
-                        (
-                            X + cos(i * pi / 3) * r * s * rng.uniform(0.7, 1.18),
-                            Y + sin(i * pi / 3) * r * s * rng.uniform(0.7, 1.18),
-                            Z + (dz + rng.random() * 0.2) * r,
-                        )
-                        for i in range(6)
-                    ]
-                )
-            loft(rings, 5, j)
+    public_realm.pavement(roads, river)
+    import trees
+
+    trees.foliage()
 
 
 def bridges():
@@ -349,8 +296,16 @@ def bridges():
                     B(u, v, z + level, 2.55, 10.74, 1.09, 14)
                     for side in [-1, 1]:
                         for j in range(7):
-                            B(u + side * 1.28, v + (j - 3) * 1.48, z + level + 0.09, 0.03, 1.39, 0.89, 12)
-                        B(u, v + side * 5.39, z + level + 0.08, 2.4, 0.04, 0.9, 12)
+                            B(u + side * 1.28, v + (j - 3) * 1.48, z + level + 0.09, 0.03, 1.39, 0.89, 92)
+                        B(u, v + side * 5.39, z + level + 0.08, 2.4, 0.04, 0.9, 92)
+                for sg in (-1, 1):
+                    for doors in [direction * 4.11, -direction * 0.77]:
+                        B(u - sg * 1.281, v + doors, z + 0.46, 0.066, 1.34, 2.04, 14)
+                        for panel in (-0.33, 0.33):
+                            B(u - sg * 1.32, v + doors + panel, z + 0.55, 0.05, 0.57, 1.74, 92)
+                    B(u + sg * 1.41, v + direction * 5.33, z + 2.13, 0.176, 0.09, 0.32, 14)
+                    B(u + sg * 0.89, v - 5.39 * direction, z + 0.72, 0.39, 0.08, 0.24, 60)
+                    B(u + sg * 1.289, v, z + 2.67, 0.039, 10.21, 0.079, 17)
                 B(u, v + direction * 5.388, z + 2.36, 2.12, 0.05, 0.62, 14)
                 for sg in [-1, 1]:
                     B(u + sg * 0.92, v + 5.4 * direction, z + 0.76, 0.29, 0.05, 0.16, 26)
@@ -372,7 +327,18 @@ def bridges():
                         for j in range(12):
                             tri(b, wheel(b, 0.5)[j - 1], wheel(b, 0.5)[j], 14, k)
                         beam(a, P(u + sg * 1.365, v + vv, z + 0.56), 0.35, 13, k)
-        B(0, L / 2, z - 2.1, w, L, 2.1, 18)
+        if k == 2:
+            for sg in (-1, 1):
+                B(sg * 15.53, L * 0.5, z - 0.486, 0.23, L, 0.48, 90)
+                for span in range(3):
+                    for band in range(22):
+
+                        def arc(i, t):
+                            u = i / 22
+                            return P(sg * 15.42, (u + span) * L / 3.0, 0.426 - 1.29 * (2 * u - 1) ** 2 + t)
+
+                        quad(arc(band, 0), arc(band + 1, 0), arc(band + 1, 1.5), arc(band, 1.5), 90, 2)
+        B(0, L / 2, z - 2.1, w, L, 2.1, 90 if k == 2 else 18)
         B(0, L / 2, z, w - 3, L, 0.06, 3)
         for sig in [-1, 1]:
             B(sig * (w / 2 - 0.67), L / 2, z, 1.5, L, 0.29, 17)
@@ -407,7 +373,7 @@ def bridges():
                 B(sig * 3, L / 2, z + 0.08, 0.16, L, 0.012, 4)
         for j in range(1, count):
             if k != 3:
-                B(0, L * j / count, -6, w + 2, 8, z + 5, 18)
+                B(0, L * j / count, -6, w + 2, 8, z + 5, 91 if k == 2 else 18)
         if k != 3:
             continue
 

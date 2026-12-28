@@ -49,18 +49,76 @@ def survey():
 
 
 def lamps(mesh):
-    f = np.zeros((1600, 1600), dtype=np.float32)
-    yy, xx = np.mgrid[-10:11, -10:11]
-    patch = (
-        np.exp(-0.5 * ((xx / 1.65) ** 2 + (yy / 1.65) ** 2)) * 0.74
-        + np.exp(-0.5 * ((xx / 4.45) ** 2 + (yy / 4.45) ** 2)) * 0.24
+    from PIL import Image, ImageDraw, ImageFilter
+    import json
+
+    data = json.loads((root / "Model/map.json").read_text())
+    size = 1600
+    grid = 1.5
+
+    def position(p):
+        return (round(800 + p[0] / grid), round(800 - p[1] / grid))
+
+    planes = np.zeros((size, size, 3), np.float32)
+    lights = mesh[np.isin(mesh[:, 0, 3], [26, 61, 76])]
+    centres = np.unique(
+        np.round(lights[:, :, :3].mean(axis=1) * [1 / grid, 1 / grid, 0.24]).astype(int), axis=0
     )
-    lights = mesh[np.isin(mesh[:, 0, 3], [26, 61])].reshape(-1, 3, 4)
-    centres = np.unique(np.rint(lights[:, :, :2].mean(axis=1) / 3).astype(int), axis=0)
-    for x, y in centres:
-        f[790 - y : 811 - y, 790 + x : 811 + x] += patch
-    (np.clip(f, 0, 1) * 255).astype("uint8").tofile(root / "Model" / "lighting.bin")
-    print("Light samples", len(centres))
+    yy, xx = np.mgrid[-24:25, -24:25]
+    rr = (xx * xx + yy * yy) * grid * grid
+
+    def add(i, j, kind, patch):
+        if 25 < i < size - 25 and 25 < j < size - 25:
+            planes[j - 24 : j + 25, i - 24 : i + 25, kind] += patch
+
+    for x, y, z in centres:
+        if z > 3:
+            continue
+        spread = 2.03 if z <= 1 else 3.26
+        add(800 + x, 800 - y, 0, np.exp(-rr / (2 * spread**2)) * 0.71 + np.exp(-rr / 126.0) * 0.067)
+        add(800 + x, 800 - y, 1, np.exp(-rr / 281.0) * 0.244)
+    portals = np.exp(-rr / 23.0) * 0.44 + np.exp(-rr / 198.0) * 0.064
+    height = Image.new("L", (size, size))
+    draw = ImageDraw.Draw(height)
+    rng = np.random.default_rng(128)
+    for i, r, h, k, n, source, m in data["buildings"]:
+        ring = [position(p) for p in r[0]]
+        draw.polygon(ring, fill=min(255, round(h * 9)))
+        for hole in r[1:]:
+            draw.polygon([position(p) for p in hole], fill=0)
+        if h < 5 or k in ("castle", "roof", "church"):
+            continue
+        for a, b in zip(ring, ring[1:]):
+            d = np.hypot(a[0] - b[0], a[1] - b[1])
+            if d < 6:
+                continue
+            for t in np.arange(3, d, 9):
+                if rng.random() < 0.48:
+                    x, y = [int(u + (v - u) * t / d) for u, v in zip(a, b)]
+                    add(x, y, 2, portals * rng.uniform(0.48, 1.32))
+    cover = np.array(height.filter(ImageFilter.GaussianBlur(4.3)), dtype=np.float32) / 255
+    bounce = (
+        np.asarray(
+            Image.fromarray(np.clip(planes[:, :, 1] * 130.0, 0, 255).astype("uint8")).filter(
+                ImageFilter.GaussianBlur(12)
+            ),
+            dtype=np.float32,
+        )
+        / 255
+    )
+    planes[:, :, 1] = planes[:, :, 1] * 0.54 + bounce * 0.55 + cover * 0.096
+    contact = Image.new("L", (size, size))
+    contactDraw = ImageDraw.Draw(contact)
+    for x, y in data["trees"]:
+        i, j = position((x, y))
+        contactDraw.ellipse((i - 1, j - 1, i + 1, j + 1), fill=187)
+    feet = mesh[(mesh[:, 1, 3] == 995) & (mesh[:, :, 2].min(axis=1) < 0.43)]
+    for x, y, z in feet[:, :, :3].mean(axis=1):
+        contactDraw.point(position((x, y)), fill=217)
+    shadow = np.asarray(contact.filter(ImageFilter.GaussianBlur(0.81)), dtype=np.float32) / 255
+    atlas = np.dstack([planes, np.maximum(shadow, cover * 0.74)])
+    (np.clip(atlas, 0, 1) * 255).astype("uint8").tofile(root / "Model/lighting.bin")
+    print("Ground irradiance samples", len(centres))
 
 
 if __name__ == "__main__":

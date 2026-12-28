@@ -4,7 +4,7 @@ Hover beside the Shard, circle its open crown and drop down to the pavement on L
 
 [![The Shard in evening light, looking north across the river](Gallery/Shard.png)](Gallery/Flight.mp4)
 
-[Watch the 27-second flight](Gallery/Flight.mp4) · [See the performance and collision checks](Tests/Results.md)
+[Watch the 34-second flight](Gallery/Flight.mp4) · [See the performance and collision checks](Tests/Results.md)
 
 | | |
 |---|---|
@@ -12,12 +12,15 @@ Hover beside the Shard, circle its open crown and drop down to the pavement on L
 | ![20 Fenchurch Street](Gallery/Fenchurch.jpg) | ![HMS Belfast at her mooring](Gallery/Belfast.jpg) |
 | ![Near the Gherkin](Gallery/Gherkin.jpg) | ![Occupied floors across the City](Gallery/AfterHours.jpg) |
 | ![Looking up from London Bridge](Gallery/Pavement.jpg) | ![The City at dusk](Gallery/Dusk.jpg) |
+| ![The Gherkin from the square](Gallery/Plaza.jpg) | ![The square lit from below](Gallery/StMaryAxe.jpg) |
+| ![Fittings and rigging on HMS Belfast](Gallery/OnDeck.jpg) | ![Shielded lamps on the cruiser](Gallery/DeckLights.jpg) |
+| ![Stone and glass on the north bank](Gallery/CustomHouse.jpg) | ![The Gherkin spiral after dark](Gallery/Spiral.jpg) |
 
 ## Fly
 
 Open London.app on an Apple silicon Mac with macOS 26. To keep an older copy running beside this build, double-click Open London.command for a fresh window. The renderer needs Metal ray tracing. An M3 or newer is recommended. So far the measured results are from an M5 Pro. No map key, network connection or background service is needed.
 
-Try **Tour** for seven camera moves in the selected light. The film above follows those same cameras and changes light between shots. Drag to take control mid-shot, then press **M** to pick the next view. Press **1** to return to the opening.
+Try **Tour** for nine camera moves in the selected light. The film above follows those same cameras and changes light between shots. Drag to take control mid-shot, then press **M** to pick the next view. Press **1** to return to the opening.
 
 | Control | Result |
 |---|---|
@@ -39,16 +42,17 @@ Try **Tour** for seven camera moves in the selected light. The film above follow
 
 ## Inside the model
 
-* [The landmarks](Tools/landmarks.py) include the Shard’s overlapping blades, the Gherkin's curved profile, the braces on the Leadenhall Building, the sky garden at 20 Fenchurch Street and the Scalpel's angled roof. [Stepped towers](Tools/centre.py) combine several surveyed outlines. The [station and river](Tools/detail.py) use custom geometry.
-* [Tower Bridge](Tools/bridge.py) has octagonal turrets, separate suspension chords, two high walkways and open road arches. [HMS Belfast](Tools/belfast.py) has a hull built from cross sections, four main gun turrets, two funnels and a gangway to the south bank. She stays moored. Reference photographs from [Tower Bridge](https://www.towerbridge.org.uk/stories/top-facts-of-tower-bridge), [Rafael Viñoly Architects](https://www.rvapc.com/works/20-fenchurch-street/) and [Imperial War Museums](https://www.iwm.org.uk/visits/hms-belfast) informed the forms.
-* [Metal](Sources/City.metal) traces the camera ray, glazing and river reflections, sunlight and short contact shadows. A photographic sky lights the reflections. Window frames and floor bands are filtered at distance. The previous frame is reprojected during movement. A still view accumulates more samples and then rests.
-* At dusk and night the shader groups lit rooms into floors and suites. A [precomputed light map](Tools/backdrop.py) supplies light pools near lamps, and a quarter-resolution blur spreads highlights before tone mapping. A ray reflected in the river samples the city. Additional streaks approximate the effect of small light sources in waves.
+* [The landmarks](Tools/landmarks.py) include the Shard’s overlapping blades, the Gherkin’s staggered triangular glazing and six dark spirals, the braces on the Leadenhall Building, the sky garden at 20 Fenchurch Street and the Scalpel's angled roof. [Stepped towers](Tools/centre.py) combine several surveyed outlines. The [station and river](Tools/detail.py) use custom geometry.
+* [Tower Bridge](Tools/bridge.py) has octagonal turrets, separate suspension chords, two high walkways and open road arches. [HMS Belfast](Tools/belfast.py) has a hull built from cross sections, lattice masts, four main gun turrets, deck lighting, two funnels and a gangway to the south bank. She stays moored. Reference photographs from [Tower Bridge](https://www.towerbridge.org.uk/stories/top-facts-of-tower-bridge), [Rafael Viñoly Architects](https://www.rvapc.com/works/20-fenchurch-street/) and [Imperial War Museums](https://www.iwm.org.uk/visits/hms-belfast) informed the forms.
+* [Metal](Sources/City.metal) traces the camera ray, glazing and river reflections, sunlight and short contact shadows. The [sky](Sources/Weather.metal) integrates sunlit cloud density and transmittance once at startup. The renderer shades the result for each lighting setting. No photographs are applied to the model or sky. Window frames and floor bands are filtered at distance. The previous frame is reprojected during movement. A still view accumulates more samples and then rests.
+* [Buildings](Tools/frontage.py) have projecting piers, balconies, lintels and rooftop equipment. [Kerbs and furniture](Tools/public_realm.py) follow the carriageways and quays. [Trees](Tools/trees.py) combine solid tapered branches with clusters of leaves drawn from a generated coverage mask. Sun and reflection rays can pass through gaps.
+* At dusk and night the [window shader](Sources/Windows.metal) groups lit rooms into floors and suites. A ray within each bay finds walls, ceilings, blinds and furnishings. The view changes as you pass the window. A [precomputed light map](Tools/backdrop.py) supplies light pools near lamps, and a quarter-resolution blur spreads highlights before tone mapping. A ray reflected in the river samples the city. Additional streaks approximate the effect of small light sources in waves.
 * [Collision](Sources/Flight.swift) uses a 1.05 m sphere and a spatial grid of actual triangle faces. [Navigation](Sources/Navigation.swift) tests each flight in advance and can go up and over the roofs. A map selection from under an overhang may cut directly to the destination if both paths are obstructed.
 * This is a skyline model. Streets, interiors, façade patterns, static vehicles and rooftop equipment are interpretations. The ground is level. There is no live traffic, streaming imagery or construction feed. Outside the detailed area, [simplified mapped buildings](Tools/horizon.py) and riverbanks give way to a 3 m surface grid. Beyond that, haze and an invented texture suggest the rest of London. Camera movement is limited near the edges.
 
 ## Rebuild
 
-The prepared model and sky are included. Build from the project root with Swift from Xcode 26 or the matching command line tools.
+The prepared model, light field, leaf masks and sky program are included. Build from the project root with Swift from Xcode 26 or the matching command line tools.
 
 ```sh
 ./build.sh
@@ -57,7 +61,7 @@ open London.app
 
 For the camera and collision checks, run `./check.sh`. To exercise the installed window, run `London.app/Contents/MacOS/London --live-check .build/window-check`. It drives its own window, writes the test image and timing report there, then closes. For a still use `London.app/Contents/MacOS/London --photo 1 1920 0 .build/view.png`. The arguments are view, width, lighting index and output file. View 10 corresponds to key 0. Lights run from 0 for sunset to 3 for night. The optional `./capture.sh` streams the in-app tour to FFmpeg for a 1080p60 MP4.
 
-Regenerate the triangle pack with `python Tools/centre.py` after installing [the dependencies](Tools/requirements.txt) in an isolated environment. This reads Model/map.json and Model/horizon.json and writes Model/city.bin and Model/lighting.bin. Rebuild the app afterwards. Each triangle is three little-endian float4 records, with material, variation seed and collision flag in the fourth lanes. The GPU and camera read the same pack.
+Regenerate the triangle pack with `python Tools/centre.py` after installing [the dependencies](Tools/requirements.txt) in an isolated environment. This reads Model/map.json and Model/horizon.json and writes Model/city.bin, Model/lighting.bin and Model/leaves.bin. The light field contains direct light, indirect light, entrance lighting and ground occlusion. The leaf atlas contains four variations with mipmaps generated on load. Rebuild the app afterwards. Each triangle is three little-endian float4 records, with material, variation seed and collision flag in the fourth lanes. The GPU and camera read the same pack.
 
 ## Map
 
@@ -66,5 +70,3 @@ Model/map.json contains the cutout. Coordinates are local east, north in metres 
 © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/). Map database offered under ODbL 1.0. [Greater London extract](https://download.geofabrik.de/europe/united-kingdom/england/greater-london.html) from Geofabrik, retrieved 27 December 2026. Contains Environment Agency information © Environment Agency and/or database right. [DSM](https://www.data.gov.uk/dataset/cf3f1137-c12b-44a1-a835-e80fe4a60b92/lidar-composite-dsm-2022-1m) and [DTM](https://www.data.gov.uk/dataset/01b3ee39-da3f-47b6-83da-dc98e73a461f/lidar-composite-dtm-1m), 2022 composites under [Open Government Licence v3.0](https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/). Credit sources in any viewer.
 
 To regenerate, use an isolated Python 3.9 environment with Tools/requirements.txt. In a scratch directory with the extract as london.osm.pbf run Tools/ways.py, Tools/areas.py, Tools/surfaces.py and Tools/prepare.py in that order via absolute paths. To also regenerate the surrounding scenery, copy the resulting survey.json and areas.json into a second empty scratch directory. In that directory run Tools/surfaces.py with `--backdrop`, then Tools/backdrop.py and Tools/horizon.py, all by absolute path. The two elevation grids in this directory cover a larger region. Run Tools/centre.py before building. Refreshing the extract can change results.
-
-[Evening Road 01, Pure Sky](https://polyhaven.com/a/evening_road_01_puresky) by Sergej Majboroda and Jarod Guest, from [Poly Haven](https://polyhaven.com/license) under CC0. The original 2K Radiance file is included as Model/sky.hdr.

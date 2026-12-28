@@ -7,10 +7,13 @@ import Metal
         let r = try Renderer(root: root)
         guard Tour.check(r.walls) else { exit(1) }
         let args = CommandLine.arguments
-        let lighting: [Float] = [0, 0, 1, 0, 2, 2, 3]
+        let lighting: [Float] = [0, 0, 1, 0, 0, 0, 2, 3, 3]
         if args.count > 1 {
             for (i, time)
-                in ([0, 4.48, 4.5, 6.45, 8.49, 8.5, 10.5, 12.49, 12.5, 15.49, 15.5, 18.99, 19, 21.99, 22, 26.99]
+                in ([
+                    0, 4.48, 4.5, 6.45, 8.49, 8.5, 10.5, 12.49, 12.5, 15.49, 15.5, 18.99, 19, 21.99, 22, 25.49,
+                    25.5, 27.3, 28.99, 29, 33.99,
+                ]
                 as [Float])
                 .enumerated()
             {

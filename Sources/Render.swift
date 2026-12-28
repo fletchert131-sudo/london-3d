@@ -42,6 +42,7 @@ final class Renderer {
     let queue: MTLCommandQueue
     let trace, present, reduceLights, blurLights: MTLComputePipelineState
     let relief, lamps: MTLTexture
+    let foliage: MTLTexture
     let sky: MTLTexture
     let faces: MTLBuffer
     let geometry: MTLAccelerationStructure
@@ -76,12 +77,35 @@ final class Renderer {
             return tex
         }
         relief = try field("backdrop", 4)
-        lamps = try field("lighting", 1)
-        sky = try skyMap(root.appendingPathComponent("Model/sky.hdr"), d)
+        lamps = try field("lighting", 4)
         let q = d.makeCommandQueue()!
         queue = q
-        let code = try String(contentsOf: root.appendingPathComponent("Sources/City.metal"), encoding: .utf8)
+        var code = try String(contentsOf: root.appendingPathComponent("Sources/City.metal"), encoding: .utf8)
+        for source in ["Weather", "Windows"] {
+            let sub = try String(
+                contentsOf: root.appendingPathComponent("Sources/\(source).metal"), encoding: .utf8)
+            code = code.replacingOccurrences(of: "#include \"\(source).metal\"", with: sub)
+        }
         let lib = try d.makeLibrary(source: code, options: nil)
+        sky = try cloudField(d, lib, q)
+        let mask = try Data(contentsOf: root.appendingPathComponent("Model/leaves.bin"))
+        guard mask.count == 1024 * 1024 * 4 else { throw CocoaError(.fileReadCorruptFile) }
+        let leaf = MTLTextureDescriptor.texture2DDescriptor(
+            pixelFormat: .rgba8Unorm, width: 1024, height: 1024, mipmapped: true)
+        leaf.storageMode = .shared
+        leaf.usage = .shaderRead
+        let leaves = d.makeTexture(descriptor: leaf)!
+        mask.withUnsafeBytes {
+            leaves.replace(
+                region: MTLRegionMake2D(0, 0, 1024, 1024), mipmapLevel: 0, withBytes: $0.baseAddress!,
+                bytesPerRow: 4096)
+        }
+        foliage = leaves
+        let mips = q.makeCommandBuffer()!
+        let blit = mips.makeBlitCommandEncoder()!
+        blit.generateMipmaps(for: leaves)
+        blit.endEncoding()
+        mips.commit()
         trace = try d.makeComputePipelineState(function: lib.makeFunction(name: "traceCity")!)
         present = try d.makeComputePipelineState(function: lib.makeFunction(name: "develop")!)
         reduceLights = try d.makeComputePipelineState(function: lib.makeFunction(name: "gatherLights")!)
@@ -159,6 +183,7 @@ final class Renderer {
         enc.setTexture(sky, index: 2)
         enc.setTexture(relief, index: 3)
         enc.setTexture(lamps, index: 4)
+        enc.setTexture(foliage, index: 5)
         enc.setTexture(history[frame & 1], index: 0)
         enc.setTexture(history[(frame + 1) & 1], index: 1)
         dispatch(trace, w, h)

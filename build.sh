@@ -12,7 +12,8 @@ plutil -lint Sources/Info.plist
 cp .build/London "$app"/MacOS/
 cp Sources/Info.plist "$app"/
 cp .build/London.icns "$app"/Resources/
-cp Model/{map.json,city.bin,sky.hdr,backdrop.bin,lighting.bin} "$app"/Resources/Model/
-cp Sources/City.metal "$app"/Resources/Sources/
+cp Model/{map.json,city.bin,backdrop.bin,lighting.bin,leaves.bin} "$app"/Resources/Model/
+cp Sources/*.metal "$app"/Resources/Sources/
+if [[ -f "$app"/Resources/Model/sky.hdr ]]; then rm "$app"/Resources/Model/sky.hdr; fi
 codesign --force --sign - --timestamp=none London.app
 codesign --verify --strict --deep London.app

@@ -25,6 +25,36 @@ import simd
         precondition(corner.y > -23 && corner.y < -18 && test.clear(corner))
         print("Thin roof in both directions, grid seams, 2.15 m alley and acute corner passed.")
         let data = try Data(contentsOf: URL(fileURLWithPath: "Model/city.bin"), options: .mappedIfSafe)
+        precondition(data.count < 100 * 1024 * 1024)
+        var radius: Float = 0
+        var lens: Float = 0
+        var glazing = 0
+        var leaves = 0
+        var branches = 0
+        data.withUnsafeBytes { raw in
+            for f in raw.bindMemory(to: Face.self) {
+                switch f.material {
+                case 16, 72:
+                    precondition(f.c.w == 1)
+                    for point in [f.A, f.B, f.C] {
+                        let r = length(XY(point.x - 289.5, point.y - 503.5))
+                        if f.material == 16 { radius = max(radius, r) } else { lens = max(lens, r) }
+                    }
+                    if f.material == 16 { glazing += 1 }
+                case 41:
+                    precondition(f.c.w == 0)
+                    leaves += 1
+                case 69:
+                    precondition(f.c.w == 1)
+                    branches += 1
+                default: break
+                }
+            }
+        }
+        precondition(abs(2 * radius - 56.15) < 0.02 && abs(2 * lens - 2.4) < 0.01 && glazing == 86 * 144)
+        precondition(leaves > 170000 && branches > 150000)
+        print("Gherkin glass triangles", glazing, "widest diameter", radius * 2, "lens", lens * 2, "m")
+        print("Tree sprays", leaves, "solid trunk and branch triangles", branches)
         let walls = Solids(data)
         let pilot = Pilot(walls)
         var roofs = 0
@@ -105,7 +135,7 @@ import simd
         precondition(pilot.touring != nil)
         pilot.rotate(4, 1)
         precondition(pilot.touring == nil)
-        print("Seven tour shots checked at 240 Hz and manual interrupt passed.")
+        print("Nine tour shots checked at 240 Hz and manual interrupt passed.")
         pilot.camera = sites[0].view
         let initial = pilot.camera.yaw
         pilot.keys = [124]

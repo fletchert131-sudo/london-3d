@@ -118,23 +118,80 @@ def belfast():
         for s in (-1, 1):
             tube((x - 2, 2.32 * s, 5), (x - 1, 2.32 * s, h - 1.1), 0.27, grey)
             tube((x - 1, 2.32 * s, h - 1.1), (x - 0.5, 1.98 * s, h), 0.25, dark)
+            for j in range(7):
+                tube((x - 2.12 + j * 0.61, s * 2.33, 6.4), (x - 1.52 + j * 0.61, s * 2.14, h - 1), 0.085)
+        for j in range(-5, 6):
+            w = 2.03 * (1 - (j / 6) ** 2) ** 0.5
+            tube(
+                (x + 0.067 * (h - 6) + j * 0.53, -w, h + 0.05),
+                (x + 0.067 * (h - 6) + j * 0.53, w, h + 0.05),
+                0.08,
+                grey,
+            )
+        for j in range(2, 22):
+            zz = 6 + j * 0.47
+            if zz > h:
+                break
+            tube((x + 4.04 + zz * 0.027, -0.36, zz), (x + 4.04 + zz * 0.027, 0.36, zz), 0.047, dark)
+        for side in (-0.36, 0.36):
+            tube((x + 4.2, side, 6), (x + 4.04 + h * 0.027, side, h), 0.082)
     for pos, h in [(-24, 35.25), (24, 30.4)]:
-        tube((pos, 0, 4), (pos + 0.7, 0, h), 0.7)
+
+        def corner(i, j):
+            step = i / 8.0
+            d = 2.64 - 1.94 * step
+            return (
+                pos + 0.66 * step + (-0.76 if j % 4 in (0, 3) else 0.76) * d,
+                (-1 if j % 4 < 2 else 1) * d,
+                5.4 + (h - 9.2) * step,
+            )
+
+        for j in range(4):
+            for i in range(8):
+                a, b = corner(i, j), corner(i + 1, j)
+                c, d = corner(i, j + 1), corner(i + 1, j + 1)
+                m = dark if i >= 5 else grey
+                tube(a, b, 0.237 - 0.014 * i, m)
+                tube(b, d, 0.139, m)
+                tube(a, d, 0.085, m)
+                tube(b, c, 0.085, m)
         for sign in (-1, 1):
-            tube((pos + 4, 4.6 * sign, 4.5), (pos + 0.31, 0, h - 9), 0.61)
-            tube((pos + sign * 17, sign * 6, 5.4), (pos + 0.7, 0, h - 3), 0.072, dark)
-        for k in range(4):
-            y = 7.4 - k
-            z = h - 13 + 3 * k
-            tube((pos, -y, z), (pos, y, z), 0.24)
-            roundel(pos, 0, z - 0.14, 2.38 - k * 0.24, 2.12 - k * 0.21, 0.47)
-            for s in (-1, 1):
-                tube((pos + 0.4, s * y, z), (pos + 0.4, 0, z + 3.41), 0.097, dark)
-                tube((pos + 0.4, s * y, z), (pos + 0.4, s * y, z + 0.98), 0.085)
-        cube(pos + 0.72, 0, h - 0.9, 1.14, 6, 0.75, dark)
-        for j in range(7):
-            cube(pos + 0.79, j - 0.3 * 10, h - 0.3, 0.13, 0.14, 1.63, grey)
-        tube((pos + 0.8, 0, h), (pos + 0.8, 0, h + 2.7), 0.152, dark)
+            tube((pos + sign * 17, sign * 6, 5.4), (pos + 0.7, 0, h - 3), 0.063, dark)
+            for k in (0, 1):
+                z = h - 9.4 + k * 4.61
+                y = (9.25 - 3.06 * k) * sign
+                tube((pos + 0.6, 0, z), (pos + 0.6, y, z), 0.181, pale)
+                tube((pos + 0.6, 0, z - 2.1), (pos + 0.6, y, z), 0.117, grey)
+                tube((pos + 0.6, 0, z + 3.3), (pos + 0.6, y, z), 0.048, dark)
+                for t in range(1, 6):
+                    tube((pos + 0.6, y * t / 6, z - 2.1 * (1 - t / 6)), (pos + 0.6, y * t / 6, z + 0.43), 0.067)
+                tube((pos + 0.6, y, z - 0.51), (pos + 0.6, y, z + 1.85), 0.065)
+                cube(pos + 0.6, y, z + 0.038, 0.175, 0.25, 0.24, 89)
+        for z, r in [(h - 11.5, 2.23), (h - 6.3, 1.8), (h - 3.76, 1.47)]:
+            roundel(pos + 0.62, 0, z, r, r, 0.36)
+            for j in range(10):
+
+                def A(j, dz):
+                    return pos + 0.62 + r * cos(j * pi / 5), r * sin(j * pi / 5), z + dz
+
+                tube(A(j, 0.25), A(j, 1.15), 0.066)
+                tube(A(j, 1.15), A(j + 1, 1.15), 0.063)
+        cube(pos + 0.65, 0, h - 3.6, 1.2, 1.2, 2.35, grey)
+        for j in range(-12, 13):
+            yy = j * 0.283
+            xx = pos + 0.64 - 0.057 * yy * yy
+            tube((xx, yy, h - 1.94), (xx - 0.23, yy, h + 0.22), 0.076, dark)
+            if j < 12:
+                for k in range(5):
+                    z = h - 1.92 + k * 0.535
+                    tube(
+                        (xx - 0.057 * k, yy, z),
+                        (pos + 0.64 - 0.057 * (yy + 0.283) ** 2 - 0.057 * k, yy + 0.283, z),
+                        0.07,
+                        grey,
+                    )
+        tube((pos + 1.42, 0, h - 3.55), (pos + 1.42, 0, h + 4.14), 0.147, dark)
+        cube(pos + 1.42, 0, h + 4.14, 0.19, 0.19, 0.26, 21)
     for s in range(-2, 3):
         tube((-23.7, s, 30), (24.6, s, 26), 0.041, dark)
     for x, z, sign in [(-65, 1.75, -1), (-51, 4.22, -1), (48, 3.73, 1), (63, 0.8, 1)]:
@@ -186,6 +243,64 @@ def belfast():
     for x in (-73, 69):
         tube((x, -5, 0.4), (x + 5, -16, -4.5), 0.22, dark)
         roundel(x + 5, -16, -6, 1.24, 1.24, 2.48, buff)
+    for side in (-1, 1):
+        for u in [-43, -33, -21, -10, 1, 12, 23, 34]:
+            y = side * 7.18
+            cube(u, y, 1.1, 0.87, 0.11, 1.77, dark)
+            cube(u, y + side * 0.07, 1.18, 0.78, 0.077, 1.61)
+            cube(u, y + side * 0.14, 2.21, 0.26, 0.084, 0.28, glass)
+            tube((u - 0.27, y + side * 0.16, 2.03), (u - 0.08, y + side * 0.16, 2.03), 0.054, pale)
+            cube(u, y + side * 0.29, 3.06, 0.64, 0.55, 0.15, dark)
+            cube(u, y + side * 0.29, 2.95, 0.36, 0.26, 0.106, 89)
+            for k in range(6):
+                cube(u + 2.51, y, 1.72 + k * 0.163, 1.6, 0.124, 0.103, dark)
+        for x in (-17, 8):
+            for j in range(5):
+                y = side * 5.78
+                xx = x + j * 1.15
+                roundel(xx, y, 6.31, 0.507, 0.507, 1.48, pale, 9)
+                roundel(xx, y, 6.96, 0.532, 0.532, 0.128, dark, 9)
+        for x in [-54, -42, -25, -5, 14, 26, 40, 56]:
+            y = side * (8.17 if abs(x) > 49 else 9.23)
+            z = 0.76 if x > 49 else 1.04
+            cube(x, y, z, 1.68, 0.59, 0.23)
+            for u in [-0.46, 0.46]:
+                roundel(x + u, y, z + 0.17, 0.188, 0.188, 0.51, dark, 8)
+                roundel(x + u, y, z + 0.68, 0.24, 0.24, 0.078, dark, 8)
+        for x in (-9, 4, 16):
+            for j in (-1, 1):
+                xx = x + j * 3.07
+                tube((xx, side * 6.2, 4.24), (xx, side * 6.41, 8.97), 0.192)
+                tube((xx, side * 6.37, 8.8), (xx, side * 7.43, 9.08), 0.165)
+                tube((xx, side * 7.43, 9.08), (xx, side * 7.43, 5.23), 0.041, dark)
+        for x in (-44, -19, 19, 36):
+            for j in range(6):
+
+                def boom(i, r):
+                    return (x + i, side * (6.0 + i * 0.383), 9.53 + i * 0.54 + r * (1 - i / 6))
+
+                tube(boom(j, -1.48), boom(j + 1, 0), 0.084)
+                tube(boom(j, -1.48), boom(j, 0), 0.09)
+            tube(boom(6, 0), (x + 6, side * 8.3, 6.92), 0.047, dark)
+        for j in range(6):
+            x = -87 + j * 2.0
+            y = side * (1.1 + 0.145 * j)
+            z = 3.16 - j * 0.123
+            tube((x, y, z), (x + 2, y + 0.145 * side, z - 0.123), 0.225, dark)
+            for k in range(5):
+                cube(x + 0.39 * k, y + 0.03 * k * side, z - 0.024 * k, 0.16, 0.36, 0.23, grey)
+        for x in [-86, -82]:
+            y = side * (2.59 + (x + 86) * 0.244)
+            tube((x, y, 1.51), (x, y + 0.46 * side, 0.86), 0.52, dark)
+            tube((x - 0.63, y + 0.3 * side, 0.94), (x + 0.56, y + 0.48 * side, 0.94), 0.224, dark)
+    for i in range(24):
+
+        def ensign(u, v):
+            return 91.0 + u * 0.19, 0.38 * sin(u * 1.45), 10.5 - v * 0.19 - 0.01 * u
+
+        for j in range(12):
+            colour = 60 if i in (11, 12) or j in (5, 6) else (58 if j < 5 and i < 11 else pale)
+            quad(ensign(i, j), ensign(i + 1, j), ensign(i + 1, j + 1), ensign(i, j + 1), colour, 512)
     for v in range(10, 75, 5):
         z = 1.07 - (v - 10) * 0.016
         cube(11, -v, z, 3, 5.04, 0.38, dark)

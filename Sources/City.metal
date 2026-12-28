@@ -14,7 +14,7 @@ struct Frame {
     float4 options, jitter;
 };
 struct Day {
-    texture2d<float, access::sample> env, relief, lamps;
+    texture2d<float, access::sample> env, relief, lamps, leaves;
     float3 sun, beam, fill, sky, horizon;
     float dusk, night;
 };
@@ -46,8 +46,8 @@ inline float layers(float2 p) {
     return v;
 }
 inline Day lighting(float t, texture2d<float, access::sample> env, texture2d<float> relief,
-                    texture2d<float> lamps) {
-    Day l = {env, relief, lamps};
+                    texture2d<float> lamps, texture2d<float> leaves) {
+    Day l = {env, relief, lamps, leaves};
     l.dusk = saturate(t - 1.0);
     l.night = saturate(t - 2.);
     float noon = saturate(t);
@@ -58,42 +58,14 @@ inline Day lighting(float t, texture2d<float, access::sample> env, texture2d<flo
     l.fill = mix(float3(.236, .275, .347), float3(.06, .087, .16), l.dusk);
     l.sky = mix(float3(.105, .25, .50), float3(.014, .024, .071), l.dusk);
     l.horizon = mix(float3(.69, .77, .89), float3(.26, .297, .48), l.dusk);
-    l.fill *= 1. - .62 * l.night;
-    l.horizon = mix(l.horizon, float3(.051, .062, .104), l.night);
-    l.sky = mix(l.sky, float3(.003, .0075, .016), l.night);
+    l.fill = mix(l.fill, float3(.045, .067, .107), l.night);
+    l.horizon = mix(l.horizon, float3(.046, .075, .128), l.night);
+    l.sky = mix(l.sky, float3(.004, .010, .021), l.night);
     return l;
 }
-inline float3 atmosphere(float3 d, thread const Day &l, bool clouds) {
-    float y = max(.0, d.z), s = dot(d, l.sun), a = 1. - s;
-    float3 horizon = l.horizon + float3(.47, .242, .09) * exp(-a * 3.);
-    float3 c = mix(horizon, l.sky, 1. - exp(-4.65 * y));
-    c += float3(1, .81, .55) *
-         (.18 * exp(-6 * a) + .7 * exp(-55 * a) + 4 * exp(-1700 * a) + 11 * exp(-27000 * a)) * (1 - l.dusk);
-    if (clouds) {
-        constexpr sampler panorama(coord::normalized, s_address::repeat, t_address::clamp_to_edge,
-                                   filter::linear);
-        float2 st = float2(.596 + atan2(d.x * l.sun.y - d.y * l.sun.x, d.x * l.sun.x + d.y * l.sun.y) / (2. * PI),
-                           .50 - asin(clamp(y, 0., 1.)) / PI - .195 * y * (1. - y));
-        float3 photo = l.env.sample(panorama, st).rgb;
-        photo = pow(max(photo, float3(.005)), float3(1.67)) * float3(1.08, .99, .94);
-        float3 exposed = photo * float3(.423, .43, .518);
-        c = mix(exposed, c, .20) * (1. - l.dusk) +
-            l.dusk * (photo * float3(.075, .093, .157) + float3(.02, .02, .06));
-        float s = smoothstep(.0, .24, y);
-        c = mix(c, c * float3(.44, .60, .92), s * .82);
-        c += float3(1., .8, .45) * 12. * exp(-23000. * a) * (1. - l.dusk);
-    }
-    if (l.dusk > .5) {
-        float3 solar = float3(.174, .049, .024) * exp(-y * 10.) * pow(saturate(dot(d, l.sun)), 3.);
-        float3 night = mix(float3(.042, .043, .068), float3(.002, .004, .015), 1. - exp(-y * 7.));
-        night += min(c, .34) * float3(.027, .046, .076);
-        night += solar * .17;
-        c = mix(c * float3(.67, .73, .86) + solar, night, l.night);
-    }
-    return c;
-}
+#include "Weather.metal"
 inline float3 haze(float3 rgb, float t, float3 d, thread const Day &l) {
-    float amount = 1. - exp(-max(t - 64., 0.) * .000052 - .00036 * max(0., t - 2060.));
+    float amount = 1. - exp(-max(t - 64., 0.) * (.000064 + .000073 * l.dusk) - .00036 * max(0., t - 2060.));
     return mix(
         rgb, (l.horizon + float3(.27, .13, .02) * (1. - l.night * .94) * pow(saturate(dot(l.sun, d)), 4.)) * .47,
         amount);
@@ -112,7 +84,51 @@ inline bool shade(World world, float3 p, float3 d, float maxDist = 1900.) {
 }
 constexpr sampler groundSampler(coord::normalized, address::clamp_to_edge, filter::linear);
 inline float2 atlasUV(float2 p) { return .5 + p * float2(1., -1.) / 4800.; }
-inline float lanterns(float2 p, thread const Day &l) { return l.lamps.sample(groundSampler, atlasUV(p)).x; }
+inline float lanterns(float2 p, thread const Day &l) { return l.lamps.sample(groundSampler, atlasUV(p * 2.)).x; }
+inline float3 skyline(float3 p, float3 d, float3 base, float3 hazeSky, float ridge, thread const Day &l) {
+    if (d.z > .026 || d.z < -.26)
+        return base;
+    float2 proj = normalize(d.xy);
+    float2 across = float2(-proj.y, proj.x);
+    float lateral = dot(p.xy, across);
+    float advance = dot(p.xy, proj);
+    float angle = atan2(d.y, d.x);
+    float3 col = base;
+    float clarity = 1. - smoothstep(.005, .022, d.z);
+    float cloudShadow = layers(proj * 21.);
+    for (int j = 23; j >= 0; --j) {
+        float r = 1830. * exp2(float(j) * .122);
+        float depth = sqrt(max(100., r * r - lateral * lateral)) - advance;
+        float a = angle + asin(clamp(lateral / r, -1., 1.));
+        float u = (a / PI + .5) * floor(PI * r / (17. + 12. * rand(j + 815))) + float(j) * 47.;
+        float key = hash(float2(u, j), 172);
+        float h = 4. + key * key * 15. + step(.981, key) * (key - .981) * 1493.;
+        h *= .84 + .36 * cloudShadow;
+        float z = p.z + depth * d.z / max(.81, length(d.xy)) + (hash(float2(u, j), 921) - .5) * 10.;
+        z -= ridge * r * smoothstep(2500., 9500., r) * .85;
+        float bias = hash(float2(u, j), 313);
+        float width = .102 + .13 * bias;
+        float frac = fract(u);
+        float footprint = depth * .00063;
+        float outline = smoothstep(.0, width, frac) * (1. - smoothstep(.91, 1., frac));
+        float mask =
+            smoothstep(-footprint, footprint, z) * (1. - smoothstep(h - footprint, h + footprint, z)) * outline;
+        if (mask > .01) {
+            float light = step(.721 - bias * .41, frac) * (.34 + .51 * bias);
+            float rooftop = smoothstep(h - .96 - footprint, h + footprint, z);
+            float3 paint = mix(float3(.101, .089, .079), float3(.222, .217, .201), bias);
+            float3 building = (.49 + .39 * hash(float2(u, z * .237)) + .45 * cloudShadow) * paint *
+                              (float3(.282, .328, .416) + float3(.673, .537, .358) * light + .27 * rooftop);
+            float floorLight = hash(float2(u * 3., z * .25), j + 825);
+            float3 lamps = float3(.131, .085, .041) * step(.85, floorLight) * (.2 + key * .93);
+            building = mix(building, building * float3(.048, .078, .162) + lamps, l.dusk);
+            float fade = saturate(1. - exp(-.000078 * max(0., depth - 1118.)));
+            building = mix(building, hazeSky * .58, fade);
+            col = mix(col, building, clarity * mask * .72 * (1. - smoothstep(6200., 10100., r)));
+        }
+    }
+    return col;
+}
 inline float3 beyond(float3 p, float3 d, thread const Day &l, bool detail) {
     float3 sky = atmosphere(d, l, detail);
     if (d.z > .109)
@@ -139,13 +155,15 @@ inline float3 beyond(float3 p, float3 d, thread const Day &l, bool detail) {
     float line = hash(float2(az * 780., 0.)) * .002 + noise(d.xy * 115.) * .002;
     float cloud = smoothstep(-.0035, .005, alt - ridge - line) * .52 + .48 * smoothstep(-.017, .025, alt - ridge);
     float3 fog =
-        mix(float3(.41, .456, .507), mix(float3(.019, .031, .061), float3(.016, .019, .035), l.night), l.dusk);
-    float3 suburb = float3(.146, .13, .116) * (.32 + middle * .48 + small * .53 + .29 * fleck) * (.42 + blocks);
+        mix(float3(.372, .427, .482), mix(float3(.019, .031, .061), float3(.042, .044, .073), l.night), l.dusk);
+    float3 suburb = float3(.13, .114, .097) * (.23 + middle * .38 + small * .66 + .37 * fleck) * (.42 + blocks);
     float3 lights = float3(.24, .118, .049) * smoothstep(.79, .99, fleck) * (.14 + smoothstep(.52, .72, blocks));
     suburb = mix(suburb, suburb * float3(.056, .085, .16) + lights, l.dusk);
-    float distanceWeight = mix(.13, .71, smoothstep(2200., 14500., viewDistance)) + .057 * (blocks - .5);
+    float distanceWeight = mix(.049, .61, smoothstep(2400., 14500., viewDistance)) + .057 * (blocks - .5);
     distanceWeight = mix(distanceWeight, .973, smoothstep(11900., 20900., viewDistance));
     float3 distant = mix(mix(suburb, fog, distanceWeight), sky, cloud);
+    if (detail)
+        distant = skyline(p, d, distant, fog, ridge, l);
     if (near > far || near > 3500. || (d.z >= 0. && p.z + start * d.z > 55.))
         return distant;
     float stepSize = clamp((far - near) / 31., 1.95, 11.);
@@ -199,7 +217,7 @@ inline float3 beyond(float3 p, float3 d, thread const Day &l, bool detail) {
     colour *= mix(float3(.69, .79, .99), float3(1.45, 1.17, .89), saturate(1.27 * dot(l.sun, fn) * land.y));
     colour += float3(.013, .019, .027) * (.4 + land.y);
     float lamp = land.z * land.z;
-    float3 lamps = float3(.61, .27, .063) * lamp +
+    float3 lamps = float3(.332, .207, .098) * lamp +
                    float3(.33, .234, .148) * pane * (1. - roof) *
                        step(.58, hash(float2(floor(q.z / 3.8), floor(q.x * .13 + q.y * .11))));
     colour = mix(colour, colour * float3(.055, .077, .139) + lamps, l.dusk);
@@ -215,51 +233,196 @@ struct Finish {
     float glass;
     float rough;
 };
+#include "Windows.metal"
 inline Finish building(float3 p, float3 n, float3 d, int m, uint id, float fp, thread const Day &l) {
     Finish a = {float3(.25), float3(0), 0., .5};
-    float v = rand(id), v2 = rand(id + 2121);
+    float v = rand(id);
     float x = abs(n.z) < .99 ? dot(p.xy, normalize(float2(-n.y, n.x))) : p.x;
     x += v * 45;
-    bool hi = (m == 10 || m == 11 || m == 12 || m == 16 || m == 20 || m == 36);
+    bool hi = (m == 10 || m == 11 || m == 12 || m == 20 || m == 36);
+    if (m == 16 || (m >= 70 && m <= 73))
+        return axe(p, n, d, m, id, fp, l);
+    if (m >= 75 && m <= 86) {
+        float2 uv = float2(x, p.z);
+        a.albedo = float3(.398, .369, .331);
+        if (m == 75 || m == 80 || m == 84 || m == 83) {
+            float2 block = uv * (m == 84 ? float2(1.53, 2.47) : float2(.833, 1.68));
+            block.x += floor(block.y) * .49;
+            float streak = noise(uv * float2(1.24, .058));
+            float slab = hash(block, 413);
+            float joint = max(gridLine(block.x, .012, fp * .58), gridLine(block.y, .018, fp * .92));
+            float wear = (.61 + .21 * slab + .23 * streak + .137 * layers(uv * 1.64)) * (1. - .284 * joint);
+            float3 stone = mix(float3(.498, .451, .373), float3(.642, .641, .594), v);
+            if (m == 83)
+                stone = float3(.139, .135, .116);
+            if (m == 84)
+                stone = id == uint(369135772 % 65521) ? float3(.697, .661, .581) : float3(.327, .294, .256);
+            a.albedo = stone * wear;
+            if (m == 84) {
+                float height = id == uint(369135772 % 65521) ? 6.65 : 4.85;
+                float2 bay = float2(x / 5.21, p.z / height);
+                float2 f = fract(bay) - .5;
+                float arch = length(float2(f.x, max(f.y - .144, 0.)));
+                float glass = (1. - smoothstep(.119, .14 + fp * .04, arch)) * smoothstep(-.221, -.19, f.y);
+                float trim = gridLine(bay.x - .5, .007, fp * .11) + gridLine(bay.y - .55, .01, fp * .11);
+                a.albedo = mix(a.albedo, float3(.038, .048, .058), glass * (1. - .51 * saturate(trim)));
+                a.emission = stone * float3(.46, .287, .125) * l.dusk *
+                             (.39 + .51 * pow(.5 + .5 * sin(x * .644), 2.)) * exp(-abs(p.z - 4.) * .046);
+            }
+            if (m == 80 || m == 75) {
+                a.emission = stone * float3(.273, .206, .141) * l.dusk * exp(-abs(p.z - 6.) * .065) *
+                             (.33 + .62 * noise(p.xy * .14));
+            }
+        }
+        if (m == 76) {
+            a.albedo = float3(.93, .86, .76);
+            a.emission = float3(3.82, 2.31, .96) * l.dusk;
+        }
+        if (m == 77) {
+            a.albedo = float3(.192, .136, .072);
+            a.glass = .19;
+        }
+        if (m == 78) {
+            a.albedo = mix(float3(.033, .061, .062), float3(.135, .052, .046), v);
+            a.glass = .113;
+        }
+        if (m == 79) {
+            a.albedo = float3(.037, .068, .081);
+            a.glass = .347;
+            a.emission = l.dusk * float3(.011, .019, .021);
+        }
+        if (m == 81)
+            a.albedo = float3(.024, .033, .036);
+        if (m == 82)
+            a.albedo = float3(.295, .155, .077) * (.69 + .48 * noise(uv * float2(1.34, 52.)));
+        if (m == 85)
+            a.albedo = float3(.227, .23, .248);
+        if (m == 86) {
+            float gap = gridLine(p.z * 6., .062, fp * 3.1);
+            a.albedo = float3(.124, .138, .154) * (.45 + .81 * v) + .154 * gap;
+        }
+        return a;
+    }
+
+    if (m >= 93 && m <= 95) {
+        float2 roof = p.xy;
+        float2 bars = roof * float2(.762, 1.363);
+        float rib = max(gridLine(bars.x, .021, fp * .436), gridLine(bars.y, .028, fp * .629));
+        float panel = hash(bars, id);
+        a.albedo = mix(float3(.023, .041, .064) * (.49 + .63 * panel), float3(.29, .292, .29), rib);
+        a.glass = (1. - rib * .94) * (m == 93 ? .35 : .249);
+        if (m == 93)
+            a.emission = l.dusk * float3(.076, .049, .024) * (1. - rib) * (.21 + panel);
+        if (m == 95) {
+            float grill = gridLine(x * 8.6, .134, fp * 4.43);
+            a.albedo = float3(.056, .065, .069) + .129 * grill;
+            a.glass = .051;
+        }
+        return a;
+    }
+    if (m == 90 || m == 91) {
+        float2 q = p.xy + float2(251., 359.);
+        float u = dot(q, float2(.21473, .97670));
+        float v = dot(q, float2(.97670, -.21473));
+        float piers = min(abs(u - 96.25), abs(u - 192.5));
+        float edge = abs(v) - 15.35;
+        float wear = .72 + .27 * noise(float2(u, p.z) * 1.46) + .087 * noise(p.xy * 12.) -
+                     .11 * gridLine(u * .237, .016, fp * .171);
+        a.albedo = float3(.431, .411, .39) * wear;
+        float key = exp(-abs(p.z - 1.41) * 1.5);
+        float face = m == 91 ? .17 + .413 * exp(-abs(p.z + 1.18) * .256) : .082 + .69 * key;
+        float3 peach = mix(float3(1., .118, .09), float3(1., .525, .159), .5 + .5 * cos(u * .041 - .94));
+        a.emission = l.dusk * face * wear * peach * (.35 + .65 * smoothstep(-3.4, 0., edge)) *
+                     (.41 + .59 * exp(-piers * .061));
+        return a;
+    }
+    if (m == 92) {
+        float seat = gridLine(x * .805, .086, fp * .405);
+        float rail = gridLine(p.z * 1.24, .037, fp * .59);
+        a.albedo = float3(.022, .042, .059) + float3(.182, .123, .037) * seat;
+        a.emission = l.dusk * float3(.52, .418, .272) * (.54 + .23 * rail) * (1. - seat * .77);
+        a.glass = .366;
+        return a;
+    }
+    if (m == 89) {
+        a.albedo = float3(.76, .65, .52);
+        a.emission = float3(6.21, 3.78, 1.36) * l.dusk;
+        return a;
+    }
     if (m >= 62 && m <= 68) {
         float2 v = p.xy - float2(221., -376.8);
-        float u = dot(v, float2(.958, -.287));
-        float t = dot(v, float2(.287, .958));
+        float u = dot(v, float2(.957957, -.286910));
+        float t = dot(v, float2(.286910, .957957));
         float z = p.z;
-        float3 hazeGrey = float3(.334, .402, .432);
-        float3 paint =
-            mix(float3(.124, .189, .218), hazeGrey, step(.5, noise(float2(u * .046 + z * .057, z * .13))));
+        float along = abs(dot(n.xy, float2(.287, .958))) > .44 ? u : t;
+        float3 pale = float3(.568, .615, .64);
+        float3 grey = float3(.244, .317, .357);
+        float3 teal = float3(.083, .161, .183);
+        float slant = u + z * 1.72;
+        float3 paint = mix(grey, teal, step(1.4, z + u * .108));
+        paint = mix(paint, pale, step(.0, z + .121 * u + .75) * step(slant, 37.));
+        paint = mix(paint, grey, step(-21., slant) * step(slant, 14.));
+        paint = mix(paint, teal, step(-82., u - z * .65) * step(u - z * .65, -58.));
+        paint = mix(paint, pale, step(-.22, z + .082 * u) * step(u, 4.));
+        paint = mix(paint, grey, step(12., u - z * 2.6) * step(u - z * 2.6, 33.));
+        paint = mix(paint, pale, step(41., u - z * 3.15) * step(u - z * 3.15, 70.));
+        float2 st = float2(along, z);
+        float grain = noise(st * float2(14., 1.7));
+        float2 plank = st * float2(.163, .745);
+        plank.x += floor(plank.y) * .52;
+        float join = max(gridLine(plank.x, .004, fp * .093), gridLine(plank.y, .011, fp * .41));
+        float seam = gridLine(z * .745 - .027, .005, fp * .44);
+        float weld = hash(plank, 132);
         float sheer = clamp((-u - 50.) * .046 + .95, .7, 3.3);
         if (m == 63) {
-            float2 cam = float2(u * .106 + z * .247, z * .176 + u * .044);
-            float stripe = sin(u * .162 + z * .44) + .47 * sin(u * .379 - z * .47) + .18 * noise(cam * 1.51);
-            paint = mix(float3(.047, .085, .11), hazeGrey, smoothstep(-.37, -.24, stripe));
-            paint = mix(paint, float3(.158, .254, .277), smoothstep(.71, .85, stripe));
-            float salt = smoothstep(-5.25, -3.71, z);
-            float hole = length(float2((fract(u / 1.41) - .5) * 1.41, z + 1.14 - .61 * (sheer - 1.)));
-            paint *= mix(.185, 1., salt);
-            paint *= 1. - .89 * (1. - smoothstep(.132, .17 + fp * .37, hole)) * (1. - smoothstep(.25, .63, fp));
-            paint *= 1. - .17 * gridLine(z * .89, .025, fp * .53);
+            float salt = smoothstep(-5.77, -4.57, z + .094 * grain);
+            float hole = length(float2((fract(u / 1.77) - .5) * 1.77, z + .81 - .61 * (sheer - 1.)));
+            float streak = exp(-46. * abs(fract(u / 1.77) - .5)) * smoothstep(-4., -.68, z) * step(z, -.83);
+            paint *= mix(.14, 1., salt);
+            paint = mix(paint, float3(.058, .033, .022), .355 * streak);
+            paint = mix(paint, float3(.038, .037, .029), .69 * exp(-abs(z + 4.76 + .07 * grain) * 5.));
+            paint *= 1. - .93 * (1. - smoothstep(.124, .157 + fp * .38, hole)) * (1. - smoothstep(.25, .72, fp));
+            paint *= 1. - .18 * gridLine((hole - .18), .013, fp * .44) * (1. - smoothstep(.23, .31, hole));
         }
-        if (m == 62)
-            paint = hazeGrey * (.82 + .28 * hash(floor(float2(u * .51, z * .71))));
-        if (m == 64)
-            paint = float3(.297, .215, .144) * (1. - .29 * gridLine(t * 4., .056, fp * 2.));
-        if (m == 65) {
-            float boot = exp(-abs(z + 5.43 + .12 * noise(v)) * 2.);
-            paint = mix(float3(.019, .027, .031), float3(.108, .066, .033), boot);
+        if (m == 62) {
+            float3 fleck = mix(grey, pale, step(.8, noise(st * .14)));
+            paint = mix(paint, fleck, .57 + .25 * step(13., z));
+            if (z > 18.)
+                paint = mix(grey, pale, .78);
+            if (n.z > .64)
+                paint = grey * .59;
         }
+        if (m == 64) {
+            float2 board = float2(u * .205 + hash(float2(t * 5., 0), 412), t * 5.);
+            paint = float3(.356, .292, .189) * (.73 + .44 * hash(board, 211));
+            paint *= 1. - .44 * max(gridLine(board.y, .042, fp * 2.), gridLine(board.x, .007, fp * .153));
+            paint *= .49 + .51 * smoothstep(3.6, 5.1, length(float2(min(abs(u + 65.), abs(u - 63.)), t)));
+            join = seam = 0.;
+        }
+        if (m == 65)
+            paint = mix(float3(.014, .023, .028), float3(.094, .056, .031),
+                        exp(-abs(z + 5.45 + .082 * noise(v)) * 2.5));
         if (m == 66)
-            paint = float3(.587, .621, .614);
+            paint = pale;
         if (m == 67) {
-            paint = float3(.012, .032, .04);
-            a.glass = .325;
-            a.emission = l.dusk * float3(.52, .273, .076);
+            float edge = gridLine(along * 1.28, .054, fp * .71);
+            paint = float3(.018, .042, .05) + .188 * edge;
+            a.glass = .415 * (1. - edge);
+            a.emission = l.dusk * float3(.72, .433, .17) *
+                         (.023 + .474 * step(.56, hash(float2(along * .413, z * .38), 433))) * (1. - edge);
         }
         if (m == 68)
             paint = float3(.62, .305, .059);
-        a.albedo = paint * (.87 + .18 * noise(float2(u * 2, t * 2) + z));
-        a.emission += paint * l.dusk * float3(.21, .197, .172) * smoothstep(-4., 2., z);
+        a.albedo = paint * (.627 + .142 * grain + .181 * weld + .22 * noise(v * 1.44 + z)) *
+                   (1. - .462 * join + .168 * seam);
+        if (l.dusk > .5) {
+            float offset = 11. * (fract((u + 48.5) / 11.) - .5);
+            float3 dist = float3(offset, abs(t) - 7.47, z - 2.95);
+            float pool = step(-48., u) * step(u, 38.) * max(0., -dist.z + .37) / (1. + dot(dist, dist) * .807);
+            float high = .041 * exp(-abs(z - 10.) * .146) * (.7 + .6 * noise(v * .18));
+            a.emission += a.albedo * (float3(2.37, 1.24, .44) * pool * exp(-abs(dist.y) * .35) +
+                                      float3(.68, .82, 1.) * high);
+        }
         return a;
     }
     if (m == 50 || m == 51 || m == 52) {
@@ -270,7 +433,7 @@ inline Finish building(float3 p, float3 n, float3 d, int m, uint id, float fp, t
         if (m == 52) {
             a.albedo = float3(.64, .66, .68) * sunlit;
             a.glass = .083;
-            a.emission = l.dusk * float3(.052, .073, .083) * (.68 + .32 * noise(q * .12));
+            a.emission = l.dusk * float3(.029, .039, .048) * (.68 + .32 * noise(q * .12));
             return a;
         }
         float v = (p.z - 9.54) / 4.01;
@@ -288,21 +451,22 @@ inline Finish building(float3 p, float3 n, float3 d, int m, uint id, float fp, t
             a.emission = l.dusk *
                          mix(float3(.085, .17, .145), float3(.8, .452, .135),
                              smoothstep(138., 142., p.z) * (1. - smoothstep(142., 147., p.z))) *
-                         (.6 + .45 * blind) * (1. - divider);
+                         (.624 + .55 * blind) * (1. - divider);
             return a;
         }
         float frame = max(mullion, floorEdge);
         float dark = smoothstep(.37, .94, abs(dot(n.xy, float2(.9864, -.16425))));
-        float3 cladding = mix(float3(.017, .036, .046), float3(.115, .149, .158), .52 * blind + .35 * r);
-        a.albedo = mix(cladding, mix(float3(.085, .115, .132), float3(.47, .50, .54), mullion), frame);
+        float3 cladding = mix(float3(.017, .036, .046), float3(.073, .095, .119), .52 * blind + .35 * r);
+        a.albedo = mix(cladding, mix(float3(.085, .115, .132), float3(.29, .327, .368), mullion), frame);
         float curtain = (1. - smoothstep(-.032, .032, fract(v) - (.15 + .67 * r))) * smoothstep(.51, .57, blind);
-        a.albedo += slat * .034 + dark * .042 + curtain * float3(.053, .048, .04);
-        a.glass = (.174 + .092 * r + .041 * blind) * (1. - frame * .72) * (1. - .35 * slat);
-        float floorLight = hash(float2(floor(v), 41.), 303);
-        float work = smoothstep(.33, .71, floorLight * .62 + r * .38);
-        float luminaire = gridLine(v - .783, .033, fp * .135);
-        a.emission = l.dusk * (1. - frame) * (.017 + work * (.054 + .28 * luminaire)) * (.56 + .58 * blind) *
-                     mix(float3(.79, .92, 1.), float3(1., .724, .443), smoothstep(.35, .64, r));
+        a.albedo += slat * .014 + dark * .018 + curtain * float3(.053, .048, .04);
+        a.glass = (.427 + .051 * r + .025 * blind) * (1. - frame * .84) * (1. - .16 * slat);
+        if (l.dusk > .5) {
+            float2 slope = float2(dot(d.xy, float2(-n.y, n.x)), d.z) / max(.24, abs(dot(d, n)));
+            Suite office = rooms(float2(u, v), slope, float2(1.34, 4.01), fp, 303, true, false, l);
+            a.emission = (1. - frame) * office.radiance * (1.18 + .34 * blind);
+            a.emission += float3(.021, .026, .039) * (1. - frame) * (.34 + .24 * r);
+        }
         return a;
     }
     if (m >= 53 && m <= 61) {
@@ -396,71 +560,35 @@ inline Finish building(float3 p, float3 n, float3 d, int m, uint id, float fp, t
             a.albedo = float3(.125, .137, .147);
             return a;
         }
-        float pitch = hi ? (id == 101 ? 3.53 : 4.06) : (3. + .86 * v);
+        if (!hi)
+            return frontage(p, n, d, m, id, x, fp, l);
+        float pitch = id == 101 ? 3.53 : 4.06;
         if (m == 20)
             pitch = 5.8;
-        float width = hi ? (id == 101 ? 1.52 : 1.47) : 1.83 + .95 * v2;
+        float width = id == 101 ? 1.52 : 1.47;
         float2 u = float2(x / width, (p.z - .3) / pitch);
         float2 f = fract(u);
         float fr = fp / width, fl = fp / pitch;
         float r = hash(u, id), r2 = hash(floor(u) / float2(4, 1), id);
         float y = saturate(1. - fp * .28);
-        float3 wall = float3(.59, .515, .41);
-        if (m == 30)
-            wall = mix(float3(.151, .081, .052), float3(.355, .218, .159), v);
-        if (m == 31)
-            wall = mix(float3(.29, .246, .21), float3(.64, .52, .39), v);
-        if (m == 32)
-            wall = mix(float3(.38, .34, .285), float3(.79, .706, .57), v);
-        if (m == 33)
-            wall = float3(.24, .204, .181);
-        if (m == 34)
-            wall = float3(.46, .456, .423);
-        if (m == 35)
-            wall = float3(.122, .113, .102);
-        float vertical = gridLine(u.x, hi ? .029 : (m == 35 ? .073 : .15), fr * .58);
-        float slab = gridLine(u.y, hi ? .037 : .187, fl * .55);
+        float vertical = gridLine(u.x, .029, fr * .58);
+        float slab = gridLine(u.y, .037, fl * .55);
         float frame = max(vertical, slab);
         float3 steel = mix(float3(.065, .084, .094), float3(.56, .585, .61), v);
         float band = gridLine(u.y - .112, .079, fl * .52);
-        if (hi) {
-            if (m == 36) {
-                vertical = max(vertical, gridLine(u.x * .5, .028, fr * .29));
-                frame = max(vertical, slab);
-                steel = float3(.51, .53, .57);
-            }
-            if (id == 101) {
-                float joint = gridLine(u.x / 3., .021, fr * .21);
-                frame = max(frame, joint);
-                steel = float3(.05, .064, .085);
-                if (p.z > 244.)
-                    steel = float3(.56, .63, .68);
-            }
-            if (m == 16) {
-                float az = atan2(p.y - 503.5, p.x - 289.5) * (.5 / PI);
-                float px = az * 18, level = p.z / 8.4;
-                float rr = max(9., length(p.xy - float2(289.5, 503.5)));
-                float fw = fp / rr * 2.3;
-                frame = max(gridLine(px - level, .02, fw), gridLine(px + level, .024, fw));
-                float strip = smoothstep(.26, .36, fract(az * 6 - p.z / 72.));
-                v = mix(.04, .89, strip);
-                band = 0;
-                steel = float3(.7, .74, .75);
-            }
-            wall = steel;
-        } else {
-            float top = gridLine(u.y - .745, .028, fl * .6);
-            wall *= 1. - .3 * gridLine(u.y - .32, .048, fl * .7);
-            if (m == 30 && fp < .14)
-                wall *= 1. - .16 * max(gridLine(p.z * 10, .054, fp * 5),
-                                       gridLine(x * 4 + floor(p.z * 10) * .5, .042, fp * 2));
-            if (m == 32 || m == 31)
-                wall *= 1. + .35 * top - .25 * gridLine(u.y - .83, .043, fl * .55);
-            if (p.z < 4.5) {
-                frame = max(gridLine(u.x, .06, fr * .5), gridLine(p.z / 4.5, .072, fp * .13));
-            }
+        if (m == 36) {
+            vertical = max(vertical, gridLine(u.x * .5, .028, fr * .29));
+            frame = max(vertical, slab);
+            steel = float3(.51, .53, .57);
         }
-        // Parallax across recessed blinds and the darker slab behind the curtain wall.
+        if (id == 101) {
+            float joint = gridLine(u.x / 3., .021, fr * .21);
+            frame = max(frame, joint);
+            steel = float3(.05, .064, .085);
+            if (p.z > 244.)
+                steel = float3(.56, .63, .68);
+        }
+        float3 wall = steel;
         float depth = 1. / max(.21, abs(dot(d, n)));
         float2 room = f + float2(dot(d.xy, float2(-n.y, n.x)), d.z) * depth * .39;
         float blind = smoothstep(.34, .39, r2) * smoothstep(.64, .69, r);
@@ -481,66 +609,49 @@ inline Finish building(float3 p, float3 n, float3 d, int m, uint id, float fp, t
             pane *= .74;
             pane += float3(.099, .085, .072) * blind * step(.29, f.y);
         }
-        if (m == 34 && id == 72)
-            wall = float3(.36, .349, .318);
-        if (m == 16)
-            pane *= .38 + .45 * v;
         pane += y * (.10 * blind + .021 * step(.74, room.y) + .012 * step(.79, room.x)) * float3(1, .9, .73);
         float3 litColor = mix(float3(1, .438, .096), float3(.98, .865, .63), rand(id + uint(p.z / pitch)));
         a.emission = litColor * (1. - frame) * (.28 * mix(.006, lit, y) + strip * y * .095);
         if (l.dusk > .5) {
-            float storey = floor(u.y);
-            float tenant = hash(float2(floor((storey + v * 7.) / 3.0), 42.), id);
-            float supply = hash(float2(storey, 3.), id);
-            float wing = hash(float2(floor(u.x / (hi ? 10. : 6.)), floor(storey / 2.)), id);
-            float suite = hash(float2(floor(u.x / (hi ? 5. : 3.)), storey), id);
-            float occupancy = hi ? tenant * .22 + wing * .273 + suite * .185 + supply * .322
-                                 : wing * .21 + suite * .38 + supply * .22 + r * .19;
-            float threshold = hi ? .459 : .58;
-            float active =
-                smoothstep(threshold - .055, threshold + .053, occupancy + .135 * (v - .5) - l.night * .036);
-            float2 uvRoom = fract(f + float2(dot(d.xy, float2(-n.y, n.x)), d.z) * depth * .27);
-            float partition = gridLine(uvRoom.x, .042, fr * .47);
-            float furniture = smoothstep(.23, .34, uvRoom.y + .109 * r);
-            float interior = (.52 + .35 * r + .18 * blind) * (.25 + .75 * furniture) * (1. - .69 * partition);
-            float fluorescent =
-                gridLine(uvRoom.y - .79, .034, .72 * fl) * (1. - gridLine(uvRoom.x, .12, fr * .53));
-            float ceilingLamp = hi ? .93 * fluorescent : .18 * fluorescent;
-            float shade = hi ? 1. - .66 * band : .75;
-            float warm = saturate(hi ? .92 * tenant + .44 * wing - .24 : .63 + .4 * wing);
-            float3 cold = float3(.538, .768, 1.);
-            float3 amber = float3(1., .545, .216);
-            float3 color = mix(cold, amber, smoothstep(.23, .78, warm));
-            float block = hash(float2(floor((u.x + 4. * supply) / 4.), floor((storey + 1.) / 2.)), id + 149);
-            float rented = hi ? .095 + .94 * smoothstep(.12, .53, block) : 1.;
-            float intensity = (hi ? .305 : .242) * active * (.36 + .97 * suite) * (.42 + .78 * supply) * rented;
-            float lightLevel = mix(.51, interior + ceilingLamp * 2.16, y);
-            if (m == 16)
-                lightLevel *= .38 + .64 * v;
-            if (m == 20 || p.z < 4.45) {
-                color = float3(1., .598, .257);
-                lightLevel = interior * .94 + ceilingLamp;
-                intensity = .14 + .27 * suite;
+            float2 slope = float2(dot(d.xy, float2(-n.y, n.x)), d.z) * depth;
+            Suite opt = rooms(u, slope, float2(width, pitch), fp, id, true, m == 20 || p.z < 4.6, l);
+            a.emission = (1. - frame) * (1. - band * .82) * opt.radiance;
+            if (id == 8439 || id == 62490 || id == 404 || id == 505 || id == 32039) {
+                float storey = floor(u.y);
+                float level = hash(float2(storey, 8.), id);
+                float interior = hash(float2(floor(u.x / 5.), storey), id + 219);
+                float perimeter = gridLine(u.y - .76, .038, fl * .561);
+                float rim =
+                    .004 + (.058 + .192 * perimeter) * smoothstep(.44, .74, level) * (.29 + .71 * interior);
+                float3 office =
+                    mix(float3(.673, .818, 1.), float3(1., .891, .653), hash(float2(storey, 81.), id));
+                a.emission += (1. - frame) * office * rim;
+                if (id == 8439) {
+                    float crown = exp(-abs(p.z - 249.) * .17) + .27 * exp(-abs(p.z - 274.) * .412);
+                    a.emission += float3(.507, .493, .407) * crown * (.479 + .47 * interior) * (1. - frame);
+                }
+                if (id == 404)
+                    a.emission += float3(.046, .136, .374) * exp(-abs(p.z - 208.) * .52);
             }
-            float fireStair = hi ? .037 * step(.93, hash(float2(floor(u.x * .5), 0.), id)) : 0.;
-            a.emission = (1. - frame) * shade * color * (.0016 + lightLevel * intensity + fireStair);
-            if (id == 101 && p.z > 225.)
-                a.emission *= .51;
+            if (id == 101 && p.z > 148.) {
+                float hotel = step(p.z, 213.);
+                a.emission *= mix(float3(.94), float3(1.22, .785, .461), hotel);
+                float rim = exp(-abs(p.z - 229.) * .48) + .51 * exp(-abs(p.z - 153.) * .41);
+                a.emission += float3(.43, .324, .202) * rim * (1. - frame) * (.54 + .46 * r);
+            }
         }
         if (id == 101 && p.z > 244.) {
             float beacon = exp(-abs(p.z - 246.) * .27);
-            a.emission = l.dusk * float3(.57, .77, 1.) * (.012 + .099 * beacon + .077 * frame) * (.48 + .52 * r);
+            a.emission = l.dusk * float3(.57, .77, 1.) * (.029 + .235 * beacon + .15 * frame) * (.48 + .52 * r);
         }
-        float glass = hi ? (m == 11 ? .205 : .295) : .245;
-        if (m == 16)
-            glass = .045 + .236 * v;
+        float glass = m == 11 ? .205 : .295;
         if (id == 101)
             glass = .435 + variation * .105;
         if (m == 12)
             glass = id == 881 ? .155 : .67;
         a.glass = glass * (1 - .88 * frame) * (1. - .39 * band) * (.89 + .19 * variation);
         a.albedo = mix(pane * (1. - .55 * band), wall, frame);
-        a.rough = hi ? .055 : .18;
+        a.rough = .055;
         return a;
     }
     if (m == 1) {
@@ -603,6 +714,9 @@ inline Finish building(float3 p, float3 n, float3 d, int m, uint id, float fp, t
             a.albedo *= float3(1, .64, .45);
         if (m == 24)
             a.albedo *= 1.23;
+        float service = gridLine(p.x * .066, .041, fp * .041) * smoothstep(.56, .81, noise(p.xy * .01));
+        float tar = gridLine((p.y + p.x * .074) * .22, .022, fp * .12);
+        a.albedo *= 1. + .39 * service - .18 * tar;
         float sc = gridLine(p.x * .43, .018, fp * .23) + gridLine(p.y * .29, .019, fp * .14);
         a.albedo *= (.72 + .23 * hash(p.xy * .32) + .21 * noise(p.xy * .113)) * (1. - sc * .19);
         if (m == 19 && abs(n.z) > .85) {
@@ -633,30 +747,72 @@ inline float3 norm(Face f, float3 d) {
     return dot(n, d) > 0 ? -n : n;
 }
 inline float3 practical(float3 pos, float3 n, float3 albedo, thread const Day &l) {
-    if (l.dusk < .5 || pos.z > 30.)
+    if (l.dusk < .5 || pos.z > 48.)
         return 0.;
-    float pool = lanterns(pos.xy, l);
-    float attenuation = exp(-.15 * abs(pos.z - 1.35));
-    float3 amber = float3(1., .453, .127);
-    float3 white = float3(1., .789, .56);
-    float3 light = mix(amber, white, noise(.029 * pos.xy));
-    return light * albedo * attenuation *
-           ((1.24 * pool + .09 * pow(pool, .3)) * (.40 + .60 * noise(pos.xy * .038))) *
-           (.61 + .56 * saturate(n.z));
+    float4 map = l.lamps.sample(groundSampler, atlasUV((pos.xy + 1.38 * n.xy) * 2.));
+    float3 sodium = float3(1., .477, .181);
+    float3 neutral = float3(1., .748, .476);
+    float3 warm = mix(sodium, neutral, noise(pos.xy * .029));
+    float fall = exp(-.184 * abs(pos.z - 2.));
+    float wall = exp(-.098 * max(0., pos.z - 2.1));
+    float lo = .76 + .39 * saturate(n.z);
+    float3 spill = map.x * map.x * warm * .79 * fall + map.z * float3(.81, .526, .284) * fall;
+    float3 surface = albedo * lo;
+    return (surface + .024) * spill + wall * (map.y + .26 * map.z) * float3(.425, .258, .148) * (surface + .022);
 }
-inline float3 bounce(float3 p, float3 d, World world, device const Face *faces, thread const Day &l, float fp) {
+inline float3 leafInfo(Face f, float2 uv, float fp, thread const Day &l) {
+    constexpr sampler leaf(coord::normalized, address::clamp_to_edge, filter::linear, mip_filter::linear);
+    uint k = uint(f.b.w) % 4;
+    float2 cell = float2(float(k % 2), float(k / 2));
+    float2 st = float2(.5 + .5 * (uv.y - uv.x), uv.x + uv.y);
+    float base = max(.5, distance(f.b.xyz, f.c.xyz));
+    float lod = clamp(log2(max(.1, 442. * fp / base)), 0., 6.);
+    return l.leaves.sample(leaf, (cell + clamp(st, .014, .986)) * .5, level(lod)).rgb;
+}
+inline auto visibleHit(float3 pos, float3 dir, float from, float until, float cone, World world,
+                       device const Face *faces, thread const Day &l) {
     intersector<triangle_data> is;
     is.assume_geometry_type(geometry_type::triangle);
-    auto hit = is.intersect(ray(p, d, .025, 4000.), world);
+    auto hit = is.intersect(ray(pos, dir, from, until), world);
+    for (int i = 0; i < 10; i++) {
+        if (hit.type == intersection_type::none)
+            break;
+        Face a = faces[hit.primitive_id];
+        if (int(a.a.w) != 41)
+            break;
+        float3 leaf = leafInfo(a, hit.triangle_barycentric_coord, max(.001, hit.distance * cone), l);
+        float limit = .341 + .131 * rand(hit.primitive_id);
+        if (leaf.x > limit)
+            break;
+        hit = is.intersect(ray(pos, dir, hit.distance + .0014, until), world);
+    }
+    return hit;
+}
+inline float3 planeLeaf(Face leaf, float2 uv, float3 p, float fp, thread const Day &l) {
+    float3 mask = leafInfo(leaf, uv, fp, l);
+    float2 pigment = mask.yz / max(mask.x, .001);
+    float tree = rand(uint(leaf.b.w) / 48);
+    float3 yellow = mix(float3(.097, .184, .027), float3(.239, .288, .058), tree);
+    float branch = layers(p.xy * 1.18 + p.z * .63);
+    float up = smoothstep(3., 9.4, p.z);
+    yellow *= (.48 + .84 * branch) * (.52 + .62 * up);
+    float3 foliage = mix(float3(.018, .045, .011), yellow, pow(pigment.x, 1.6));
+    return mix(float3(.052, .036, .017), foliage, smoothstep(.09, .28, pigment.y)) * (.69 + .72 * pigment.y);
+}
+
+inline float3 bounce(float3 p, float3 d, World world, device const Face *faces, thread const Day &l, float fp) {
+    auto hit = visibleHit(p, d, .025, 4000., .001, world, faces, l);
     if (hit.type == intersection_type::none) {
         if (d.z < -.03 && p.z > 0 && abs((p - d * p.z / d.z).y + 265) < 140)
-            return float3(.22, .25, .26);
+            return mix(float3(.22, .25, .26), float3(.015, .029, .052), l.dusk);
         return beyond(p, d, l, true);
     }
     Face b = faces[hit.primitive_id];
     float3 N = norm(b, d);
     float3 pos = p + d * hit.distance;
     Finish k = building(pos, N, d, int(b.a.w), uint(b.b.w), fp + .001 * hit.distance, l);
+    if (int(b.a.w) == 41)
+        k.albedo = planeLeaf(b, hit.triangle_barycentric_coord, pos, fp, l);
     float3 c = k.albedo * (l.fill * (.58 + .31 * N.z) + l.beam * saturate(dot(N, l.sun)) * .82) + k.emission;
     c += k.glass * l.sky * .67 + practical(pos, N, k.albedo, l);
     return haze(c, hit.distance, d, l);
@@ -664,10 +820,7 @@ inline float3 bounce(float3 p, float3 d, World world, device const Face *faces, 
 
 inline float3 city(float3 eye, float3 d, World world, device const Face *faces, thread const Day &l, float cone,
                    thread float &t) {
-    intersector<triangle_data> is;
-    is.assume_geometry_type(geometry_type::triangle);
-    is.force_opacity(forced_opacity::opaque);
-    auto hit = is.intersect(ray(eye, d, .085, 6000.), world);
+    auto hit = visibleHit(eye, d, .085, 6000., cone, world, faces, l);
     t = hit.type == intersection_type::none ? 14500. : hit.distance;
     float water = (-5.68 - eye.z) / min(d.z, -.0001);
     float3 p = eye + d * water;
@@ -679,7 +832,10 @@ inline float3 city(float3 eye, float3 d, World world, device const Face *faces, 
     if (water > 0 && water < t && d.z < 0. &&
         (continuation || (abs(p.x) < 1392. && p.y < 1446. && p.y > -1436.))) {
         t = water;
-        float2 s = p.xy * float2(.27, .84);
+        float2 s = p.xy * float2(.31, .832);
+        s += float2(noise(p.xy * .168), noise(p.xy * .22 + 42.)) * .967;
+        float2 chop = float2(p.x * .613 + p.y * .793, p.y * .613 - p.x * .793) * float2(.758, 3.41);
+        float2 fine = float2(noise(chop), noise(chop.yx + 91.)) - .5;
         float2 delta = p.xy - float2(221., -376.8);
         float2 local = abs(float2(dot(delta, float2(.958, -.287)), dot(delta, float2(.287, .958))));
         float halfBeam = 9.24 - 8.91 * pow(saturate(local.x / 90.), delta.x < 0. ? 2.58 : 6.5);
@@ -687,24 +843,35 @@ inline float3 city(float3 eye, float3 d, World world, device const Face *faces, 
         float contact = exp(-.51 * edge);
         float2 h =
             float2(noise(s), noise(s * 1.29 + 31.)) + float2(noise(s * 2.2 + 19.), noise(s * 3.1)) * .58 - .79;
+        h += fine * .69 * (1. - smoothstep(.14, .89, t * cone));
+        h *= .79 + .41 * noise(p.xy * .106);
         h += contact * float2(.58 * sin(edge * 4. + p.x), .27 * sin(edge * 5. + p.y * .67));
-        float3 n = normalize(float3(h * float2(.044, .085), 1.));
+        float3 n = normalize(float3(h * float2(.052, .079), 1.));
         float3 ref = reflect(d, n);
         float f = .063 + .65 * pow(1. - saturate(dot(n, -d)), 4.);
         float3 c = bounce(p, ref, world, faces, l, t * cone * .87);
         c = clamp(c * mix(float3(.72, .722, .6), float3(.86, .913, .99), l.dusk), .046 - .045 * l.dusk,
                   .70 + 1.65 * l.dusk);
         if (l.dusk > .5) {
-            float specks = noise(p.xy * float2(2.54, 4.91));
-            float shimmer = pow(saturate(.17 + specks * .9 + .47 * h.x), 3.);
-            float2 q = p.xy + d.xy * (10.9 + 7. * h.y) / max(.035, -d.z);
-            float lamps = 0.;
-            for (int j = -2; j <= 2; j++) {
-                float2 test = mix(p.xy, q, 1. + .22 * j + .35 * h.y);
-                lamps += lanterns(test, l) * (.275 - .068 * abs(float(j)));
+            float2 along = normalize(d.xy + float2(.00001));
+            float2 perpendicular = float2(-along.y, along.x);
+            float2 path = p.xy + d.xy * 9.88 / max(.028, -d.z);
+
+            float wave = noise(p.xy * float2(.638, 2.48));
+            float bias = .82 * noise(p.xy * .62) + .18 * wave;
+            float2 skew = perpendicular * (bias - .5) * 3.29;
+            float streak = 0.;
+            float strongest = 0.;
+            for (int j = -3; j <= 3; j++) {
+                float2 test = mix(p.xy, path, 1. + .146 * j + .103 * h.y) + skew;
+                float power = lanterns(test, l);
+                float key = power * power * (1. - .179 * abs(float(j)));
+                streak += key * .19;
+                strongest = max(strongest, key);
             }
-            c += mix(float3(.79, .43, .158), float3(.19, .36, .73), smoothstep(.52, .90, noise(p.xy * .069))) *
-                 pow(lamps, 2.1) * shimmer;
+            float ridge = pow(saturate(.19 + wave * .875 + .27 * h.x), 3.2);
+            float3 gold = mix(float3(1., .393, .141), float3(.857, .741, .49), smoothstep(.39, .82, bias));
+            c += gold * (streak + .315 * strongest) * (.024 + 1.98 * ridge);
             f = clamp(f * 1.41 + .12, .19, .86);
         }
         float g = pow(saturate(dot(ref, l.sun)), 520.);
@@ -735,19 +902,73 @@ inline float3 city(float3 eye, float3 d, World world, device const Face *faces, 
     Finish f = building(p, N, d, m, id, fp, l);
     float3 o = p + N * .021;
     float lambert = saturate(dot(N, l.sun));
-    float direct = lambert > 0 && !shade(world, o, l.sun) ? lambert : 0;
+    float direct = 0.;
+    if (l.dusk < .5 && (lambert > 0. || m == 41)) {
+        float lampVis =
+            visibleHit(o, l.sun, .012, 1900., .00092, world, faces, l).type == intersection_type::none ? 1. : 0.;
+        direct = lambert * lampVis;
+        if (m == 41)
+            direct =
+                (.54 + .41 * abs(dot(l.sun, N)) + .49 * pow(saturate(dot(d, l.sun)), 3.)) * (.13 + .93 * lampVis);
+    }
     float openness = .72 + .27 * N.z;
-    float ao = .56 + .44 * smoothstep(0., 11., p.z);
-    if (t < 1500.) {
-        float3 r = normalize(N + float3(.383, -.21, .76));
-        float occluded = shade(world, o, r, 17.) ? .69 : 1.;
-        float3 back = normalize(N + float3(-.66, .54, .25));
-        ao *= occluded * (shade(world, o, back, 9.) ? .70 : 1.);
+    float ao = .75 + .25 * smoothstep(0., 11., p.z);
+    float3 bounceLight = 0.;
+    float skyVis = 1.;
+    if (t < 1300. && m != 41 && m != 5) {
+
+        float3 axis = abs(N.z) > .9 ? float3(1., 0., 0.) : normalize(cross(N, float3(0., 0., 1.)));
+        float3 side = cross(N, axis);
+        intersector<triangle_data> proximity;
+        proximity.assume_geometry_type(geometry_type::triangle);
+        float visibility = 0.;
+        float contact = 0.;
+        for (int j = 0; j < 4; j++) {
+            float a = 1.57 * float(j) + .329;
+            float3 dir = normalize(N * .79 + axis * cos(a) + side * sin(a));
+            auto obstacle = proximity.intersect(ray(o, dir, .014, 34.), world);
+            float v = obstacle.type == intersection_type::none ? 1. : smoothstep(.0, 17., obstacle.distance);
+            visibility += .23 + .77 * v;
+            if (obstacle.type != intersection_type::none)
+                contact += exp(-obstacle.distance * 1.81);
+            if (obstacle.type != intersection_type::none) {
+                Face hitFace = faces[obstacle.primitive_id];
+                float3 fn = norm(hitFace, dir);
+                float3 nearby = o + dir * obstacle.distance;
+                float3 warm = float3(.174, .134, .10) * (.43 + .57 * saturate(fn.z));
+                if (l.dusk < .5 && dot(fn, l.sun) > 0.) {
+                    float unblocked = shade(world, nearby + fn * .025, l.sun, 370.) ? .052 : 1.;
+                    bounceLight += warm * unblocked * l.beam * max(0., dot(fn, l.sun));
+                } else if (l.dusk > .5 && nearby.z < 26.) {
+                    float3 source = practical(nearby, fn, float3(.272), l);
+                    bounceLight += source * .32;
+                }
+            }
+        }
+        ao *= .23 + .77 * .25 * visibility;
+        float seam = 1. - .208 * contact;
+        ao *= seam;
+        skyVis = (.55 + .45 * .25 * visibility) * seam;
+        bounceLight *= .245;
     }
     if (m == 5) {
         ao = .81;
         openness = .87 + .115 * N.z;
         direct = .63 * direct + .13 + .14 * saturate(N.z);
+    }
+    if (m == 41) {
+        f.albedo = planeLeaf(a, hit.triangle_barycentric_coord, p, fp, l);
+        openness = .87 + .23 * N.z;
+        ao *= .96;
+    }
+    if (m == 74) {
+        float r = length(fract(p.xy) - .5);
+        float grate = gridLine(r * 9., .23, fp * 4.) * (1. - gridLine(atan2(p.x, p.y) * 24., .042, fp * 8.));
+        f.albedo = float3(.081, .068, .051) * (1. - .78 * grate);
+    }
+    if (m == 84 && p.x > 380. && p.y < 0.) {
+        float flood = pow(.5 + .5 * cos(p.x * .412 + p.y * .267), 2.) * .835 + .207;
+        f.emission += f.albedo * float3(1.95, 1.14, .449) * l.dusk * flood * exp(-abs(p.z - 6.) * .056);
     }
     if (m >= 53 && m <= 54) {
         f.emission *= min(1., ao * 1.12);
@@ -755,7 +976,30 @@ inline float3 city(float3 eye, float3 d, World world, device const Face *faces, 
             f.emission *= .27;
     }
     float3 c = f.albedo * (ao * l.fill * openness + direct * l.beam) + f.emission;
-    c += practical(p, N, f.albedo, l);
+    if (l.dusk > .5 && p.z > 25. && N.z > .5) {
+        c += f.albedo * float3(.012, .024, .048) * ao * (.54 + .63 * noise(p.xy * .089));
+    }
+    if (l.dusk > .5 && (m == 69 || m == 41)) {
+        float2 local = p.xy - float2(289.5, 503.5);
+        float plaza = exp(-abs(length(local) - 32.) * .165);
+        c += f.albedo * float3(.36, .285, .134) * plaza * exp(-p.z * .092);
+    }
+    if (l.dusk > .5 && m == 18 && p.z < .04)
+        c += float3(.043, .029, .013) * exp(-abs(p.z) * .35) * (.4 + .45 * noise(p.xy * .2));
+
+    c += bounceLight * f.albedo;
+    c += practical(p, N, f.albedo, l) * skyVis;
+    if ((m == 1 || m == 2 || m == 3) && p.z < .2) {
+        float contact = l.lamps.sample(groundSampler, atlasUV(p.xy * 2.)).w;
+        c *= 1. - .68 * contact;
+        if (m == 1 && l.dusk > .5) {
+            float2 shift = (noise(p.xy * float2(1.81, 3.4)) - .5) * float2(.074, .041);
+            float3 reflected = reflect(d, normalize(float3(shift, 1.)));
+            float2 intersection = p.xy + reflected.xy * min(33., 4.17 / max(.061, reflected.z));
+            float glow = lanterns(intersection, l);
+            c += pow(1. - nv, 3.) * (.36 + .49 * noise(p.xy * 9.)) * glow * glow * float3(.76, .489, .282);
+        }
+    }
     if (l.dusk > .5 && m == 3) {
         float3 road = reflect(d, normalize(N + float3(.046 * noise(p.xy * .81), .054 * noise(p.xy * .36), 0.)));
         float path = clamp(5. / max(.03, road.z), .7, 47.);
@@ -765,10 +1009,18 @@ inline float3 city(float3 eye, float3 d, World world, device const Face *faces, 
     if (f.glass > .015) {
         float3 n = N;
         if (m == 16) {
-            float2 grad = normalize(p.xy - float2(289.5, 503.5));
-            n = normalize(float3(grad, N.z / max(.08, length(N.xy))));
-            if (dot(n, N) < 0)
-                n = N;
+            float2 delta = p.xy - float2(289.5, 503.5);
+            float h = saturate((p.z - 70.) / 110.);
+            float slope = p.z < 70. ? -.10229 * (70. - p.z) / 70.
+                                    : .25523 * (h * (1. - .063 * h * h * h) * rsqrt(max(.001, 1. - h * h)) +
+                                                .189 * h * h * sqrt(max(.0, 1. - h * h)));
+            float3 local = normalize(float3(normalize(delta), slope));
+            if (dot(local, N) < 0.)
+                local = -local;
+            float tile = atan2(delta.y, delta.x) * 36. / PI;
+            float2 unit = floor(float2(tile, id));
+            float3 perturbed = N + float3(hash(unit), hash(unit - 9.), hash(unit + 33.)) * .006 - .003;
+            n = normalize(mix(perturbed, local, .76));
         }
         float bx = abs(n.z) < .96 ? dot(p.xy, normalize(float2(-n.y, n.x))) : p.x;
         float2 cell = floor(float2(bx * .651, p.z * .272));
@@ -776,7 +1028,7 @@ inline float3 city(float3 eye, float3 d, World world, device const Face *faces, 
         if (m == 50) {
             float2 module =
                 floor(float2(dot(p.xy - float2(66., 144.), float2(.9864, -.16425)) / 1.33, (p.z - 9.54) / 4.01));
-            n = normalize(n + .010 * float3(hash(module) - .5, 0., hash(module + 522.) - .5));
+            n = normalize(n + .005 * float3(hash(module) - .5, 0., hash(module + 522.) - .5));
         }
         float3 ref = reflect(d, n);
         float3 mid = bounce(o, ref, world, faces, l, fp);
@@ -785,7 +1037,11 @@ inline float3 city(float3 eye, float3 d, World world, device const Face *faces, 
             mid *= .835 + .26 * hash(module, 42);
         }
         float3 tint = m == 13 ? float3(.96, .98, 1.) : float3(.69, .813, .926);
-        float fres = f.glass + (.77 - f.glass) * pow(1. - nv, 4.);
+        if (m == 16)
+            tint = float3(.523, .741, .824);
+        if (m == 50)
+            tint = float3(.508, .701, .819);
+        float fres = f.glass + (.825 - f.glass) * pow(1. - nv, 4.);
         if (f.glass < .19)
             fres = min(fres, .28);
         c = mix(c, mid * tint, fres) + f.emission * fres;
@@ -804,18 +1060,40 @@ inline float3 city(float3 eye, float3 d, World world, device const Face *faces, 
     return haze(c, t, d, l);
 }
 constexpr sampler linearFilter(coord::normalized, address::clamp_to_edge, filter::linear);
+constant float3 obstructionLights[] = {
+    float3(-140., -609., 290.65), float3(259., 361., 190.74),  float3(289.5, 503.5, 183.59),
+    float3(152., 458.5, 219.1),   float3(129., 445., 224.67),  float3(176.8, 445.8, 224.67),
+    float3(124.6, 510.6, 278.67), float3(77., 472.7, 278.67),  float3(63., 476.7, 278.67),
+    float3(106.9, 445., 205.42),  float3(50.2, 445.6, 205.42), float3(233., 694., 230.5),
+    float3(48., 580., 191.25),    float3(71., 148., 162.7),    float3(69.5, 339.7, 159.28)};
+inline float3 redLights(float3 eye, float3 dir, float depth) {
+    float glow = 0.;
+    for (int j = 0; j < 15; j++) {
+        float3 v = obstructionLights[j] - eye;
+        float t = dot(dir, v);
+        if (t < .15 || t > depth + .65)
+            continue;
+        float3 off = v - dir * t;
+        float r2 = dot(off, off) / max(.049, t * t * 3.2e-7);
+        if (r2 < 256.)
+            glow += 3.75 * exp(-r2 * 1.76) + .094 * exp(-r2 * .107) + .015 * exp(-r2 * .018);
+    }
+    return float3(1., .013, .009) * glow;
+}
 kernel void traceCity(constant Frame &f [[buffer(0)]], device const Face *faces [[buffer(1)]],
                       World world [[buffer(2)]], texture2d<float, access::sample> env [[texture(2)]],
                       texture2d<float> relief [[texture(3)]], texture2d<float> lamps [[texture(4)]],
-                      texture2d<float, access::sample> old [[texture(0)]],
+                      texture2d<float> leaves [[texture(5)]], texture2d<float, access::sample> old [[texture(0)]],
                       texture2d<float, access::write> dst [[texture(1)]], uint2 at [[thread_position_in_grid]]) {
     float2 size = f.options.xy, uv = (float2(at) + .5) / size;
     float2 q = (uv + (fract(f.jitter.xy) - .5) / size - .5) * float2(2, -2);
     Camera eye = f.now;
     float3 D = normalize(eye.forward.xyz + q.x * eye.right.xyz * eye.right.w + q.y * eye.up.xyz * eye.up.w);
-    Day sun = lighting(f.options.z, env, relief, lamps);
+    Day sun = lighting(f.options.z, env, relief, lamps, leaves);
     float t;
     float3 c = city(eye.eye.xyz, D, world, faces, sun, 2. * eye.up.w / size.y, t);
+    if (sun.dusk > .5)
+        c += redLights(eye.eye.xyz, D, t);
     if (f.options.w > .01) {
         Camera last = f.prev;
         float3 a = eye.eye.xyz - last.eye.xyz + D * t;
@@ -849,7 +1127,7 @@ kernel void gatherLights(texture2d<float, access::sample> raw [[texture(0)]],
         for (int x = 0; x < 2; x++) {
             float3 c = raw.sample(linearFilter, (float2(pixel) * 4. + float2(x, y) * 2. + 1.) / sz).rgb;
             float power = dot(c, float3(.26, .64, .10));
-            result += min(c, 3.) * smoothstep(.057, .33, power);
+            result += min(c, 3.) * smoothstep(.132, .55, power);
         }
     dst.write(float4(result * .25, 1), pixel);
 }
@@ -876,8 +1154,8 @@ kernel void develop(constant Frame &f [[buffer(0)]], texture2d<float, access::sa
                   raw.sample(linearFilter, uv + iy).xyz + raw.sample(linearFilter, uv - iy).xyz) *
                  .25;
     if (f.options.z >= 2.) {
-        c += lights.sample(linearFilter, uv).rgb * .237 + max(neighbours - .12, 0.) * .077;
-        c *= float3(1.035, 1.021, 1.017);
+        c += lights.sample(linearFilter, uv).rgb * .173 + max(neighbours - .12, 0.) * .077;
+        c *= float3(1.084, 1.106, 1.14);
     } else
         c += clamp((c - neighbours) * .33, -.029, .048);
     float3 glare = max(neighbours - .81, 0.);

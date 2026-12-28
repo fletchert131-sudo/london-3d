@@ -130,25 +130,88 @@ def shard():
 
 
 def gherkin():
-    seed, gx, gy = 202, 289.5, 503.5
+    from mesh import shaft, ring, cap
 
-    def radius_at(z):
-        if z <= 68:
-            return 28 - 3.5 * ((68 - z) / 68.0) ** 2
-        u = min(1.0, (z - 68) / 112.0)
-        return max(0.35, 28 * max(0.0, 1 - u * u) ** 0.535)
+    gx, gy = 289.5, 503.5
 
-    def surface_point(deg, z, o=0.0):
-        r, t = radius_at(z) + o, radians(deg)
-        return (gx + r * cos(t), gy + r * sin(t), z)
+    def at(k, z, r):
+        a = radians(5 * k)
+        return gx + cos(a) * r, gy + sin(a) * r, z
 
-    zs = [68 * j / 12.0 for j in range(12)]
-    zs += [68 + 112 * sin(j * pi / 36) for j in range(18)] + [180.0]
-    loft([[surface_point(5 * k, z) for k in range(72)] for z in zs], 16, seed)
-    for k in range(36):
-        za, zb = (0, 9) if k % 2 == 0 else (9, 0)
-        beam(surface_point(10 * k, za, 0.5), surface_point(10 * k + 10, zb, 0.5), 0.55, 13, seed)
-        beam(surface_point(10 * k, 9.4, 0.5), surface_point(10 * k + 10, 9.4, 0.5), 0.4, 13, seed)
+    def rad(z):
+        if z < 70:
+            return 28.075 - 3.58 * ((70 - z) / 70) ** 2
+        q = (z - 70) / 110
+        return 28.075 * math.sqrt(max(0, 1 - q * q)) * (1 - 0.063 * q**3)
+
+    def band(z, r, w, h, m):
+        loft([ring(gx, gy, z, r, 72), ring(gx, gy, z + h, r + w, 72)], m, 202)
+
+    def rib(a, b, w, m=70):
+        beam(a, b, w, m, 202)
+
+    base = 8.4
+    stop = 155.28
+    levels = [base + j * 2.04 for j in range(73)]
+    start = math.asin((stop - 70) / 110)
+    end = math.acos(1.2 / (28.075 * 0.937))
+    levels.extend(70 + 110 * math.sin(start + (end - start) * j / 14) for j in range(1, 15))
+
+    def radius(i):
+        return 1.2 if i == len(levels) - 1 else rad(levels[i])
+
+    def point(i, k, delta=0):
+        return at(k + (i % 2) * 0.5, levels[i], radius(i) + delta)
+
+    for i, (lo, hi) in enumerate(zip(levels, levels[1:])):
+        offset = i % 2
+        for j in range(72):
+            a, b = point(i, j), point(i, j + 1)
+            c, d = point(i + 1, j + offset), point(i + 1, j + offset - 1)
+            tri(a, b, c, 16, 4000 + i)
+            tri(a, c, d, 16, 4000 + i)
+        for side in [-1, 1]:
+            for k in range(0, 72, 4):
+                x = k + side * i * 0.5
+                y = k + side * (i + 1) * 0.5
+                r = 0.078 if i < 72 else 0.031
+                w = (0.105 if side < 0 else 0.19) if i < 72 else max(0.032, 0.119 * radius(i) / 16.0)
+                rib(at(x, lo, radius(i) + r), at(y, hi, radius(i + 1) + r), w, 70 if side > 0 or i > 71 else 71)
+        if i in (0, 1, 71, 72, 75, 78, 82):
+            for j in range(72):
+                rib(
+                    point(i, j, 0.064),
+                    point(i, j + 1, 0.064),
+                    0.177 if i < 74 else 0.073,
+                    71 if i == 71 else 70,
+                )
+    cap([[point(len(levels) - 1, k) for k in range(72)]], 72, 202)
+    shaft(gx, gy, levels[-1], 0.077, 1.19, 72, 202, 36)
+    shaft(gx, gy, 179.96, 0.39, 0.36, 14, 202)
+    shaft(gx, gy, 180.25, 3.25, 0.064, 71, 202)
+    shaft(gx, gy, 183.45, 0.22, 0.136, 21, 202)
+    band(0, 21.87, 0.33, 8.45, 73)
+    band(8.19, rad(base) - 0.02, 0, 0.21, 71)
+    for j in range(18):
+        k = 4 * j + 2
+        a = at(k, 0, 24.53)
+        shaft(*a, 1.05, 0.46, 17, 202)
+        for sign in (-1, 1):
+            rib(a, at(k + sign * 2, base, rad(base) + 0.18), 0.63, 70)
+            rib(at(k + sign * 2.02, 0.03, 22.1), at(k + sign * 2.02, 8.25, 22.22), 0.155, 71)
+        if j % 3 == 1:
+            angle = radians(k * 5)
+            cx, cy, h = at(k, 3.84, 23.46)
+            box(cx, cy, h, 4.4, 7.1, 0.21, 71, 202, angle)
+            for q in (-1, 1):
+                rib(at(k + q * 1.47, 3.98, 25.27), at(k + q * 1.47, 6.11, 22.31), 0.05, 70)
+        for q in range(4):
+            rib(at(k + q, 3.67, 22.11), at(k + q + 1, 3.67, 22.11), 0.11, 70)
+    for k in (5, 17, 29, 41, 53, 65):
+        for j in range(-4, 4):
+            a, b = at(k + 0.55 * j, 0.47, 29.45), at(k + 0.55 * (j + 1), 0.47, 29.45)
+            rib((a[0], a[1], 0.227), (b[0], b[1], 0.227), 0.46, 18)
+            rib(a, b, 0.19, 17)
 
 
 def fenchurch():

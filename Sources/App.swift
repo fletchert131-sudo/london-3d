@@ -161,7 +161,7 @@ final class CityApp: NSObject, NSApplicationDelegate, NSWindowDelegate {
         let alert = NSAlert()
         alert.messageText = "London  ·  Shard & City"
         alert.informativeText =
-            "A local study in glass, light and flight.\n\n© OpenStreetMap contributors, ODbL\nopenstreetmap.org/copyright\nContains Environment Agency information © Environment Agency and/or database right.\nSky by Sergej Majboroda and Jarod Guest, Poly Haven.\n\nP saves a picture to Pictures/London Flight. F shows the frame rate."
+            "A local study in glass, light and flight.\n\n© OpenStreetMap contributors, ODbL\nopenstreetmap.org/copyright\nContains Environment Agency information © Environment Agency and/or database right.\nSky, foliage and materials generated locally.\n\nP saves a picture to Pictures/London Flight. F shows the frame rate."
         alert.runModal()
     }
     func notify(_ msg: String) {

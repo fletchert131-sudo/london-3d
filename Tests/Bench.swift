@@ -1,0 +1,35 @@
+import Foundation
+import Metal
+
+@main struct Run {
+    static func main() throws {
+        let r = try Renderer(root: URL(fileURLWithPath: FileManager.default.currentDirectoryPath))
+        let out = r.texture(2200, 1237)
+        for light: Float in [0, 3] {
+            r.light = light
+            for (name, view) in zip(
+                ["Shard", "City", "Gherkin", "Bridge", "Tower", "Ship", "Tree", "Bank"],
+                [
+                    sites[0].view, sites[1].view, sites[4].view, sites[5].view, sites[6].view, sites[8].view,
+                    Viewpoint(V(91, 109, 2), V(61, 135, 14), 69),
+                    Viewpoint(V(215, -262, 10), V(140, 222, 31), 43),
+                ])
+            {
+                var times: [Double] = []
+                r.reset = true
+                for i in 0...27 {
+                    var camera = view
+                    camera.yaw += 0.002 * Float(i)
+                    let c = r.render(camera, out)
+                    c.waitUntilCompleted()
+                    if let e = c.error { throw e }
+                    if i > 3 { times.append((c.gpuEndTime - c.gpuStartTime) * 1000) }
+                }
+                times.sort()
+                print(
+                    name, Int(light),
+                    String(format: "median %.2f p95 %.2f ms", times[times.count / 2], times[times.count - 2]))
+            }
+        }
+    }
+}
