@@ -121,7 +121,7 @@ inline float3 beyond(float3 p, float3 d, thread const Day &l, bool detail) {
                     select(d.xy, float2(.0001), abs(d.xy) < .0001);
     bool inside = abs(p.x) < 1390. && p.y > -1435. && p.y < 1445.;
     float start = inside ? max(.1, min(border.x, border.y)) : .1;
-    if (d.z > 0. && p.z + start * d.z > 55.)
+    if (d.z > .04 && p.z + start * d.z > 55.)
         return sky;
     float descent = max(.00001, -d.z);
     float near = max(start, (p.z - 55.) / descent);
@@ -136,7 +136,7 @@ inline float3 beyond(float3 p, float3 d, thread const Day &l, bool detail) {
     float middle = noise(ground * .011);
     float blocks = layers(ground * .0015);
     float fleck = hash(floor(ground * .08));
-    float line = hash(float2(az * 931., 0.)) * .001;
+    float line = hash(float2(az * 780., 0.)) * .002 + noise(d.xy * 115.) * .002;
     float cloud = smoothstep(-.0035, .005, alt - ridge - line) * .52 + .48 * smoothstep(-.017, .025, alt - ridge);
     float3 fog =
         mix(float3(.41, .456, .507), mix(float3(.019, .031, .061), float3(.016, .019, .035), l.night), l.dusk);
@@ -144,8 +144,9 @@ inline float3 beyond(float3 p, float3 d, thread const Day &l, bool detail) {
     float3 lights = float3(.24, .118, .049) * smoothstep(.79, .99, fleck) * (.14 + smoothstep(.52, .72, blocks));
     suburb = mix(suburb, suburb * float3(.056, .085, .16) + lights, l.dusk);
     float distanceWeight = mix(.13, .71, smoothstep(2200., 14500., viewDistance)) + .057 * (blocks - .5);
+    distanceWeight = mix(distanceWeight, .973, smoothstep(11900., 20900., viewDistance));
     float3 distant = mix(mix(suburb, fog, distanceWeight), sky, cloud);
-    if (near > far || near > 3500.)
+    if (near > far || near > 3500. || (d.z >= 0. && p.z + start * d.z > 55.))
         return distant;
     float stepSize = clamp((far - near) / 31., 1.95, 11.);
     float t = near;

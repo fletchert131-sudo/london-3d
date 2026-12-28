@@ -27,7 +27,7 @@ do {
             try FileManager.default.createDirectory(atPath: args[i + 1], withIntermediateDirectories: true)
         }
         let application = NSApplication.shared
-        application.setActivationPolicy(.regular)
+        application.setActivationPolicy(args.contains("--live-check") ? .accessory : .regular)
         let atlas = try Atlas(root.appendingPathComponent("Model/map.json"))
         let delegate = CityApp(r, atlas)
         application.delegate = delegate

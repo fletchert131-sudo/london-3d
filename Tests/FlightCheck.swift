@@ -28,12 +28,22 @@ import simd
         let walls = Solids(data)
         let pilot = Pilot(walls)
         var roofs = 0
+        var halfSpan = Float.infinity
+        let across = normalize(XY(120, 290))
         data.withUnsafeBytes { raw in
+            for face in raw.bindMemory(to: Face.self) where face.b.w == 902 && face.material == 14 {
+                for q in [face.A, face.B, face.C] where q.z < -5 {
+                    let along = dot(XY(q.x - 575, q.y + 635), across)
+                    halfSpan = min(halfSpan, abs(along - 153))
+                }
+            }
             for face in raw.bindMemory(to: Face.self) where [19, 23, 24].contains(face.material) {
                 precondition(face.c.w == 1, "A roof material lacks collision")
                 roofs += 1
             }
         }
+        precondition(abs(2 * halfSpan - 61) < 0.01)
+        print("Tower Bridge waterline gap", 2 * halfSpan, "m")
         precondition(roofs > 10000)
         let tower = walls.moved(V(-166, -661, 125), by: V(28, 41, -4))
         let gherkin = walls.moved(V(289.5, 464, 68), by: V(0, 68, 0))

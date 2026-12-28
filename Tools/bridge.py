@@ -171,15 +171,15 @@ def tower_bridge(P, B):
 
     def pier(v):
         for base, wid, ht, mat in [
-            (-6.1, 12.52, 2.35, 14),
-            (-3.75, 12.4, 6.38, stone),
-            (2.62, 12.5, 0.52, facing),
+            (-6.1, 10.5, 2.35, 14),
+            (-3.75, 10.38, 6.38, stone),
+            (2.62, 10.5, 0.52, facing),
         ]:
 
             def cut(z):
                 return [
                     P(
-                        t * 13.6 + wid * cos((i - 6) * pi / 12 + (0 if t == 1 else pi)),
+                        t * 15.6 + wid * cos((i - 6) * pi / 12 + (0 if t == 1 else pi)),
                         v + wid * sin((i - 6) * pi / 12 + (0 if t == 1 else pi)),
                         z,
                     )
@@ -192,14 +192,14 @@ def tower_bridge(P, B):
             for j in range(24):
                 a, b = j * pi / 12, (j + 1) * pi / 12
                 bar(
-                    (s * 13.6 + 12.3 * cos(a), v + 12.3 * sin(a), 3.73),
-                    (s * 13.6 + 12.3 * cos(b), v + 12.3 * sin(b), 3.73),
+                    (s * 15.6 + 10.32 * cos(a), v + 10.32 * sin(a), 3.73),
+                    (s * 15.6 + 10.32 * cos(b), v + 10.32 * sin(b), 3.73),
                     0.085,
                     14,
                 )
                 bar(
-                    (s * 13.6 + 12.3 * cos(a), v + 12.3 * sin(a), 3),
-                    (s * 13.6 + 12.3 * cos(a), v + 12.3 * sin(a), 3.8),
+                    (s * 15.6 + 10.32 * cos(a), v + 10.32 * sin(a), 3),
+                    (s * 15.6 + 10.32 * cos(a), v + 10.32 * sin(a), 3.8),
                     0.083,
                     14,
                 )

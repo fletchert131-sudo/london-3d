@@ -18,6 +18,12 @@ final class LiveCheck {
     }
     func step(_ a: CityApp, _ now: Double) {
         let elapsed = now - a.start
+        func require(_ passed: Bool, _ text: String = "Unexpected camera or control state", line: Int = #line) {
+            if !passed {
+                fputs("Window check failed at stage \(stage), line \(line) — \(text)\n", stderr)
+                exit(1)
+            }
+        }
         func key(_ k: UInt16, _ text: String, down: Bool = true) {
             let e = NSEvent.keyEvent(
                 with: down ? .keyDown : .keyUp, location: .zero, modifierFlags: [], timestamp: now,
@@ -47,7 +53,7 @@ final class LiveCheck {
             key(35, "p")
             let b = a.hud.buttons[0]
             click(NSPoint(x: b.midX, y: b.midY))
-            precondition(a.hud.mapping, "Map did not open")
+            require(a.hud.mapping, "Map did not open")
         case 1 where elapsed > 0.85:
             capture("atlas")
             let origin = a.hud.mapCorner
@@ -56,55 +62,57 @@ final class LiveCheck {
                 let pin = mapPoint(a.hud.pointLocations[n])
                 for pos in [NSPoint(x: rect.midX, y: rect.midY), pin] {
                     let global = NSPoint(x: origin.x + pos.x, y: origin.y + pos.y)
-                    precondition(a.hud.pinAt(global) == n, "Ambiguous map point")
+                    require(a.hud.pinAt(global) == n, "Ambiguous map point")
                 }
-                for j in sites.indices where j != n { precondition(!rect.intersects(a.hud.pinLabel(j))) }
+                for j in sites.indices where j != n { require(!rect.intersects(a.hud.pinLabel(j))) }
             }
             let b = a.hud.pinLabel(2)
             let o = a.hud.mapCorner
             click(NSPoint(x: o.x + b.midX, y: o.y + b.midY))
-            precondition(a.pilot.anchor == 2 && !a.hud.mapping, "Pin did not fly")
+            require(a.pilot.anchor == 2 && !a.hud.mapping, "Pin did not fly")
         case 2 where elapsed > 1.2:
             let photos =
                 (try! FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: nil)).filter
             { $0.lastPathComponent.hasPrefix("London-") && $0.pathExtension == "png" }
-            precondition(photos.contains { NSImage(contentsOf: $0) != nil }, "No valid photo")
+            require(photos.contains { NSImage(contentsOf: $0) != nil }, "No valid photo")
+            a.windowDidResignKey(Notification(name: NSWindow.didResignKeyNotification, object: a.window))
+            require(a.pilot.route != nil, "Losing focus stopped the automated check")
             begin = now
         case 3 where elapsed > 5.7:
-            precondition(length(a.pilot.camera.eye - sites[2].view.eye) < 0.01)
+            require(length(a.pilot.camera.eye - sites[2].view.eye) < 0.01)
             key(37, "l")
-            precondition(a.r.light == 1)
+            require(a.r.light == 1)
             key(22, "6")
         case 4 where elapsed > 11.65:
-            precondition(length(a.pilot.camera.eye - sites[5].view.eye) < 0.01)
+            require(length(a.pilot.camera.eye - sites[5].view.eye) < 0.01)
             key(37, "l")
-            precondition(a.r.light == 2)
+            require(a.r.light == 2)
             eye = a.pilot.camera.eye
             key(14, "e")
         case 5 where elapsed > 12.3:
             key(14, "e", down: false)
-            precondition(a.pilot.camera.eye.z > eye.z + 1)
+            require(a.pilot.camera.eye.z > eye.z + 1)
             key(37, "l")
-            precondition(a.r.light == 3)
+            require(a.r.light == 3)
             key(18, "1")
         case 6 where elapsed > 18.3:
-            precondition(length(a.pilot.camera.eye - sites[0].view.eye) < 0.01)
+            require(length(a.pilot.camera.eye - sites[0].view.eye) < 0.01)
             let b = a.hud.buttons[4]
             click(NSPoint(x: b.midX, y: b.midY))
-            precondition(a.pilot.touring != nil)
+            require(a.pilot.touring != nil)
         case 7 where elapsed > 18.85 + Double(Tour.seconds):
-            precondition(
+            require(
                 a.pilot.touring == nil && length(a.pilot.camera.eye - Tour.shot(Tour.seconds).camera.eye) < 0.2)
             key(25, "9")
-            precondition(a.pilot.anchor == 8)
+            require(a.pilot.anchor == 8)
         case 8 where elapsed > 24.85 + Double(Tour.seconds):
-            precondition(length(a.pilot.camera.eye - sites[8].view.eye) < 0.01)
+            require(length(a.pilot.camera.eye - sites[8].view.eye) < 0.01)
             key(29, "0")
-            precondition(a.pilot.anchor == 9)
+            require(a.pilot.anchor == 9)
         case 9 where elapsed > 30.85 + Double(Tour.seconds):
-            precondition(length(a.pilot.camera.eye - sites[9].view.eye) < 0.01)
+            require(length(a.pilot.camera.eye - sites[9].view.eye) < 0.01)
             key(37, "l")
-            precondition(a.r.light == 0)
+            require(a.r.light == 0)
             lock.lock()
             let list = shown.filter { $0 >= begin && $0 < now }.sorted()
             lock.unlock()

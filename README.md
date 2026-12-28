@@ -15,7 +15,7 @@ Hover beside the Shard, circle its open crown and drop down to the pavement on L
 
 ## Fly
 
-Open London.app on an Apple silicon Mac with macOS 26. The renderer needs Metal ray tracing. An M3 or newer is recommended. So far the measured results are from an M5 Pro. No map key, network connection or background service is needed.
+Open London.app on an Apple silicon Mac with macOS 26. To keep an older copy running beside this build, double-click Open London.command for a fresh window. The renderer needs Metal ray tracing. An M3 or newer is recommended. So far the measured results are from an M5 Pro. No map key, network connection or background service is needed.
 
 Try **Tour** for seven camera moves in the selected light. The film above follows those same cameras and changes light between shots. Drag to take control mid-shot, then press **M** to pick the next view. Press **1** to return to the opening.
 

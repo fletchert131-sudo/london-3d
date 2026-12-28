@@ -113,13 +113,18 @@ final class CityApp: NSObject, NSApplicationDelegate, NSWindowDelegate {
         hud.frame = stage.bounds
         stage.addSubview(hud)
         window.center()
-        window.makeKeyAndOrderFront(nil)
+        if let i = args.firstIndex(of: "--live-check") {
+            check = LiveCheck(args[i + 1])
+            window.ignoresMouseEvents = true
+            window.orderFrontRegardless()
+        } else {
+            window.makeKeyAndOrderFront(nil)
+            NSApp.activate(ignoringOtherApps: true)
+        }
         window.makeFirstResponder(stage)
-        NSApp.activate(ignoringOtherApps: true)
         resize()
         start = CACurrentMediaTime()
         lastReport = start
-        if let i = args.firstIndex(of: "--live-check") { check = LiveCheck(args[i + 1]) }
         link = stage.displayLink(target: self, selector: #selector(tick))
         link.preferredFrameRateRange = CAFrameRateRange(minimum: 30, maximum: 60, preferred: 60)
         link.add(to: .main, forMode: .common)
@@ -137,6 +142,7 @@ final class CityApp: NSObject, NSApplicationDelegate, NSWindowDelegate {
         hud.needsDisplay = true
     }
     func windowDidResignKey(_ notification: Notification) {
+        guard check == nil else { return }
         pilot.stop()
         pilot.shift = false
         pilot.slow = false
