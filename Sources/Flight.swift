@@ -112,8 +112,8 @@ final class Solids {
         let step = delta / Float(n)
         for _ in 0..<n {
             var p = pos + step
-            p.x = max(-1130, min(1130, p.x))
-            p.y = max(-1320, min(1320, p.y))
+            p.x = max(-736, min(806, p.x))
+            p.y = max(-1050, min(892, p.y))
             let outside = max(abs(p.x) - 620, max(p.y - 780, -p.y - 743))
             let floor = max(1.75, min(132, outside * 0.52))
             p.z = max(floor, min(700, p.z))

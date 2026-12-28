@@ -31,7 +31,7 @@ private func symbol(_ name: String, _ x: CGFloat, _ y: CGFloat, _ size: CGFloat 
         in: NSRect(x: x, y: y, width: size, height: size), from: .zero, operation: .sourceOver, fraction: 1,
         respectFlipped: true, hints: nil)
 }
-private func mapPoint(_ xy: XY) -> NSPoint {
+func mapPoint(_ xy: XY) -> NSPoint {
     NSPoint(x: 159 + CGFloat(xy.x) * 0.185, y: 230 - CGFloat(xy.y) * 0.185)
 }
 class Atlas {
@@ -63,10 +63,11 @@ final class Overlay: NSView {
     var hover: Int? = nil
     let pointLocations = [
         XY(-139, -610), XY(87, 485), XY(-255, -729), XY(153, 430), XY(290, 503), XY(-231, -208), XY(634, -493),
-        XY(386, -344),
+        XY(386, -344), XY(220, -377), XY(66, 144),
     ]
     let labelOrigins = [
         XY(38, 306), XY(26, 79), XY(36, 360), XY(45, 163), XY(211, 98), XY(29, 225), XY(185, 368), XY(193, 247),
+        XY(186, 312), XY(188, 178),
     ]
     var mapCorner: NSPoint { NSPoint(x: bounds.width - 342, y: 44) }
     var buttons: [NSRect] {
@@ -83,7 +84,7 @@ final class Overlay: NSView {
     func pinLabel(_ n: Int) -> NSRect {
         let p = labelOrigins[n]
         return NSRect(
-            x: CGFloat(p.x), y: CGFloat(p.y), width: [93, 106, 98, 98, 96, 114, 110, 94][n], height: 24)
+            x: CGFloat(p.x), y: CGFloat(p.y), width: [93, 106, 98, 98, 96, 114, 110, 94, 108, 113][n], height: 24)
     }
     func pinAt(_ loc: NSPoint) -> Int? {
         let p = NSPoint(x: loc.x - mapCorner.x, y: loc.y - mapCorner.y)
@@ -142,7 +143,7 @@ final class Overlay: NSView {
             line.stroke()
             NSBezierPath(ovalIn: NSRect(x: p.x - 3, y: p.y - 3, width: 6, height: 6)).fill()
             card(r, radius: 7, color: current ? amber : ink.withAlphaComponent(0.96))
-            label("\(i+1)", r.minX + 8, r.minY + 5, 11, current ? ink : amber, .semibold, mono: true)
+            label("\((i+1)%10)", r.minX + 8, r.minY + 5, 11, current ? ink : amber, .semibold, mono: true)
             label(sites[i].name, r.minX + 23, r.minY + 4.5, 11.5, current ? ink : .white, .medium)
         }
         let pin = NSPoint(x: min(295, max(23, here.x)), y: min(394, max(59, here.y)))
@@ -162,9 +163,9 @@ final class Overlay: NSView {
         guard !hiddenAll, app != nil, app.pilot.touring == nil else { return }
         let H = bounds.height
         if mapping { drawMap() }
-        let labels = ["Map   M", ["Sunset", "Daylight", "Dusk"][Int(app.r.light)], "", "", "Tour"]
+        let labels = ["Map   M", ["Sunset", "Daylight", "Dusk", "Night"][Int(app.r.light)], "", "", "Tour"]
         let icons = [
-            "map", ["sun.horizon", "sun.max", "moon.stars"][Int(app.r.light)], "camera", "questionmark",
+            "map", ["sun.horizon", "sun.max", "sunset", "moon.stars"][Int(app.r.light)], "camera", "questionmark",
             "play.fill",
         ]
         for (i, r) in buttons.enumerated() {
@@ -181,7 +182,7 @@ final class Overlay: NSView {
             let rows = [
                 ("Drag    ↑ ↓ ← →", "Look around"), ("W S     A D", "Fly forward, back or sideways"),
                 ("Q E     Scroll", "Lower, rise or zoom"), ("Shift   Option", "Fast or precise flight"),
-                ("1–8     H   L", "Views, hide controls or light"), ("R       Space", "Play the tour or stop"),
+                ("1–9 0   H   L", "Views, hide controls or light"), ("R       Space", "Play the tour or stop"),
             ]
             for (i, row) in rows.enumerated() {
                 let y = H - 148 + CGFloat(i) * 19

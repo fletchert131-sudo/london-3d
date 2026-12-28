@@ -3,7 +3,7 @@ import simd
 // A sequence of short camera moves. Cuts are explicit, so there is no hidden
 // interpolation through a tower when switching from the City to the bridge.
 enum Tour {
-    static let seconds: Float = 21
+    static let seconds: Float = 27
     static func shot(_ time: Float) -> (index: Int, camera: Viewpoint) {
         func run(_ start: Float, _ span: Float) -> Float {
             let x = max(0, min((time - start) / span, 1))
@@ -32,17 +32,27 @@ enum Tour {
                     V(476 - 107 * t, 378 + 12 * t, 142 - 25 * t), V(258 + 14 * t, 501, 112 + 10 * t), 49 + 9 * t)
             )
         }
-        if time < 16 {
-            let t = run(12.5, 3.5)
+        if time < 15.5 {
+            let t = run(12.5, 3)
+            return (3, Viewpoint(V(201 - 70 * t, -141 + 28 * t, 90 - 33 * t), V(66, 144, 83), 37 + 3 * t))
+        }
+        if time < 19 {
+            let t = run(15.5, 3.5)
             return (
-                3,
+                4,
                 Viewpoint(
                     V(-231 - 2.6 * t, -208 - 10 * t, 4.65 + 14 * t * t), V(-144, -609, 120 + 29 * t), 51 - 6 * t)
             )
         }
-        let t = run(16, 5)
+        if time < 22 {
+            let t = run(19, 3)
+            return (
+                5, Viewpoint(V(87 + 117 * t, -225 + 26 * t, 29 - 14 * t), V(245 - 37 * t, -376, 10), 44 - 2 * t)
+            )
+        }
+        let t = run(22, 5)
         return (
-            4,
+            6,
             Viewpoint(V(724 + 60 * t, -791 + 24 * t, 78 + 29 * t), V(637 - 7 * t, -493, 50 + 14 * t), 32 + 3 * t)
         )
     }

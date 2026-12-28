@@ -152,93 +152,92 @@ def gherkin():
 
 
 def fenchurch():
-    seed, rot = 303, -0.15
-    ca, sa = cos(rot), sin(rot)
+    theta = -0.165
+    ca, sa = cos(theta), sin(theta)
 
-    def world_point(x, y, z):
+    def world(x, y, z):
         return (66 + x * ca - y * sa, 144 + x * sa + y * ca, z)
 
-    def floor_extents(z):
-        t = z / 142.0
-        return 19.5 + 7 * t**1.5, -22 - 10.5 * t**1.8, 22 + 10.5 * t**1.6
+    def point(f, g, z, offset=0):
+        t = min(1, z / 138)
+        w = 22.15 + 3.61 * t + 1.85 * t * t
+        back = 24.6 + 10.8 * t**1.64
+        front = -24.75 - 9.2 * t**1.98
+        centre = (front + back) * 0.5
+        x = f * (w + 1.85 * (1 - g * g) + offset)
+        y = centre + g * ((back - front) * 0.5 - 2.37 * (1 - f * f))
+        return world(x, y, z)
 
-    def half(z):
-        w, s, n = floor_extents(z)
-        c, q = 5.0, pi / 6
-        r = [(w - c - 8, s + c * (1 - cos(q))), (w - c, s)]
-        r += [(w - c + c * sin(k * q), s + c - c * cos(k * q)) for k in (1, 2, 3)]
-        r += [(w, s + c + (n - s - 2 * c) * k / 8.0) for k in range(1, 9)]
-        r += [(w - c + c * cos(k * q), n - c + c * sin(k * q)) for k in (1, 2, 3)]
-        return r
-
-    zs = [142 * j / 14.0 for j in range(15)]
-    rings = []
-    for z in zs:
-        r = half(z)
-        rings.append([world_point(x, y, z) for x, y in r] + [world_point(-x, y, z) for x, y in reversed(r)])
-    loft(rings, 10, seed)
-
-    top = half(142)
-    _, ys, yn = floor_extents(142)
-
-    def arch(y):
-        t = (y - ys) / (yn - ys)
-        if t < 0.6:
-            return 160 - 15 * ((0.6 - t) / 0.6) ** 2
-        return 160 - 9 * ((t - 0.6) / 0.4) ** 2
-
-    R = [(x, y, arch(y)) for x, y in top]
-    M = [(-x, y, z) for x, y, z in R]
-    rim = R + M[::-1]
-    for i in range(len(rim)):
-        p, q = rim[i], rim[(i + 1) % len(rim)]
-        quad(
-            world_point(p[0], p[1], 142),
-            world_point(q[0], q[1], 142),
-            world_point(*q),
-            world_point(*p),
-            12,
-            seed,
+    def outline(z, inset):
+        return (
+            [point(i / 10, -1, z, inset) for i in range(-10, 10)]
+            + [point(1, i / 12, z, inset) for i in range(-12, 12)]
+            + [point(-i / 10, 1, z, inset) for i in range(-10, 10)]
+            + [point(-1, -i / 12, z, inset) for i in range(-12, 12)]
         )
-    for j in range(0, 15):
-        quad(world_point(*R[j]), world_point(*R[j + 1]), world_point(*M[j + 1]), world_point(*M[j]), 12, seed)
 
-    for i in range(4, 13):
-        beam(world_point(*R[i]), world_point(*M[i]), 0.45, 13, seed)
-    for sg in (-1, 1):
+    def slab(z, h, m):
+        loft([outline(z, 0.1), outline(z + h, 0.1)], m, 303)
 
-        path = [half(z)[4] + (z,) for z in zs]
-        path += [(x, y, z + 0.2) for x, y, z in R[4:13]]
-        path += [half(z)[12] + (z,) for z in reversed(zs)]
-        path = [world_point(sg * (x + 0.2), y, z) for x, y, z in path]
-        for a, b in zip(path, path[1:]):
-            beam(a, b, 0.9, 13, seed)
+    box(*world(0, 0, 0), 40, 40, 9.2, 20, 303, theta)
+    for s in (-1, 1):
+        for i in range(-2, 3):
+            beam(world(9 * i, s * 21.75, 0), point(i * 0.39, s, 9), 0.81, 13, 303)
+        for j in range(-3, 4):
+            beam(world(s * 22, 6.7 * j, 0), point(s, j / 3, 9), 0.79, 13, 303)
+    slab(8.1, 1.1, 14)
+    slab(9.2, 0.34, 13)
+    heights = [9.54 + 4.01 * k for k in range(33)]
+    loft([outline(z, 0) for z in heights], 50, 303)
 
-        for k in range(34):
-            f = k / 33
-            pts = []
-            for z in zs:
-                w, s, n = floor_extents(z)
-                y = s + 5 + (n - s - 10) * f
-                pts.append(world_point(sg * (w + 0.18), y, z))
-            pts.append(world_point(sg * (w + 0.18), y, arch(y) + 0.25))
-            for a, b in zip(pts, pts[1:]):
-                beam(a, b, 0.43, 13, seed)
-            if sg > 0:
-                beam(pts[-1], world_point(-(w + 0.18), y, arch(y) + 0.25), 0.46, 13, seed)
-    for j in range(34):
-        z = 9 + 3.95 * j
-        w, y, _ = floor_extents(z)
-        beam(world_point(5 - w, y - 0.2, z), world_point(w - 5, y - 0.2, z), 0.34, 13, seed)
-    for x, y in ((6.3, -21.65), (13.0, 22.35)):
-        quad(
-            world_point(-x, y, 0.4),
-            world_point(x, y, 0.4),
-            world_point(x, y, 8),
-            world_point(-x, y, 8),
-            20,
-            seed,
+    def hood(f, g):
+        peak = 159.8 - 5.55 * (g - 0.12) ** 2 - 2.16 * max(-g, 0)
+        return peak - 9.3 * (1 - math.sqrt(max(0, 1 - f * f)))
+
+    def roof(a, g, dr=0):
+        f = sin(a * pi / 2)
+        return point(f, g, hood(f, g) + dr * cos(a * pi / 2), dr)
+
+    for s in (-1, 1):
+        for z in heights:
+            rail = [point(i / 10, s, z) for i in range(-10, 11)]
+            for a, b in zip(rail, rail[1:]):
+                beam(a, b, 0.15 if z < 137 else 0.53, 14, 303)
+        for k in range(-16, 16):
+            a, b = k / 16, (k + 1) / 16
+            top = roof(a, s)
+            foot = point(sin(a * pi / 2), s, heights[-1])
+            quad(foot, point(sin(b * pi / 2), s, heights[-1]), roof(b, s), top, 51, 303)
+            beam(top, roof(b, s), 0.89, 52, 303)
+            beam(foot, top, 0.18, 52, 303)
+        for j in (-1, 1):
+            rim = [point(j, s, z, 0.3) for z in heights] + [roof(j, s, 0.28)]
+            for a, b in zip(rim, rim[1:]):
+                beam(a, b, 0.98, 52, 303)
+        for i in range(24):
+            a, b = i / 12 - 1, (i + 1) / 12 - 1
+            quad(point(s, a, heights[-1]), point(s, b, heights[-1]), roof(s, b), roof(s, a), 51, 303)
+    for i in range(32):
+        a, b = i / 16 - 1, (i + 1) / 16 - 1
+        for j in range(24):
+            l, h = j / 12 - 1, (j + 1) / 12 - 1
+            quad(roof(a, l), roof(b, l), roof(b, h), roof(a, h), 51, 303)
+    for j in range(1, 39):
+        g = j / 19.5 - 1
+        arc = (
+            [point(-1, g, z, 0.52) for z in heights[::2]]
+            + [roof(i / 14, g, 0.54) for i in range(-14, 15)]
+            + [point(1, g, z, 0.52) for z in reversed(heights[::2])]
         )
+        for a, b in zip(arc, arc[1:]):
+            beam(a, b, 0.41, 52, 303)
+    for j in (-1, 1):
+        for s in (-1, 1):
+            beam(roof(j * 0.56, s * 0.65, 0.78), roof(j * 0.56, s * 0.27, 0.78), 0.6, 13, 303)
+    box(*world(0, 6, 159.5), 9, 10, 0.79, 14, 303, theta)
+    for x in (-4, 4):
+        beam(world(x, 5, 160), world(x, 5, 162.4), 0.18, 13, 303)
+        beam(world(x, 5, 162.4), world(x, 5, 162.75), 0.31, 21, 303)
 
 
 def leadenhall():

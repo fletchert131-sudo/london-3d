@@ -12,7 +12,7 @@ plutil -lint Sources/Info.plist
 cp .build/London "$app"/MacOS/
 cp Sources/Info.plist "$app"/
 cp .build/London.icns "$app"/Resources/
-cp Model/{map.json,city.bin,sky.hdr} "$app"/Resources/Model/
+cp Model/{map.json,city.bin,sky.hdr,backdrop.bin,lighting.bin} "$app"/Resources/Model/
 cp Sources/City.metal "$app"/Resources/Sources/
 codesign --force --sign - --timestamp=none London.app
 codesign --verify --strict --deep London.app

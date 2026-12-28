@@ -2,7 +2,8 @@
 
 from mesh import *
 from landmarks import towers
-from detail import skyline, watercraft, station
+from bridge import tower_bridge
+from detail import watercraft, station
 
 parts = {i: (poly(p), h, b) for i, p, h, b in data["parts"]}
 landmarks = {
@@ -174,7 +175,36 @@ def structures():
     shaft(-100.5, 21.5, 60, 2, 1, 15, 11)
     station()
     watercraft()
-    skyline()
+
+
+def plane_tree(x, y, h, r, rng, seed):
+    h = max(h, 7.2)
+    r = max(1.7, min(3.3, r))
+    fork = (x + 0.09, y - 0.06, h * 0.39)
+    beam((x, y, 0), fork, 0.36, 69, seed)
+    for k in range(7):
+        a = k * 2.399 + seed
+        extent = r * rng.uniform(0.48, 0.87) if k < 6 else 0.16
+        tip = x + cos(a) * extent, y + sin(a) * extent, h * (0.58 + 0.038 * k)
+        beam(fork, tip, 0.14, 69, seed)
+        for j in range(6):
+            angle = j * 2.399 + a
+            radius = r * rng.uniform(0.31, 0.54)
+            d = r * rng.uniform(0.24, 0.57)
+            X = tip[0] + cos(angle) * d
+            Y = tip[1] + sin(angle) * d
+            z = tip[2] + radius * (0.51 + sin(1.07 * j + angle))
+            if j % 3 == 0:
+                beam(tip, (X, Y, z), 0.068, 69, seed)
+            levels = []
+            for dz, scale in [(-0.94, 0.17), (-0.13, 1.0), (0.65, 0.83), (1.15, 0.19)]:
+                level = []
+                for m in range(5):
+                    t = m * 2 * pi / 5 + a + 0.18 * dz
+                    w = radius * scale * rng.uniform(0.71, 1.29)
+                    level.append((X + cos(t) * w, Y + sin(t) * w, z + (dz + rng.uniform(-0.22, 0.22)) * radius))
+                levels.append(level)
+            loft(levels, 5, seed + 3 * k)
 
 
 def streets():
@@ -189,6 +219,15 @@ def streets():
             if math.dist(a, b) > 0.55 and max(abs(a[0]), abs(b[0])) < 739.98:
                 beam(a, b, 0.52, 17, 7)
                 beam((*a[:2], 1.05), (*b[:2], 1.05), 0.08, 14, 7)
+        if p.area > 160000:
+            banks = LineString(p.exterior)
+            for d in range(4, int(banks.length), 25):
+                q = banks.interpolate(d)
+                if abs(q.x) > 735:
+                    continue
+                box(q.x, q.y, 0.55, 0.136, 0.136, 3.3, 14, 2)
+                box(q.x, q.y, 3.84, 0.52, 0.52, 0.54, 61, 2)
+                box(q.x, q.y, 4.38, 0.68, 0.68, 0.15, 14, 2)
     for park in data["green"]:
         cap(plan(poly(park), 0.019), 2, 0)
     for i, pts, k, bridge, width, lanes in data["roads"]:
@@ -253,7 +292,13 @@ def streets():
         rng = random.Random(9912 + j)
         h = rng.uniform(5, 13)
         r = h * rng.uniform(0.21, 0.39)
-        beam((x, y, 0), (x, y, h * 0.72), 0.31, 14, j)
+        if any(
+            math.dist((x, y), p) < 119
+            for p in [(66, 144), (634, -493), (-140, -610), (230, -355), (-230, -210)]
+        ):
+            plane_tree(x, y, h, r, rng, j)
+            continue
+        beam((x, y, 0), (x, y, h * 0.72), 0.31, 69, j)
         for k in range(3):
             a = 2 * pi * k / 3 + j
             X = x + r * 0.47 * cos(a)
@@ -378,118 +423,16 @@ def bridges():
             B(0, v, z + 8.15, 14, 10.25, 5.55, 38)
             B(0, v, z + 13.7, 19, 11, 0.6, 17)
             B(0, v, z + 8, 14.1, 10.55, 0.46, 17)
-        for v in (112, 194):
-
-            for base, wid, ht, material in [
-                (-6, 13.8, 2.2, 14),
-                (-3.8, 13.35, 6.45, 18),
-                (2.65, 13.57, 0.62, 17),
-            ]:
-
-                def cut(z):
-                    return [
-                        P(
-                            t * 10.8 + wid * math.cos((i - 4) * pi / 8 + (0 if t == 1 else pi)),
-                            v + wid * math.sin((i - 4) * pi / 8 + (0 if t == 1 else pi)),
-                            z,
-                        )
-                        for t in (1, -1)
-                        for i in range(9)
-                    ]
-
-                loft([cut(base), cut(base + ht)], material, k)
-            for sg in (-1, 1):
-                for h in (3.2, 12.4, 21.6, 30.8, 40.1):
-                    B(sg * 13, v, h, 10.6, 18.85, 0.46, 17)
-                for t in (-1, 1):
-                    for xx in (-2.7, -0.87, 0.87, 2.7):
-                        B(sg * 13 + xx, v + t * 9.06, 4, 0.24, 0.32, 35.9, 18)
-                    for yy in range(-7, 8, 3):
-                        B(sg * 18.06, v + yy, 6, 0.21, 0.34, 33.75, 18)
-                    for level in (9.7, 19, 28.4, 37.3):
-                        B(sg * 18.14, v, level, 0.27, 17.3, 0.22, 17)
-                        B(sg * 13, v + t * 9.25, level, 9.4, 0.22, 0.22, 17)
-                    B(sg * 13, v + t * 9.21, 42, 10, 0.33, 1.4, 18)
-                    for u in range(-16, 17, 2):
-                        B(u, v + t * 9.36, 47.4, 0.92, 0.62, 0.7, 17)
-            for i in (-1, 1):
-                for u in range(-15, 16, 3):
-                    H = 59 - 0.7 * abs(u)
-                    beam(P(u, v + i * 9.9, 47.5), P(u * 0.51, v, H), 0.085, 13, k)
-            for sign in (-1, 1):
-                u = sign * 13
-                B(u, v, z, 10, 18, 44, 38)
-                B(u, v, 39, 11.4, 19.3, 2.3, 17)
-                for sx in [-4.7, 4.7]:
-                    for sy in (-8.4, 8.4):
-                        B(u + sx, v + sy, z, 3.2, 3.2, 48, 17)
-                        a, b, _ = P(u + sx, v + sy, 0)
-                        loft([ring(a, b, 51, 2.4, 4), ring(a, b, 58, 0.06, 4)], 14, 12)
-                        shaft(a, b, 58, 2, 0.12, 15, 52, 6)
-            B(0, v, 32, 20, 18, 14, 38)
-            for sy in (-1, 1):
-                B(0, v + sy * 9.18, 33.5, 17, 0.33, 0.52, 17)
-                for u in range(-8, 9, 2):
-                    B(u, v + sy * 9.14, 34, 0.22, 0.31, 11, 18)
-                    B(u, v + sy * 9.14, 44.7, 0.68, 0.65, 1.2, 17)
-            B(0, v, 46, 35, 19, 1.5, 17)
-            loft(
-                [
-                    [P(u, v + t, 47) for u, t in [(-17, -10), (17, -10), (17, 10), (-17, 10)]],
-                    [P(u, v + t, 59) for u, t in [(-10, -0.15), (10, -0.15), (10, 0.15), (-10, 0.15)]],
-                ],
-                14,
-                92,
-            )
-            for sign in [-1, 1]:
-                u = sign * 9
-                B(u, 153, 37.5, 3.5, 83, 1.1, 37)
-                B(u, 153, 38.56, 2.68, 83, 3.43, 35)
-                B(u, 153, 37.4, 3.68, 83, 0.22, 17)
-                B(u, 153, 42.6, 3.68, 83, 0.22, 17)
-                B(u, 153, 41.9, 3.5, 83, 0.7, 37)
-                for j in range(20):
-                    beam(
-                        P(u + sign * 1.7, 112 + j * 4.1, 38),
-                        P(u + sign * 1.7, 116.1 + j * 4.1, 42),
-                        0.33,
-                        37,
-                        4,
-                    )
-                    beam(
-                        P(u + sign * 1.7, 112 + j * 4.1, 42),
-                        P(u + sign * 1.7, 116.1 + j * 4.1, 38),
-                        0.33,
-                        37,
-                        4,
-                    )
-                for j in range(14):
-                    t = j * pi / 14
-                    beam(
-                        P(9 * math.cos(t), v + sign * 9.1, 20 + 12 * math.sin(t)),
-                        P(9 * math.cos(t + pi / 14), v + sign * 9.1, 20 + 12 * math.sin(t + pi / 14)),
-                        1.1,
-                        17,
-                        3,
-                    )
-                prev = None
-                for j in range(24):
-                    t = j / 23
-                    vv = v + (-1 if v == 112 else 1) * t * 109
-                    q = P(u, vv, 10 + 27 * (1 - t) ** 2)
-                    if prev:
-                        beam(prev, q, 0.92, 37, k)
-                        beam((*prev[:2], prev[2] - 2), (*q[:2], q[2] - 2), 0.48, 37, k)
-                        beam((*prev[:2], prev[2] - 2), q, 0.22, 37, k)
-                        beam((*prev[:2], prev[2] + 0.53), (*q[:2], q[2] + 0.53), 0.18, 17, k)
-                    beam(q, P(u, vv, z + 0.7), 0.26, 37, k)
-                    prev = q
+        tower_bridge(P, B)
 
 
 def run():
     structures()
     streets()
     bridges()
+    import horizon
+
+    horizon.draw()
     save()
 
 

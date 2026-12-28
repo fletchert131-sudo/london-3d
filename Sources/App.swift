@@ -186,7 +186,7 @@ final class CityApp: NSObject, NSApplicationDelegate, NSWindowDelegate {
         hud.needsDisplay = true
     }
     func light() {
-        r.light = Float((Int(r.light) + 1) % 3)
+        r.light = Float((Int(r.light) + 1) % 4)
         r.reset = true
         hud.needsDisplay = true
     }
@@ -203,8 +203,8 @@ final class CityApp: NSObject, NSApplicationDelegate, NSWindowDelegate {
             if earlyHelp { hud.help = false }
             return
         }
-        if let t = e.charactersIgnoringModifiers, let n = Int(t), n >= 1, n <= sites.count {
-            fly(n - 1)
+        if let t = e.charactersIgnoringModifiers, let n = Int(t), (0...9).contains(n) {
+            fly((n + 9) % 10)
             return
         }
         switch k {

@@ -50,6 +50,16 @@ final class LiveCheck {
             precondition(a.hud.mapping, "Map did not open")
         case 1 where elapsed > 0.85:
             capture("atlas")
+            let origin = a.hud.mapCorner
+            for n in sites.indices {
+                let rect = a.hud.pinLabel(n)
+                let pin = mapPoint(a.hud.pointLocations[n])
+                for pos in [NSPoint(x: rect.midX, y: rect.midY), pin] {
+                    let global = NSPoint(x: origin.x + pos.x, y: origin.y + pos.y)
+                    precondition(a.hud.pinAt(global) == n, "Ambiguous map point")
+                }
+                for j in sites.indices where j != n { precondition(!rect.intersects(a.hud.pinLabel(j))) }
+            }
             let b = a.hud.pinLabel(2)
             let o = a.hud.mapCorner
             click(NSPoint(x: o.x + b.midX, y: o.y + b.midY))
@@ -74,15 +84,27 @@ final class LiveCheck {
         case 5 where elapsed > 12.3:
             key(14, "e", down: false)
             precondition(a.pilot.camera.eye.z > eye.z + 1)
+            key(37, "l")
+            precondition(a.r.light == 3)
             key(18, "1")
         case 6 where elapsed > 18.3:
             precondition(length(a.pilot.camera.eye - sites[0].view.eye) < 0.01)
             let b = a.hud.buttons[4]
             click(NSPoint(x: b.midX, y: b.midY))
             precondition(a.pilot.touring != nil)
-        case 7 where elapsed > 39.75:
+        case 7 where elapsed > 18.85 + Double(Tour.seconds):
             precondition(
                 a.pilot.touring == nil && length(a.pilot.camera.eye - Tour.shot(Tour.seconds).camera.eye) < 0.2)
+            key(25, "9")
+            precondition(a.pilot.anchor == 8)
+        case 8 where elapsed > 24.85 + Double(Tour.seconds):
+            precondition(length(a.pilot.camera.eye - sites[8].view.eye) < 0.01)
+            key(29, "0")
+            precondition(a.pilot.anchor == 9)
+        case 9 where elapsed > 30.85 + Double(Tour.seconds):
+            precondition(length(a.pilot.camera.eye - sites[9].view.eye) < 0.01)
+            key(37, "l")
+            precondition(a.r.light == 0)
             lock.lock()
             let list = shown.filter { $0 >= begin && $0 < now }.sorted()
             lock.unlock()
@@ -95,7 +117,7 @@ final class LiveCheck {
             let d = a.stage.layer3D.drawableSize
             let report = String(
                 format:
-                    "%@ · %d × %d · %d presented frames in %.2f s\n%.1f fps · median %.2f ms · p95 %.2f ms · max %.2f ms · %d over 33.4 ms\nMap, pin, photo, crown, light changes, bridge descent, keyboard ascent, return and the tour passed.",
+                    "%@ · %d × %d · %d presented frames in %.2f s\n%.1f fps · median %.2f ms · p95 %.2f ms · max %.2f ms · %d over 33.4 ms\nMap, pin, photo, crown, light changes, bridge descent, keyboard ascent, tour, Belfast and Walkie Talkie passed.",
                 a.r.device.name, Int(d.width), Int(d.height), list.count, list.last! - list.first!, fps,
                 gaps[gaps.count / 2], gaps[gaps.count * 95 / 100], gaps.last!, gaps.filter { $0 > 33.4 }.count)
             print(report)

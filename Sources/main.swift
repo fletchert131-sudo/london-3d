@@ -10,9 +10,9 @@ do {
     if let i = args.firstIndex(of: "--photo") {
         guard i + 4 < args.count, let n = Int(args[i + 1]), (1...sites.count).contains(n),
             let w = Int(args[i + 2]), (256...4096).contains(w),
-            let light = Int(args[i + 3]), (0...2).contains(light)
+            let light = Int(args[i + 3]), (0...3).contains(light)
         else {
-            fputs("Usage: --photo VIEW(1…8) WIDTH(256…4096) LIGHT(0…2) PATH.png\n", stderr)
+            fputs("Usage: --photo VIEW(1…10) WIDTH(256…4096) LIGHT(0…3) PATH.png\n", stderr)
             exit(2)
         }
         r.light = Float(light)

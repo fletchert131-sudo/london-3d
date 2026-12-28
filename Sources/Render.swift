@@ -33,16 +33,20 @@ let sites = [
     Site("London Bridge", V(-231, -208, 4.65), V(-143, -609, 131), 48),
     Site("Tower Bridge", V(752, -783, 87), V(634, -493, 49), 31),
     Site("River light", V(624, -476, 65), V(-142, -610, 105), 34),
+    Site("HMS Belfast", V(91, -227, 27), V(245, -376, 10), 43),
+    Site("Walkie Talkie", V(162, -108, 63), V(66, 144, 82), 40),
 ]
 
 final class Renderer {
     let device: MTLDevice
     let queue: MTLCommandQueue
-    let trace, present: MTLComputePipelineState
+    let trace, present, reduceLights, blurLights: MTLComputePipelineState
+    let relief, lamps: MTLTexture
     let sky: MTLTexture
     let faces: MTLBuffer
     let geometry: MTLAccelerationStructure
     let walls: Solids
+    private var radiance = [MTLTexture]()
     private var history = [MTLTexture]()
     var frame = 0
     private var previous: CameraBlock?
@@ -56,6 +60,23 @@ final class Renderer {
                 domain: "City", code: 1, userInfo: [NSLocalizedDescriptionKey: "Metal ray tracing is required."])
         }
         device = d
+        func field(_ name: String, _ channels: Int) throws -> MTLTexture {
+            let bytes = try Data(
+                contentsOf: root.appendingPathComponent("Model/" + name + ".bin"), options: .mappedIfSafe)
+            guard bytes.count == 1600 * 1600 * channels else { throw CocoaError(.fileReadCorruptFile) }
+            let desc = MTLTextureDescriptor.texture2DDescriptor(
+                pixelFormat: channels == 4 ? .rgba8Unorm : .r8Unorm, width: 1600, height: 1600, mipmapped: false)
+            desc.storageMode = .shared
+            let tex = d.makeTexture(descriptor: desc)!
+            bytes.withUnsafeBytes {
+                tex.replace(
+                    region: MTLRegionMake2D(0, 0, 1600, 1600), mipmapLevel: 0, withBytes: $0.baseAddress!,
+                    bytesPerRow: 1600 * channels)
+            }
+            return tex
+        }
+        relief = try field("backdrop", 4)
+        lamps = try field("lighting", 1)
         sky = try skyMap(root.appendingPathComponent("Model/sky.hdr"), d)
         let q = d.makeCommandQueue()!
         queue = q
@@ -63,6 +84,8 @@ final class Renderer {
         let lib = try d.makeLibrary(source: code, options: nil)
         trace = try d.makeComputePipelineState(function: lib.makeFunction(name: "traceCity")!)
         present = try d.makeComputePipelineState(function: lib.makeFunction(name: "develop")!)
+        reduceLights = try d.makeComputePipelineState(function: lib.makeFunction(name: "gatherLights")!)
+        blurLights = try d.makeComputePipelineState(function: lib.makeFunction(name: "softenLights")!)
         let data = try Data(contentsOf: root.appendingPathComponent("Model/city.bin"), options: .mappedIfSafe)
         let buf = data.withUnsafeBytes {
             d.makeBuffer(bytes: $0.baseAddress!, length: data.count, options: .storageModeShared)!
@@ -109,6 +132,7 @@ final class Renderer {
         let h = dst.height
         if history.first?.width != w || history.first?.height != h {
             history = [texture(w, h, .rgba16Float), texture(w, h, .rgba16Float)]
+            radiance = (0..<2).map { _ in texture((w + 3) / 4, (h + 3) / 4, .rgba16Float) }
             reset = true
         }
         let now = CameraBlock(view, w, h)
@@ -133,10 +157,27 @@ final class Renderer {
         enc.setBuffer(faces, offset: 0, index: 1)
         enc.setAccelerationStructure(geometry, bufferIndex: 2)
         enc.setTexture(sky, index: 2)
+        enc.setTexture(relief, index: 3)
+        enc.setTexture(lamps, index: 4)
         enc.setTexture(history[frame & 1], index: 0)
         enc.setTexture(history[(frame + 1) & 1], index: 1)
         dispatch(trace, w, h)
         enc.setTexture(history[(frame + 1) & 1], index: 0)
+        if light >= 2 {
+            let x = radiance[0].width
+            let y = radiance[0].height
+            enc.setTexture(radiance[0], index: 1)
+            dispatch(reduceLights, x, y)
+            for i in 0..<2 {
+                var axis = i == 0 ? XY(1, 0) : XY(0, 1)
+                enc.setBytes(&axis, length: MemoryLayout<XY>.stride, index: 3)
+                enc.setTexture(radiance[i], index: 0)
+                enc.setTexture(radiance[1 - i], index: 1)
+                dispatch(blurLights, x, y)
+            }
+            enc.setTexture(history[(frame + 1) & 1], index: 0)
+        }
+        enc.setTexture(radiance[0], index: 2)
         enc.setTexture(dst, index: 1)
         dispatch(present, dst.width, dst.height)
         enc.endEncoding()

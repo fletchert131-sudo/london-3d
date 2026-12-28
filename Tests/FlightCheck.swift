@@ -42,6 +42,13 @@ import simd
         precondition(tower.y < -624 && walls.clear(tower))
         precondition(gherkin.y < 476 && walls.clear(gherkin))
         precondition(roof.z > 200 && walls.clear(roof))
+        let fenchurch = walls.moved(V(66, 47, 110), by: V(0, 111, 0))
+        let ship = walls.moved(V(220, -288, 6), by: V(0, -130, 0))
+        let bridge = walls.moved(V(557, -506, 28), by: V(61, -25, 0))
+        precondition((105...120).contains(fenchurch.y) && walls.clear(fenchurch))
+        precondition((-380 ... -359).contains(ship.y) && walls.clear(ship))
+        precondition((594...610).contains(bridge.x) && walls.clear(bridge))
+        print("Walkie Talkie, Belfast and Tower Bridge impact checks passed.")
         for s in sites {
             let eye = s.view.eye
             let high = V(eye.x, eye.y, 550)
@@ -84,11 +91,11 @@ import simd
         pilot.camera = sites[0].view
         precondition(Tour.check(walls))
         pilot.toggleTour()
-        for _ in 0..<1255 { pilot.update(1 / 60) }
+        for _ in 0..<Int((Tour.seconds - 0.12) * 60) { pilot.update(1 / 60) }
         precondition(pilot.touring != nil)
         pilot.rotate(4, 1)
         precondition(pilot.touring == nil)
-        print("Five tour shots checked at 240 Hz and manual interrupt passed.")
+        print("Seven tour shots checked at 240 Hz and manual interrupt passed.")
         pilot.camera = sites[0].view
         let initial = pilot.camera.yaw
         pilot.keys = [124]
