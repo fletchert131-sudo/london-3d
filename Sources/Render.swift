@@ -37,6 +37,7 @@ let sites = [
     Site("Walkie Talkie", V(162, -108, 63), V(66, 144, 82), 40),
     Site("One Angel Court", V(-265, 709, 72), V(-186, 593, 62), 44),
     Site("Bank junction", V(-315.55, 386.077, 2.5), V(-239.437, 397.902, 10), 32),
+    Site("Mansion House", V(-300.1438, 389.5198, 3.1), V(-333.525, 366.3511, 10.38), 47),
 ]
 
 final class Renderer {

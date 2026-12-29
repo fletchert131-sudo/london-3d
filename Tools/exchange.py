@@ -25,7 +25,7 @@ from bank_forms import (
 )
 
 
-def corinthian(frame, x, y, base=1.91, scale=1, detail=True):
+def corinthian(frame, x, y, base=1.91, scale=1, detail=True, fluted=False):
     f = frame.child(x, y, z=base)
     k = scale
 
@@ -53,7 +53,21 @@ def corinthian(frame, x, y, base=1.91, scale=1, detail=True):
         rr = 0.734 - 0.12 * ((i + 1) / 10) ** 1.55
         shaft.extend([(z, r - 0.009), (z + 0.016, r), (z + 0.98, rr)])
     shaft.append((10.73, 0.614))
-    profile(shaft, FLUTE, 32 if detail else 24)
+    if fluted:
+        # A real concave section with 24 hollows and narrow flats between them.
+        rings = []
+        for h, r in shaft:
+            end = min(1.0, (h - 0.71) * 5, (10.73 - h) * 5)
+            row = []
+            for i in range(24):
+                for t, inset in [(-0.44, 0), (-0.26, 0.029), (0, 0.043), (0.26, 0.029), (0.44, 0)]:
+                    a = tau * (i + t) / 24
+                    R = (r - inset * end) * k
+                    row.append(f.p(R * cos(a), R * sin(a), h * k))
+            rings.append(row)
+        loft(rings, FLUTE, f.key)
+    else:
+        profile(shaft, FLUTE, 32 if detail else 24)
     profile(
         [
             (10.67, 0.61),

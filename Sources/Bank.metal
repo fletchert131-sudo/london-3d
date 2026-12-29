@@ -1,4 +1,4 @@
-// Materials 104–141 correspond to the table in bank_forms.py. Stone and metal
+// Materials 104–145 correspond to the table in bank_forms.py. Stone and metal
 // use real turns for the principal highlights. Fade the finer detail over distance.
 inline Finish bankSurface(float3 p, float3 n, float3 d, int m, uint id, float fp, thread const Day &l) {
     float2 e = float2(.983826,.179123);
@@ -9,6 +9,25 @@ inline Finish bankSurface(float3 p, float3 n, float3 d, int m, uint id, float fp
     float2 tex = float2(p.x+p.y*.68,p.z+p.y*.39);
     float fine = 1.-smoothstep(.014,.12,fp);
     Finish a={float3(.3),float3(0),0.,.5};
+    // Mansion House. Its north-facing portico has strongly shadowed returns
+    // and washed grey ashlar. Sash glazing sits behind the physical astragals.
+    bool mansion = id>=1800 && id<=1806;
+    float2 houseDelta = p.xy-float2(-335.35,368.06);
+    float2 hn = float2(-.33451,-.94239);
+    float2 mh = float2(dot(houseDelta,hn),dot(houseDelta,float2(-hn.y,hn.x)));
+    if(m==142 || m==143 || m==145) {
+        float side = dot(d.xy,float2(-n.y,n.x))/max(.2,abs(dot(n,d)));
+        float inside = s+.75*side;
+        float lace = noise(float2(inside*12.,p.z*.67));
+        float shade = .67+.26*cos((inside+4.2)*4.13)+.16*lace;
+        a.albedo=m==145 ? float3(.109,.052,.027)*(.76+.36*noise(st*float2(21.,.6))) :
+            (m==142?float3(.018,.048,.081):float3(.037,.061,.073))*(.67+.31*shade);
+        a.glass=m==142?.127:m==143?.381:.069;
+        float lit = .47+.42*hash(float2(floor(s/3.16),floor(p.z/5.)),560);
+        if (m==143) a.emission=float3(.71,.396,.163)*(.035+.77*l.dusk)*lit*shade;
+        if (m==142) a.emission=float3(.018,.043,.062)*l.dusk;
+        return a;
+    }
     if(m==140){
         float u=(-q.y-.055)/2.75;
         float v=(30.16-.41*u+.136*sin(7.*u)-p.z)/1.38;
@@ -57,7 +76,7 @@ inline Finish bankSurface(float3 p, float3 n, float3 d, int m, uint id, float fp
         }
         return a;
     }
-    if(m==114 || m==115 || m==116 || m==138 || m==139) {
+    if(m==114 || m==115 || m==116 || m==138 || m==139 || m==144) {
         float2 block=st*(m==139?float2(4.32,12.45):float2(.82,1.814));
         block.x+=.5*floor(block.y);
         float joint=max(gridLine(block.x,.004,fp*.51),gridLine(block.y,.009,fp*.907));
@@ -86,6 +105,25 @@ inline Finish bankSurface(float3 p, float3 n, float3 d, int m, uint id, float fp
         float flood=(wash*swing*foot+.042)*(.48+.49*abs(n.x)+.22*n.z);
         if (front>0. && q.x < -5.) flood+=.122*exp(-abs(p.z-15.)*.218);
         a.emission=a.albedo*float3(1.,.689,.395)*flood*l.dusk;
+        if (mansion) {
+            float dirt = .53*exp(-abs(p.z-17.61)*2.49)+.34*exp(-abs(p.z-4.333)*6.2);
+            dirt += .33*exp(-abs(p.z-10.34)*4.1)+.21*exp(-abs(p.z-15.04)*6.2);
+            float wear = layers(float2(st.x*.93,p.z*.23));
+            if(m==144) a.albedo = float3(.324,.312,.292)*factor*(1.-.18*joint);
+            if(m==138) a.albedo*=p.z<3.72?.29:.64;
+            if(m==116) a.albedo*=1.154;
+            a.albedo*=mix(float3(1.17,1.112,1.024),float3(1.),l.dusk);
+            if(id==1802) a.albedo*=.71+.31*max(0.,dot(n,normalize(float3(.28,.61,.88))));
+            a.albedo*=float3(.942,.979,1.)*(.814+.212*wear)*(1.-dirt*(.42+.62*run));
+            float col = pow(abs(cos(3.14159*mh.y/3.16)),5.);
+            float rise = exp(-.117*abs(p.z-6.8));
+            float top = exp(-.244*abs(p.z-19.22));
+            float wash = (.024+.129*top+rise*(.083+.253*col))*(.42+.58*abs(dot(n.xy,hn)));
+            wash *= smoothstep(.5,4.4,p.z)*.739+.261;
+            if (mh.x > 2.32 && abs(mh.y)<9.3) wash*=.31;
+            if (id==1802) wash*=.83;
+            a.emission = a.albedo*float3(1.,.697,.412)*wash*l.dusk;
+        }
         return a;
     }
     if (m==117) { a.albedo=float3(.024,.020,.017); a.emission=l.dusk*float3(.112,.061,.023)*(.31+.44*noise(st)); }
@@ -94,6 +132,14 @@ inline Finish bankSurface(float3 p, float3 n, float3 d, int m, uint id, float fp
         float3 bronze=mix(float3(.039,.032,.019),float3(.061,.128,.114),smoothstep(.33,.66,ox));
         a.albedo=m==118?bronze:m==119?float3(.71,.401,.094):m==122?float3(.085,.106,.126):m==135?float3(.265,.253,.223):float3(.012,.016,.022);
         a.glass=m==118?.104:m==119?.371:m==124?.127:.191;
+        if (m==122 && mansion) {
+            // Dry staggered slate courses stay distinct from the glazed lantern.
+            float2 tile = float2(mh.y*2.95, mh.x*4.07);
+            tile.x+=.5*floor(tile.y);
+            float seam=max(gridLine(tile.x,.016,fp*1.5), gridLine(tile.y,.052,fp*2.04));
+            a.albedo=float3(.078,.084,.089)*(.8+.32*hash(tile,43))*(1.-.39*seam);
+            a.glass=.017;
+        }
         a.emission=a.albedo*l.dusk*(m==119?.35:.096);
     }
     if(m==120 || m==121 || m==131) {
