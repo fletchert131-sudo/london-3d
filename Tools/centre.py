@@ -189,7 +189,7 @@ def streets():
     roads = []
     board = rectangle(*data["bounds"])
     river = unary_union([poly(p) for p in data["river"]])
-    for p in pieces(board.difference(river)):
+    for p in pieces(board.difference(river).difference(bank.station_cut)):
         prism(p, -7, 0, 18, 6, 1)
     for p in pieces(river):
         pts = plan(p, 0.42)[0]

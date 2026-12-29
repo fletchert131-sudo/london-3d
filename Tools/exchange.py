@@ -349,11 +349,11 @@ def porch(f):
         "ANNO.ELIZABETHAE.R.XIII.CONDITVM . ANNO.VICTORIAE.R.VIII.RESTAVRATVM",
         -9.772,
         0,
-        15.816,
+        15.624,
         26.33,
-        0.47,
+        0.436,
         GOLD,
-        weight=0.105,
+        weight=0.124,
         serif=True,
     )
     f.lathe(-9.1, 0, [(22.10, 0.086), (30.23, 0.039)], IVORY, 10)

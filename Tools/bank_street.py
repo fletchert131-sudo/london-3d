@@ -8,6 +8,7 @@ from shapely import LineString, Point, Polygon, box, unary_union
 from shapely.ops import substring
 from mesh import cap, pieces
 from bank_forms import (
+    Frame,
     court,
     ROAD,
     PAVING,
@@ -112,6 +113,18 @@ boundary = unary_union(
         Polygon([(3, 12), (44, 24), (50, 30), (50, 40), (43, 45), (33, 44), (3, 32)]),
     ]
 )
+
+
+# The station aperture cuts through the two detailed surfaces and the base terrain.
+def opening(frame):
+    return Polygon(
+        [frame.p(x, y)[:2] for x, y in ((-2.60, -1.143), (-2.60, 1.143), (2.60, 1.143), (2.60, -1.143))]
+    )
+
+
+station = court.child(-69.047, 8.919, 0.528, key=1743)
+station_cut = opening(station)
+pavement_cut = opening(Frame(-69.047, 8.919, 0.528))
 base = 0.093
 walk = 0.184
 paint = 0.103
@@ -342,8 +355,8 @@ def carriageway():
     paved = boundary.difference(asphalt)
     # Raise the road at crossing tables. The kerb cap, channel and treads
     # remain distinct geometry from the asphalt, also in the triangle view.
-    surface(boundary, base, ROAD)
-    surface(paved, walk, PAVING)
+    surface(boundary.difference(pavement_cut), base, ROAD)
+    surface(paved.difference(pavement_cut), walk, PAVING)
     rim(paved, base, walk - 0.018, GRANITE)
     for p in pieces(paved):
         for line in [p.exterior, *p.interiors]:

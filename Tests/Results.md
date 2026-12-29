@@ -4,7 +4,7 @@
 
 The [flight checks](FlightCheck.swift) exercised all 132 ordered pairs of the twelve viewpoints at 30, 60 and 120 Hz and with irregular frame times. All 528 routes passed with 2,750,755 clearance samples and zero instant changes. All nine existing tour shots were checked at 240 Hz. The checks include manual interruption, the edge altitude limit, a thin roof, a narrow alley and a sharp corner.
 
-The mesh has 2,512,654 triangles, including 2,098,401 with collision. The 64,776,140-byte indexed file has 2,047,805 distinct XYZ positions. Truncation, a bad index and a nonfinite position were rejected. Rebuilding the mesh, lighting and leaf atlas from the supplied inputs reproduced all three files byte for byte.
+The mesh has 2,513,652 triangles, including 2,099,381 with collision. The 64,800,076-byte indexed file has 2,048,469 distinct XYZ positions. Truncation, a bad index and a nonfinite position were rejected. Rebuilding the mesh, lighting and leaf atlas from the supplied inputs reproduced all three files byte for byte.
 
 * The eight portico columns and all four bus roofs stopped the camera. The four bus envelopes cleared nearby solids and both Bank vehicles stayed inside the kerbs including mirrors.
 * The 6,400 Angel Court glass faces and 256 screen faces match the earlier Angel Court model. All eight approaches and the plant enclosure passed. The screen reaches 101 m.
@@ -12,17 +12,18 @@ The mesh has 2,512,654 triangles, including 2,098,401 with collision. The 64,776
 
 ## Window and controls
 
-On an Apple M5 Pro at 2,200 × 1,237 with the 60 fps cap, the [window test](../Sources/Check.swift) exercised the unpacked app, saved a photo, toggled the mesh, checked the twelve map points and labels and ran the tour. It visited both new viewpoints by key and map. The initial timing capture covered only 28.45 seconds. The repeat recorded the full timed interval below.
+On an Apple M5 Pro at 2,200 × 1,237 with the 60 fps cap, the [window test](../Sources/Check.swift) exercised the unpacked app, saved a photo, toggled the mesh, checked the twelve map points and labels and ran the tour. It visited both new viewpoints by key and map. The table records the full timed interval after the initial save and map capture.
 
-| Measurement | Repeat run |
+| Measurement | Recorded run |
 |---|---:|
-| Presented frames | 4,525 in 75.64 seconds |
-| Mean rate | 59.8 fps |
-| Median and 95th percentile interval | 16.67 ms |
-| Intervals over 33.4 ms | 4 |
-| Longest interval | 133.33 ms |
+| Presented frames | 4,535 in 75.64 seconds |
+| Mean rate | 59.9 fps |
+| Median interval | 16.67 ms |
+| 95th percentile interval | 16.67 ms |
+| Intervals over 33.4 ms | 1 |
+| Longest interval | 100.00 ms |
 
-A separate [GPU test](Bench.swift) timed 24 frames per view after four warm-up frames on the same Mac. It measures the render commands, excluding window presentation. The Bank medians were 9.16 ms at sunset and 8.74 ms at night. The corresponding 95th percentiles were 9.33 and 8.86 ms. These short local runs do not predict performance on another Mac.
+A separate [GPU test](Bench.swift) timed 24 frames per view after four warm-up frames on the same Mac. It measures the render commands, excluding window presentation. The Bank medians were 9.30 ms at sunset and 8.87 ms at night. The corresponding 95th percentiles were 9.34 and 8.97 ms. These short local runs do not predict performance on another Mac.
 
 ## Reproduction
 

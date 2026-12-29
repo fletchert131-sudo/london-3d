@@ -1,7 +1,7 @@
 """Street landmarks of the Exchange forecourt, modelled as simplified sculpture."""
 
 from math import sin, cos, tau, pi
-from bank_forms import court, BRONZE, BLACK, PALE, STONE, PANEL, GOLD, RED, SEAT, IVORY, SLATE
+from bank_forms import RECESS, TRIM, court, BRONZE, BLACK, PALE, STONE, PANEL, GOLD, RED, SEAT, IVORY, SLATE
 from lettering import letters
 
 
@@ -149,8 +149,27 @@ def plaza():
                 seat.block(1.193, 0, 0.685, 0.067, 0.493, 0.542, BRONZE)
                 for y in (-0.193, 0.193):
                     seat.block(0.992, y, 0.16, 0.08, 0.05, 0.539, BLACK)
-    g = court.child(-69.047, 8.919, 0.528, key=1743)
-    g.block(0, 0, 0.189, 5.17, 2.23, 0.032, BLACK)
+    from bank_street import station as g
+
+    # The stair is a visible recess. Flight stays above street level.
+    for i in range(16):
+        z = 0.184 - 0.167 * (i + 1)
+        x = -2.60 + 0.325 * i
+        g.block(x + 0.1625, 0, z - 0.171, 0.325, 2.286, 0.171, SLATE)
+        g.block(x + 0.025, 0, z, 0.05, 2.274, 0.008, IVORY)
+        g.block(x + 0.01, 0, z - 0.165, 0.024, 2.278, 0.158, PANEL)
+    g.block(2.616, 0, -2.62, 0.072, 2.329, 2.813, RECESS)
+    g.block(2.582, 0, 0.177, 0.143, 2.38, 0.317, STONE)
+    for z in (0.97, 1.29):
+        g.block(2.58, 0, z, 0.071, 2.38, 0.077, BLACK)
+    for j in range(12):
+        g.block(2.58, -1.096 + 0.199 * j, 0.439, 0.043, 0.043, 0.896, BLACK)
+    for side in (-1, 1):
+        g.block(0, side * 1.184, -2.62, 5.224, 0.095, 2.818, STONE)
+        g.rail((-2.573, side * 1.011, 1.138), (2.396, side * 1.011, -1.429), 0.074, TRIM)
+        g.rail((-2.541, side * 1.109, 0.581), (2.394, side * 1.109, -1.955), 0.064, IVORY)
+        for j in range(6):
+            g.block(-2.377 + j * 0.888, side * 1.085, 0.974 - 0.457 * j, 0.041, 0.162, 0.049, BLACK)
     for s in (-1, 1):
         for z in (0.97, 1.29):
             g.block(0, 1.21 * s, z, 5.32, 0.074, 0.081, BLACK)
