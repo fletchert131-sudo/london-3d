@@ -283,3 +283,135 @@ inline Finish axe(float3 p, float3 n, float3 d, int m, uint id, float fp, thread
         emit * (1. - max(twill, bracing)) * (1. - .966 * spiral) + bracing * float3(.014, .021, .029) * l.dusk;
     return a;
 }
+
+// One Angel Court. A strip spans either one flat bay or 1/12 of a curved return.
+// Use the same surface coordinate for reflected rays and for the direct view.
+inline float3 courtStrip(Face face, float2 bary) {
+    uint key = uint(face.b.w);
+    float t = face.a.z == face.b.z ? bary.x + bary.y : bary.x;
+    float turn = float(key >> 10) * .002;
+    float u = float((key >> 4) & 63u) + (turn > 0. ? (float(key & 15u) + t) / 12. : t);
+    return float3(u, turn * (t - .5), turn);
+}
+
+inline Finish court(float3 p, float3 n, float3 d, int m, float3 strip, float fp, thread const Day &l) {
+    Finish a = {float3(.2), float3(0), 0., .15};
+    float u = strip.x;
+    float x = dot(p.xy, float2(-n.y, n.x));
+    float level = p.z < 5.6 ? p.z / 5.6 : p.z < 28.7 ? 1. + (p.z - 5.6) / 3.85 : 7. + (p.z - 28.7) / 3.76;
+    float2 uv = float2(u, level);
+    float2 slope = float2(dot(d.xy, float2(-n.y, n.x)), d.z) / max(.16, abs(dot(d, n)));
+    if (m == 99) {
+        float2 rock = float2(x, p.z) + p.yx * .23;
+        float variation = layers(rock * 5.7) + .36 * noise(rock * 56.);
+        float joint = gridLine(x * .74, .012, fp * .38);
+        a.albedo = float3(.168, .169, .185) * (.41 + .92 * variation) * (1. - .58 * joint);
+        return a;
+    }
+    if (m == 102) {
+        float blade = noise(p.xy * 19.) * .24 + noise(p.xy * 2.4) * .14;
+        float stripe = .075 * cos(p.x * 2.4);
+        blade += .32 * (layers(p.xy * 1.01) - .54) + .13 * (hash(p.xy * 72., 901) - .5);
+        a.albedo = float3(.087, .144, .046) * (.58 + blade + stripe);
+        return a;
+    }
+    if (m == 100) {
+        float2 leaf = p.xy + p.z * float2(.7, 1.1);
+        float tuft = layers(leaf * 13.) + .24 * (noise(leaf * 41.) - .5) + .13 * n.z;
+        a.albedo = mix(float3(.015, .032, .014), float3(.123, .187, .067), tuft * tuft);
+        return a;
+    }
+    if (m == 103) {
+        // Satin steel above, a radial aluminium recess for the mat below.
+        float2 v = p.xy - float2(-212.16,595.4);
+        float s = dot(v, float2(-.15411, .98805));
+        float q = dot(v, float2(-.98805,-.15411));
+        float r = length(float2(abs(s)-2.26,q-1.56));
+        if (p.z < .24) {
+            float rim = smoothstep(1.356,1.377,r);
+            a.albedo = mix(float3(.017,.021,.026) * (.54 + .61 * gridLine(q*27.,.24,fp*12.)),
+                           float3(.319,.326,.346),rim);
+            a.glass = .27*rim;
+        } else {
+            float line = gridLine(p.z*66., .134, fp*29.);
+            a.albedo = float3(.116,.137,.148) * (.72 + .38*line);
+            a.glass = .29;
+            a.emission = float3(1.,.74,.49)*l.dusk*1.35*slot(r,1.19,.019,fp)*step(n.z,-.8);
+        }
+        return a;
+    }
+    if (m == 101 && p.z < 3.25) {
+        float border = max(slot(p.z,1.06,.012,fp),slot(p.z,1.47,.012,fp));
+        a.albedo = mix(float3(.012,.035,.042),float3(.51),border);
+        a.glass = .26 - .18*border;
+        return a;
+    }
+    if (m == 101) {
+        float bars = gridLine(x / 1.8, .011, fp * .27);
+        a.albedo = float3(.076, .116, .136);
+        a.glass = .405 - .16 * bars;
+        return a;
+    }
+    if (m == 97) {
+        // Pale perforated aluminium over the plant storey, with continuous vertical folds.
+        float flute = gridLine(u * 29., .204, fp * 5.);
+        float stile = gridLine(u * 2., .019, fp * .33);
+        float rim = smoothstep(100.78, 100.9, p.z);
+        float body = .68 + .21 * flute + .18 * stile + .16 * rim;
+        a.albedo = float3(.311, .329, .365) * body;
+        float inner = gridLine(u * 4., .084, fp * .64) * slot(p.z, 98.53, 1.88, fp);
+        float dots = gridLine(u * 67., .22, fp * 11.) * gridLine(p.z * 23., .23, fp * 11.);
+        a.albedo *= 1. - .24 * inner - .41 * dots + .06 * noise(float2(u * 31., p.z));
+        a.glass = .173 + .14 * stile;
+        a.emission = float3(.015, .019, .027) * l.dusk * body;
+        return a;
+    }
+    bool base = p.z < 5.6;
+    if (m == 98) {
+        uv.x = x / 3.4;
+        Suite room = rooms(uv, slope, float2(3.4, base ? 5.6 : 3.85), fp, 477, true, base, l);
+        float shade = slot(fract(level), .8, .089, fp * .25);
+        a.albedo = float3(.031, .054, .066) + .52 * room.daylight;
+        a.glass = .367 - .12 * shade;
+        a.emission = room.radiance * (.11 + 1.44 * l.dusk) * (1. - shade * .78);
+        return a;
+    }
+
+    // The opal mask obscures floor slabs, a column behind the bend and one third
+    // of each straight module. Keep the backing grid separate from the glass seals.
+    bool bent = strip.z > 0.;
+    float y = fract(level);
+    float2 fw = fp / float2(3., 3.76);
+    float side = gridLine(u, .165, fw.x * .46);
+    float slab = gridLine(level, .135, fw.y * .5);
+    float seal = max(gridLine(level, .0051, fw.y * .52), gridLine(u - .165, .005, fw.x * .5));
+    seal = max(seal, gridLine(u + .165, .005, fw.x * .5));
+    float rail = slot(y, .814, .012, fw.y);
+    float vents = slot(y, .798, .008, fw.y) * (1. - gridLine(u * 2., .041, fw.x));
+    float clear = (1. - side) * (1. - slab);
+    float pane = hash(uv, 873);
+    float edge = gridLine(u, .124, .053 + fw.x * .44);
+    float veil = saturate(.79 * side + .19 * edge + .61 * slab + .38 * rail);
+    float column = bent ? slot(fract(u), .51 - clamp(slope.x, -.9, .9) * .25, .10, fw.x) : 0.;
+    Suite room = rooms(uv, slope, float2(3., base ? 5.6 : 3.76), fp, 873, true, base, l);
+    float3 backing = float3(.022, .054, .074) + room.daylight * .43 + .027 * (pane - .5);
+    float shade = smoothstep(.45, .62, hash(float2(floor(u*.5), floor(level)), 887));
+    backing += shade * room.blinds * float3(.043, .055, .062);
+    backing *= 1. - .36 * slot(y, .807, .031, fw.y);
+    float3 frit = float3(.165, .244, .297) * (.84 + .13 * pane + .036 * noise(p.xy * 5.));
+    float micro = gridLine(u * 192., .14, fp * 32.) * gridLine(p.z * 64., .14, fp * 32.);
+    float3 opal = mix(backing, frit, .032 + .71 * veil + .057 * micro) + column * .13;
+    a.albedo = mix(opal * (1. - .46 * vents), float3(.04, .057, .067), seal);
+    a.glass = (.493 - veil * .147 + .089 * (pane - .5)) * (1. - .86 * seal);
+    // Broad skylight on the printed ceramic pattern, even when the face is in shade.
+    a.emission = (1. - l.dusk) * float3(.012, .017, .021) * (veil + .28 * edge) * (1. - seal);
+    float suite = hash(float2(floor(u * .217), floor(level)), 875);
+    float row = hash(float2(82., floor(level)), 876);
+    float occupancy = smoothstep(.27, .74, .55 * row + .45 * suite);
+    float band = slot(y, .78, .023, fw.y);
+    float3 lamps = mix(float3(.73, .854, 1.), float3(1., .784, .556), suite);
+    float3 fill = lamps * (.009 + .109 * occupancy) * (.49 + .55 * pane + 1.3 * band) * (1. - .56 * room.blinds);
+    a.emission += (room.radiance * (.06 + 1.18 * l.dusk) + l.dusk * fill) * clear *
+                 (1. - .91 * seal) * (1. - .86 * column);
+    return a;
+}

@@ -35,6 +35,8 @@ let sites = [
     Site("River light", V(624, -476, 65), V(-142, -610, 105), 34),
     Site("HMS Belfast", V(91, -227, 27), V(245, -376, 10), 43),
     Site("Walkie Talkie", V(162, -108, 63), V(66, 144, 82), 40),
+    Site("One Angel Court", V(-265, 709, 72), V(-186, 593, 62), 44),
+    Site("Bank junction", V(-315.55, 386.077, 2.5), V(-239.437, 397.902, 10), 32),
 ]
 
 final class Renderer {
@@ -84,7 +86,7 @@ final class Renderer {
         let q = d.makeCommandQueue()!
         queue = q
         var code = try String(contentsOf: root.appendingPathComponent("Sources/City.metal"), encoding: .utf8)
-        for source in ["Weather", "Windows"] {
+        for source in ["Weather", "Windows", "Bank"] {
             let sub = try String(
                 contentsOf: root.appendingPathComponent("Sources/\(source).metal"), encoding: .utf8)
             code = code.replacingOccurrences(of: "#include \"\(source).metal\"", with: sub)
@@ -114,15 +116,20 @@ final class Renderer {
         reduceLights = try d.makeComputePipelineState(function: lib.makeFunction(name: "gatherLights")!)
         blurLights = try d.makeComputePipelineState(function: lib.makeFunction(name: "softenLights")!)
         let data = try Data(contentsOf: root.appendingPathComponent("Model/city.bin"), options: .mappedIfSafe)
+        let pack = try CityMesh(data)
         let buf = data.withUnsafeBytes {
             d.makeBuffer(bytes: $0.baseAddress!, length: data.count, options: .storageModeShared)!
         }
         faces = buf
         let mesh = MTLAccelerationStructureTriangleGeometryDescriptor()
         mesh.vertexBuffer = buf
-        mesh.vertexStride = 16
+        mesh.vertexBufferOffset = 16
+        mesh.vertexStride = 12
+        mesh.indexBuffer = buf
+        mesh.indexType = .uint32
+        mesh.indexBufferOffset = pack.indexOffset
         mesh.vertexFormat = .float3
-        mesh.triangleCount = data.count / 48
+        mesh.triangleCount = pack.count
         mesh.opaque = true
         let desc = MTLPrimitiveAccelerationStructureDescriptor()
         desc.geometryDescriptors = [mesh]
@@ -134,7 +141,7 @@ final class Renderer {
         enc.build(accelerationStructure: geometry, descriptor: desc, scratchBuffer: tmp, scratchBufferOffset: 0)
         enc.endEncoding()
         cb.commit()
-        walls = Solids(data)
+        walls = Solids(pack)
         cb.waitUntilCompleted()
         if let err = cb.error { throw err }
     }

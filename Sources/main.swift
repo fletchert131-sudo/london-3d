@@ -12,7 +12,7 @@ do {
             let w = Int(args[i + 2]), (256...4096).contains(w),
             let light = Int(args[i + 3]), (0...3).contains(light)
         else {
-            fputs("Usage: --photo VIEW(1…10) WIDTH(256…4096) LIGHT(0…3) PATH.png\n", stderr)
+            fputs("Usage: --photo VIEW(1…\(sites.count)) WIDTH(256…4096) LIGHT(0…3) PATH.png\n", stderr)
             exit(2)
         }
         r.light = Float(light)

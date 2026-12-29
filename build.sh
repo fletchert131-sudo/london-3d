@@ -11,6 +11,7 @@ fi
 plutil -lint Sources/Info.plist
 cp .build/London "$app"/MacOS/
 cp Sources/Info.plist "$app"/
+cp LICENSE "$app"/Resources/
 cp .build/London.icns "$app"/Resources/
 cp Model/{map.json,city.bin,backdrop.bin,lighting.bin,leaves.bin} "$app"/Resources/Model/
 cp Sources/*.metal "$app"/Resources/Sources/

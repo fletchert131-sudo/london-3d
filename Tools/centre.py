@@ -3,6 +3,8 @@
 from mesh import *
 from landmarks import towers
 from bridge import tower_bridge
+from angel_court import angel_court
+import bank
 from frontage import frontage, relief, rooftop
 from detail import watercraft, station
 
@@ -67,9 +69,17 @@ def structures():
             continue
         p = poly(r)
         c = p.centroid
+        if i in bank.replaced:
+            continue
+        if i == 958434668:
+            tower_plan, height, _ = parts[164593125]
+            angel_court(p, tower_plan, height)
+            continue
         if i in groups:
             prism(p, 0, 24 if i != 166431059 else 15, 11, i)
-            mat = {717332347: 10, 1136851840: 36, 166431059: 35, 96937598: 10, 143113934: 11, 665615923: 36}[i]
+            mat = {717332347: 10, 1136851840: 36, 166431059: 35, 96937598: 10, 143113934: 11, 665615923: 36}[
+                i
+            ]
             for j in groups[i]:
                 upper(j, mat, i, 0)
             if i == 96937598:
@@ -179,7 +189,7 @@ def streets():
     roads = []
     board = rectangle(*data["bounds"])
     river = unary_union([poly(p) for p in data["river"]])
-    for p in pieces(board.difference(river)):
+    for p in pieces(board.difference(river).difference(bank.station_cut)):
         prism(p, -7, 0, 18, 6, 1)
     for p in pieces(river):
         pts = plan(p, 0.42)[0]
@@ -229,7 +239,7 @@ def streets():
                     for sg in (-1, 1):
                         sx = a.x + sg * dy * (w * 0.49 + 0.5)
                         sy = a.y - sg * dx * (w * 0.49 + 0.5)
-                        if river.contains(Point(sx, sy)):
+                        if river.contains(Point(sx, sy)) or bank.in_patch(sx, sy):
                             continue
                         box(sx, sy, 0, 0.145, 0.145, 6.15, 14, i)
                         box(sx, sy, 0, 0.27, 0.27, 0.94, 14, i)
@@ -288,45 +298,20 @@ def bridges():
 
         if k == 2:
 
+            from omnibuses import london_bus
+            from bank_forms import Frame
+
             for u, v, direction in [(-8.36, 226, 1), (8.42, 65, -1)]:
-                B(u, v, z + 0.59, 2.51, 10.7, 3.78, 39)
-                B(u, v, z + 4.37, 2.43, 10.54, 0.12, 13)
-                B(u, v, z + 0.37, 2.37, 10.42, 0.45, 39)
-                for level in (1.12, 2.97):
-                    B(u, v, z + level, 2.55, 10.74, 1.09, 14)
-                    for side in [-1, 1]:
-                        for j in range(7):
-                            B(u + side * 1.28, v + (j - 3) * 1.48, z + level + 0.09, 0.03, 1.39, 0.89, 92)
-                        B(u, v + side * 5.39, z + level + 0.08, 2.4, 0.04, 0.9, 92)
-                for sg in (-1, 1):
-                    for doors in [direction * 4.11, -direction * 0.77]:
-                        B(u - sg * 1.281, v + doors, z + 0.46, 0.066, 1.34, 2.04, 14)
-                        for panel in (-0.33, 0.33):
-                            B(u - sg * 1.32, v + doors + panel, z + 0.55, 0.05, 0.57, 1.74, 92)
-                    B(u + sg * 1.41, v + direction * 5.33, z + 2.13, 0.176, 0.09, 0.32, 14)
-                    B(u + sg * 0.89, v - 5.39 * direction, z + 0.72, 0.39, 0.08, 0.24, 60)
-                    B(u + sg * 1.289, v, z + 2.67, 0.039, 10.21, 0.079, 17)
-                B(u, v + direction * 5.388, z + 2.36, 2.12, 0.05, 0.62, 14)
-                for sg in [-1, 1]:
-                    B(u + sg * 0.92, v + 5.4 * direction, z + 0.76, 0.29, 0.05, 0.16, 26)
-                    for vv in [-3.44, 3.44]:
-                        a = P(u + sg * 1.19, v + vv, z + 0.56)
-                        b = P(u + sg * 1.33, v + vv, z + 0.56)
-
-                        def wheel(a, r):
-                            return [
-                                (
-                                    a[0] + dx * r * cos(f * pi / 6),
-                                    a[1] + dy * r * cos(f * pi / 6),
-                                    a[2] + r * sin(f * pi / 6),
-                                )
-                                for f in range(12)
-                            ]
-
-                        shell(wheel(a, 0.5), wheel(b, 0.5), 14, k)
-                        for j in range(12):
-                            tri(b, wheel(b, 0.5)[j - 1], wheel(b, 0.5)[j], 14, k)
-                        beam(a, P(u + sg * 1.365, v + vv, z + 0.56), 0.35, 13, k)
+                northbound = direction == 1
+                bus = Frame(
+                    *P(u, v, 0)[:2],
+                    math.atan2(-dy * direction, -dx * direction),
+                    z,
+                    212 if northbound else 213
+                )
+                london_bus(
+                    bus, "21" if northbound else "141", "CALEDONIAN RD" if northbound else "LONDON BRIDGE"
+                )
         if k == 2:
             for sg in (-1, 1):
                 B(sg * 15.53, L * 0.5, z - 0.486, 0.23, L, 0.48, 90)
@@ -399,6 +384,7 @@ def run():
     import horizon
 
     horizon.draw()
+    bank.draw()
     save()
 
 

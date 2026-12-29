@@ -3,7 +3,7 @@ import simd
 
 @main struct Checks {
     static func main() throws {
-        let s = Solids(try Data(contentsOf: URL(fileURLWithPath: "Model/city.bin"), options: .mappedIfSafe))
+        let s = Solids(try CityMesh(Data(contentsOf: URL(fileURLWithPath: "Model/city.bin"), options: .mappedIfSafe)))
         let axis = normalize(V(120,290,0))
         func q(_ u: Float, _ d: Float, _ z: Float) -> V {
             V(575,-635,z) + d * axis + u * V(axis.y,-axis.x,0)
