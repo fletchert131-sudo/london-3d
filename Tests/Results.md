@@ -1,3 +1,21 @@
+# Private preview · Cheapside to St Paul’s · 29 December 2026
+
+The preview app opens at number 61 Cheapside in dusk light. A standard build starts at the Shard. The same scene contains 4,106,609 triangles and all 18 destinations. The checks below ran on one Apple M5 Pro.
+
+- 1,224 journeys between all ordered pairs at 30, 60 and 120 Hz and irregular timing passed. They covered 7,674,957 clearance samples with no jumps. The 9 tour shots and a manual interrupt also passed.
+- Checked the approach to the bookshop, both directions across the old map boundary at street height, Bow’s dragon, the cathedral dome and the cross. The packed geometry puts the dragon at 68.02 m and the cross at 111.6 m.
+- The first map test found a label over the Tower Bridge pin. After moving the labels, centre and dot selection passed for every pin. The window test also exercised J, K, U and their map labels.
+- The window presented 6,718 frames in 112.51 seconds at 2200 × 1237, averaging 59.7 fps. Median and 95th percentile were 16.67 ms. Nine gaps exceeded 33.4 ms. The longest was 91.67 ms.
+- Two full generations matched for the city, foliage and lighting. A clean source archive reproduced the standard and locally signed preview bundles. The test across the previous release also found unchanged geometry for The Ned, No 1 Poultry, Mansion House, the Royal Exchange, the four buses, One Angel Court and the glass of the Gherkin.
+
+Dusk render times during a short offscreen pan at 2200 × 1237 were as follows.
+
+| View | Median | 95th percentile |
+| --- | --- | --- |
+| Cheapside | 13.79 ms | 14.04 ms |
+| St Mary-le-Bow | 7.14 ms | 7.26 ms |
+| St Paul’s | 6.63 ms | 6.71 ms |
+
 # London 1.4 · The Ned · 29 December 2026
 
 The 15 pins give 210 ordered pairs. All 840 flights passed at 30, 60 and 120 Hz and with irregular frame timing. They covered 4,821,837 clearance samples with no instant jumps. Separate checks covered both columns, the recessed entrance, both hanging signs, both gate panels, mast finial, pool surface and cab roof. The mesh contains 3,387,493 triangles, including 2,925,694 solid faces, and 2,591,167 positions in 85,293,908 bytes.
