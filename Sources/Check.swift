@@ -52,6 +52,7 @@ final class LiveCheck {
         case 0 where elapsed > 0.5:
             if let opening = Bundle.main.object(forInfoDictionaryKey: "LondonOpeningView") as? String {
                 require(a.pilot.anchor.map { sites[$0].name } == opening, "Wrong opening pin")
+                if opening == "Mansion House" { require(a.r.light == 2, "Wrong opening light") }
             }
             capture("controls")
             key(5, "g")
@@ -59,6 +60,8 @@ final class LiveCheck {
             key(5, "g")
             require(!a.r.showMesh)
             key(35, "p")
+            // Exercise the standard four-light sequence even for a dusk preview.
+            if a.r.light == 2 { key(37, "l"); key(37, "l") }
             let b = a.hud.buttons[0]
             click(NSPoint(x: b.midX, y: b.midY))
             require(a.hud.mapping, "Map did not open")
@@ -150,6 +153,17 @@ final class LiveCheck {
             let o = a.hud.mapCorner
             click(NSPoint(x: o.x + rect.midX, y: o.y + rect.midY))
             require(a.pilot.anchor == 11 && !a.hud.mapping)
+            key(45, "n")
+            require(a.pilot.anchor == 12)
+        case 12 where elapsed > 48.85 + Double(Tour.seconds):
+            require(length(a.pilot.camera.eye - sites[12].view.eye) < 0.01)
+            key(46, "m")
+            require(a.hud.mapping)
+            capture("mansion-map")
+            let rect = a.hud.pinLabel(12)
+            let o = a.hud.mapCorner
+            click(NSPoint(x: o.x + rect.midX, y: o.y + rect.midY))
+            require(a.pilot.anchor == 12 && !a.hud.mapping)
             lock.lock()
             let list = shown.filter { $0 >= begin && $0 < now }.sorted()
             lock.unlock()
@@ -162,7 +176,7 @@ final class LiveCheck {
             let d = a.stage.layer3D.drawableSize
             let report = String(
                 format:
-                    "%@ · %d × %d · %d presented frames in %.2f s\n%.1f fps · median %.2f ms · p95 %.2f ms · max %.2f ms · %d over 33.4 ms\nMap, pin, photo, crown, light changes, bridge descent, keyboard ascent, tour, Belfast, Walkie Talkie, One Angel Court (C and pin) and Bank junction (B and pin) passed.",
+                    "%@ · %d × %d · %d presented frames in %.2f s\n%.1f fps · median %.2f ms · p95 %.2f ms · max %.2f ms · %d over 33.4 ms\nMap, pin, photo, crown, light changes, bridge descent, keyboard ascent, tour, Belfast, Walkie Talkie, One Angel Court (C and pin), Bank junction (B and pin) and Mansion House (N and pin) passed.",
                 a.r.device.name, Int(d.width), Int(d.height), list.count, list.last! - list.first!, fps,
                 gaps[gaps.count / 2], gaps[gaps.count * 95 / 100], gaps.last!, gaps.filter { $0 > 33.4 }.count)
             print(report)

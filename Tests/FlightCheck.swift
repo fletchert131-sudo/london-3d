@@ -69,7 +69,7 @@ import simd
             case 104...113:
                 precondition(f.c.w == 0)
                 street.insert(Int(f.material))
-            case 114...141:
+            case 114...145:
                 precondition(f.c.w == 1)
                 if f.material == 131 { buses.insert(Int(f.b.w)) }
                 if f.b.w == 1610 { exchange.insert(Int(f.material)) }
@@ -119,6 +119,26 @@ import simd
             precondition(walls.clear(roof) && (5.3...8.1).contains(roof.z), "Double-decker roof")
         }
         print("Bank road layers, eight portico columns and four double-decker roofs passed.")
+        // Six shafts face Bank, with a single return at either end.
+        let back = normalize(V(-6.68, -18.82, 0))
+        let alongFront = V(-back.y, back.x, 0)
+        func house(_ x: Float, _ y: Float, _ z: Float) -> V {
+            V(-335.35, 368.06, z) + x * back + y * alongFront
+        }
+        for i in 0..<6 {
+            let eye = house(-6, (Float(i) - 2.5) * 3.16, 8)
+            let stop = walls.moved(eye, by: back * 9)
+            precondition(walls.clear(eye) && walls.clear(stop) && (4.5...5.2).contains(length(stop-eye)))
+        }
+        for sign: Float in [-1, 1] {
+            // Approach obliquely so the camera sphere clears the wall pilasters.
+            let eye = house(2.1, 12 * sign, 8)
+            let stop = walls.moved(eye, by: house(3.293, 7.9 * sign, 8) - eye)
+            precondition(walls.clear(eye) && walls.clear(stop) && (2.35...2.7).contains(length(stop-eye)))
+        }
+        let porch = walls.moved(house(29.14, -16.69, 8), by: V(0, 0, -7))
+        precondition(walls.clear(porch) && (5.9...6.2).contains(porch.z))
+        print("Mansion House front six, two return shafts and Walbrook porch passed.")
         let pilot = Pilot(walls)
         var roofs = 0
         var halfSpan = Float.infinity
@@ -189,7 +209,7 @@ import simd
                 }
             }
         }
-        precondition(flights == 528 && instant == 0)
+        precondition(flights == 624 && instant == 0)
         print(flights, "routes checked,", samples, "clearance samples,", instant, "instant changes")
         precondition(instant == 0)
         pilot.camera = sites[0].view

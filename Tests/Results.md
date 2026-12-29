@@ -1,3 +1,11 @@
+# Mansion House preview · 29 December 2026
+
+The new pin brings the total to 13. All 156 ordered pairs were tested at 30, 60 and 120 Hz and with irregular timing. The 624 flights passed 3,395,815 clearance checks with no instant changes. The six front shafts, two return shafts and side porch stopped the camera. The new model has 2,936,086 triangles, 2,511,751 solid faces and 2,296,323 unique positions in 74,533,268 bytes.
+
+The local preview opened facing the steps at dusk. Its window test included **N** and the map pin. On one Apple M5 Pro at 2200 × 1237 it presented 4,934 frames in 82.32 seconds, averaging 59.9 fps. The median and p95 frame interval were both 16.67 ms. Three intervals exceeded 33.4 ms, with a maximum of 83.33 ms. Other Macs and scenes will vary. The regular build still starts at the Shard.
+
+The measurements below apply to the earlier public build.
+
 # London 1.1 · local checks on 29 December 2026
 
 ## Flight and geometry

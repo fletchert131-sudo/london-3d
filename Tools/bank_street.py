@@ -32,11 +32,10 @@ from bank_forms import (
     SEAT,
 )
 from lettering import letters
+import walbrook
 
 # Local x points towards the Exchange. The two restricted arms carry cycles.
-east = [
-    (-128, 3.86),
-    (-122.5, 1.6),
+east = walbrook.points((-4.88, -41.63), (-5.33, -32.49), (-7.41, -16.72)) + [
     (-107.6, -3.1),
     (-99.6, -3.6),
     (-90.7, -2.9),
@@ -75,7 +74,7 @@ thread = [
     (43.6, 33.9),
     (82.4, 36.4),
 ]
-queen = [(-107.2, -3.13), (-111.64, -7.31), (-118.17, -5.87), (-125, -4.5)]
+queen = [(-107.2, -3.13), (-111.64, -7.31), (-118.17, -5.87), (-125, -4.5)] + walbrook.cycle
 
 
 def curve(path):
@@ -98,6 +97,8 @@ asphalt = unary_union(
             (north, 3.42),
             (thread, 1.93),
             (queen, 1.59),
+            (curve(walbrook.lane), 2.28),
+            (curve(walbrook.mews), 1.81),
             ([(36.819, 49.81), (40.1, 36.4)], 2.98),
         ]
     ]
@@ -105,6 +106,7 @@ asphalt = unary_union(
 asphalt = asphalt.buffer(4.15, quad_segs=18).buffer(-4.15, quad_segs=18).simplify(0.009)
 boundary = unary_union(
     [
+        walbrook.patch,
         box(-115, -39, 8, 31),
         box(-104, 15, -72, 51),
         box(-94, -51, -57, -21),
@@ -139,7 +141,7 @@ crossings = [
 def in_patch(x, y):
     x, y = x - court.x, y - court.y
     a, b = x * court.c + y * court.s, y * court.c - x * court.s
-    return -126 < a < 55 and -55 < b < 57 and boundary.distance(Point(a, b)) < 1.8
+    return -178 < a < 55 and -86 < b < 57 and boundary.distance(Point(a, b)) < 1.8
 
 
 def surface(poly, z, mat):
@@ -403,11 +405,14 @@ def carriageway():
             Point(-108, -3).buffer(7.3),
             LineString(thread).buffer(4.44),
             LineString(queen).buffer(3),
+            LineString(walbrook.mews).buffer(3.6),
+            walbrook.gaps,
         ]
     )
     for offs in (0.269, 0.418):
         edge = asphalt.buffer(-offs).boundary.intersection(boundary.buffer(-0.23)).difference(avoid)
         linework(edge, 0.079, paint, YELLOW)
+    walbrook.dress(paved, asphalt, surface, lamp, bollard)
     for route in (east, north):
         centre = LineString(route)
         for i in range(0, int(centre.length - 1.88), 5):
