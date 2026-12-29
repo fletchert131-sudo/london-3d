@@ -1,5 +1,7 @@
 # London · The Shard and the City
 
+**Private preview · No 1 Poultry** · Press **O** to fly to the clock tower. The public download below is London 1.2 and ends at Mansion House.
+
 **New in London 1.2** · Press **N** to fly to Mansion House from Bank. From the opening sunset, press **L** twice for dusk.
 
 Hover beside the Shard, circle its open crown and drop down to the pavement on London Bridge. Every view is rendered locally on the Mac, including the skyline reflected in the glass. The map covers 1.48 × 1.77 km across the Thames.
@@ -17,6 +19,12 @@ Hover beside the Shard, circle its open crown and drop down to the pavement on L
 | ![The Gherkin from the square](Gallery/Plaza.jpg) | ![The square lit from below](Gallery/StMaryAxe.jpg) |
 | ![Fittings and rigging on HMS Belfast](Gallery/OnDeck.jpg) | ![Shielded lamps on the cruiser](Gallery/DeckLights.jpg) |
 | ![Stone and glass on the north bank](Gallery/CustomHouse.jpg) | ![The Gherkin spiral after dark](Gallery/Spiral.jpg) |
+
+## No 1 Poultry
+
+From Bank, the tower divides Poultry on the right from Queen Victoria Street on the left. Look for the [blue clock, projecting glass and paired decks](Tools/poultry.py). Fly through the sloping entrance on either street and look up inside the circular court. The [street detail](Tools/poultry_street.py) follows both kerbs, with tactile crossings, drains, cycle stands and a walking map.
+
+[Historic England](https://historicengland.org.uk/listing/the-list/list-entry/1428881?section=official-list-entry) and the [City planning photographs](https://democracy.cityoflondon.gov.uk/documents/s61950/1%20Poultry%20report.pdf#page=4) informed the model. The relief, shop interiors, roof garden, western service elevation and street fittings are interpretations. Clock hands, crossing lights and vehicles are fixed.
 
 ## Mansion House
 
@@ -85,6 +93,7 @@ Try **Tour** for nine camera moves in the selected light. The film above follows
 | Space | Stop and hover |
 | B | Royal Exchange from Bank junction |
 | N | Mansion House steps from Bank |
+| O | No 1 Poultry clock from Bank |
 | C | One Angel Court |
 | M or 1–9 and 0 | Choose a view on the map or fly to it directly. 7 is Tower Bridge, 9 is HMS Belfast and 0 is the Walkie Talkie |
 | R | Start or stop the tour |
@@ -98,7 +107,7 @@ Try **Tour** for nine camera moves in the selected light. The film above follows
 
 ## Inside the model
 
-The scene packs 2,936,026 triangles into an indexed mesh. Python builds the geometry. Swift loads the packed data and Metal traces rays through the scene. At Tower Bridge you can follow the road through both arches. The height limit near the edge of the map eases over the bridge, while the stonework still blocks the camera.
+The scene packs 3,134,237 triangles into an indexed mesh. Python builds the geometry. Swift loads the packed data and Metal traces rays through the scene. At Tower Bridge you can follow the road through both arches. The height limit near the edge of the map eases over the bridge, while the stonework still blocks the camera.
 
 * [The landmarks](Tools/landmarks.py) include the Shard’s overlapping blades, the Gherkin’s staggered triangular glazing and six dark spirals, the braces on the Leadenhall Building, the sky garden at 20 Fenchurch Street and the Scalpel's angled roof. [Stepped towers](Tools/centre.py) combine several surveyed outlines. The [station and river](Tools/detail.py) use custom geometry.
 * [Tower Bridge](Tools/bridge.py) has octagonal turrets, separate suspension chords, two high walkways and open road arches. [HMS Belfast](Tools/belfast.py) has a hull built from cross sections, lattice masts, four main gun turrets, deck lighting, two funnels and a gangway to the south bank. She stays moored. Reference photographs from [Tower Bridge](https://www.towerbridge.org.uk/stories/top-facts-of-tower-bridge), [Rafael Viñoly Architects](https://www.rvapc.com/works/20-fenchurch-street/) and [Imperial War Museums](https://www.iwm.org.uk/visits/hms-belfast) informed the forms.

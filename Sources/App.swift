@@ -118,7 +118,7 @@ final class CityApp: NSObject, NSApplicationDelegate, NSWindowDelegate {
            let index = sites.firstIndex(where: { $0.name == name }) {
             pilot.camera = sites[index].view
             pilot.anchor = index
-            if name == "Mansion House" { r.light = 2 }
+            if name == "Mansion House" || name == "No 1 Poultry" { r.light = 2 }
             hud.help = false
         }
         if let i = args.firstIndex(of: "--live-check") {
@@ -225,6 +225,7 @@ final class CityApp: NSObject, NSApplicationDelegate, NSWindowDelegate {
         case 8: fly(10)
         case 11: fly(11)
         case 45: fly(12)
+        case 31: fly(13)
         case 15: play()
         case 46: toggleMap()
         case 4: hud.hiddenAll.toggle()

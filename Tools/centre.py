@@ -6,6 +6,7 @@ from bridge import tower_bridge
 from angel_court import angel_court
 import bank
 import mansion
+import poultry
 from frontage import frontage, relief, rooftop
 from detail import watercraft, station
 
@@ -387,6 +388,7 @@ def run():
     horizon.draw()
     bank.draw()
     mansion.draw()
+    poultry.draw()
     save()
 
 
