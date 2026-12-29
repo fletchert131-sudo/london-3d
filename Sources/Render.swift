@@ -35,6 +35,7 @@ let sites = [
     Site("River light", V(624, -476, 65), V(-142, -610, 105), 34),
     Site("HMS Belfast", V(91, -227, 27), V(245, -376, 10), 43),
     Site("Walkie Talkie", V(162, -108, 63), V(66, 144, 82), 40),
+    Site("One Angel Court", V(-265, 709, 72), V(-186, 593, 62), 44),
 ]
 
 final class Renderer {

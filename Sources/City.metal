@@ -797,6 +797,8 @@ inline float3 planeLeaf(Face leaf, float2 uv, float3 p, float fp, thread const D
     float up = smoothstep(3., 9.4, p.z);
     yellow *= (.48 + .84 * branch) * (.52 + .62 * up);
     float3 foliage = mix(float3(.018, .045, .011), yellow, pow(pigment.x, 1.6));
+    if (p.z > 23. && p.z < 36. && all(abs(p.xy - float2(-189., 585.)) < float2(27., 46.)))
+        foliage *= float3(.51, .67, .92) * (.77 + .41 * rand(uint(leaf.b.w)));
     return mix(float3(.052, .036, .017), foliage, smoothstep(.09, .28, pigment.y)) * (.69 + .72 * pigment.y);
 }
 
@@ -810,7 +812,11 @@ inline float3 bounce(float3 p, float3 d, World world, device const Face *faces, 
     Face b = faces[hit.primitive_id];
     float3 N = norm(b, d);
     float3 pos = p + d * hit.distance;
-    Finish k = building(pos, N, d, int(b.a.w), uint(b.b.w), fp + .001 * hit.distance, l);
+    int mat = int(b.a.w);
+    float size = fp + .001 * hit.distance;
+    Finish k = mat >= 96 && mat <= 102
+                   ? court(pos, N, d, mat, courtStrip(b, hit.triangle_barycentric_coord), size, l)
+                   : building(pos, N, d, mat, uint(b.b.w), size, l);
     if (int(b.a.w) == 41)
         k.albedo = planeLeaf(b, hit.triangle_barycentric_coord, pos, fp, l);
     float3 c = k.albedo * (l.fill * (.58 + .31 * N.z) + l.beam * saturate(dot(N, l.sun)) * .82) + k.emission;
@@ -899,7 +905,9 @@ inline float3 city(float3 eye, float3 d, World world, device const Face *faces, 
 
     float nv = saturate(dot(-d, N));
     float fp = t * cone / max(.51, nv);
-    Finish f = building(p, N, d, m, id, fp, l);
+    bool isCourt = m >= 96 && m <= 102;
+    float3 strip = isCourt ? courtStrip(a, hit.triangle_barycentric_coord) : float3(0.);
+    Finish f = isCourt ? court(p, N, d, m, strip, fp, l) : building(p, N, d, m, id, fp, l);
     float3 o = p + N * .021;
     float lambert = saturate(dot(N, l.sun));
     float direct = 0.;
@@ -1030,7 +1038,16 @@ inline float3 city(float3 eye, float3 d, World world, device const Face *faces, 
                 floor(float2(dot(p.xy - float2(66., 144.), float2(.9864, -.16425)) / 1.33, (p.z - 9.54) / 4.01));
             n = normalize(n + .005 * float3(hash(module) - .5, 0., hash(module + 522.) - .5));
         }
+        bool curvedGlass = m == 96 || m == 97;
+        if (curvedGlass) {
+            // Use the chord for ray origins and its continuous tangent for highlights.
+            cell = floor(float2(strip.x, (p.z - 28.7) / 3.76));
+            float angle = strip.y + (hash(cell, 873) - .5) * .0035;
+            n = normalize(N + angle * float3(-N.y, N.x, 0.));
+        }
         float3 ref = reflect(d, n);
+        if (curvedGlass)
+            ref = normalize(ref + N * max(0., .002 - dot(N, ref)));
         float3 mid = bounce(o, ref, world, faces, l, fp);
         if (id == 101 && m == 10) {
             float2 module = floor(float2(bx / 1.52, p.z / 3.53));
@@ -1041,6 +1058,8 @@ inline float3 city(float3 eye, float3 d, World world, device const Face *faces, 
             tint = float3(.523, .741, .824);
         if (m == 50)
             tint = float3(.508, .701, .819);
+        if (m == 96)
+            tint = float3(.713, .879, .953);
         float fres = f.glass + (.825 - f.glass) * pow(1. - nv, 4.);
         if (f.glass < .19)
             fres = min(fres, .28);

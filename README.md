@@ -16,6 +16,12 @@ Hover beside the Shard, circle its open crown and drop down to the pavement on L
 | ![Fittings and rigging on HMS Belfast](Gallery/OnDeck.jpg) | ![Shielded lamps on the cruiser](Gallery/DeckLights.jpg) |
 | ![Stone and glass on the north bank](Gallery/CustomHouse.jpg) | ![The Gherkin spiral after dark](Gallery/Spiral.jpg) |
 
+## One Angel Court · local preview
+
+The work in this branch adds One Angel Court near Bank. **C** flies to the tower. Press **L** to see the office grid after dark. The ten number keys and the tour keep their existing routes. The map boundary is unchanged. The v1.0 downloads below predate this addition.
+
+The [new model](Tools/angel_court.py) uses the mapped 101 m part above the original lower footprint. Its curved glass returns, entrance taper, perforated roof screen and two terraced wings follow [Focchi’s photographs and details](https://www.focchi.it/downloads/4948/66/Angel_Court_brochure.pdf). The roof equipment, plants, garden layout, floor heights and office interiors are interpretations. In the triangle pack, glass and screen faces 96 and 97 encode the bay, subdivision and turn in the seed lane for smooth reflections.
+
 ## Run it
 
 **Free to fly.** You don’t need a GitHub account or AI tokens. The app runs offline on an Apple silicon Mac with macOS 26 or later and Metal ray tracing. M3 or newer recommended.
@@ -52,6 +58,7 @@ Try **Tour** for nine camera moves in the selected light. The film above follows
 | Shift / Option | Fly faster / move precisely |
 | Scroll or pinch | Change the lens angle |
 | Space | Stop and hover |
+| C | One Angel Court in this preview |
 | M or 1–9 and 0 | Choose a view on the map or fly to it directly. 7 is Tower Bridge, 9 is HMS Belfast and 0 is the Walkie Talkie |
 | R | Start or stop the tour |
 | G | Switch between the shaded scene and the triangle mesh |
@@ -83,7 +90,7 @@ The prepared model, light field, leaf masks and sky program are included. Build 
 open London.app
 ```
 
-For the camera and collision checks, run `./check.sh`. To exercise the installed window, run `London.app/Contents/MacOS/London --live-check .build/window-check`. It drives its own window, writes the test image and timing report there, then closes. For a still use `London.app/Contents/MacOS/London --photo 1 1920 0 .build/view.png`. The arguments are view, width, lighting index and output file. View 10 corresponds to key 0. Lights run from 0 for sunset to 3 for night. The optional `./capture.sh` streams the in-app tour to FFmpeg for a 1080p60 MP4.
+For the camera and collision checks, run `./check.sh`. To exercise the installed window, run `London.app/Contents/MacOS/London --live-check .build/window-check`. It drives its own window, writes the test image and timing report there, then closes. For a still use `London.app/Contents/MacOS/London --photo 1 1920 0 .build/view.png`. The arguments are view, width, lighting index and output file. View 10 corresponds to key 0 and 11 to C. Lights run from 0 for sunset to 3 for night. The optional `./capture.sh` streams the in-app tour to FFmpeg for a 1080p60 MP4.
 
 Regenerate the triangle pack with `python Tools/centre.py` after installing [the dependencies](Tools/requirements.txt) in an isolated environment. This reads Model/map.json and Model/horizon.json and writes Model/city.bin, Model/lighting.bin and Model/leaves.bin. The light field contains direct light, indirect light, entrance lighting and ground occlusion. The leaf atlas contains four variations with mipmaps generated on load. Rebuild the app afterwards. Each triangle is three little-endian float4 records, with material, variation seed and collision flag in the fourth lanes. The GPU and camera read the same pack.
 

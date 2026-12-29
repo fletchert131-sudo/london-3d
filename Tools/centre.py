@@ -3,6 +3,7 @@
 from mesh import *
 from landmarks import towers
 from bridge import tower_bridge
+from angel_court import angel_court
 from frontage import frontage, relief, rooftop
 from detail import watercraft, station
 
@@ -67,6 +68,10 @@ def structures():
             continue
         p = poly(r)
         c = p.centroid
+        if i == 958434668:
+            tower_plan, height, _ = parts[164593125]
+            angel_court(p, tower_plan, height)
+            continue
         if i in groups:
             prism(p, 0, 24 if i != 166431059 else 15, 11, i)
             mat = {717332347: 10, 1136851840: 36, 166431059: 35, 96937598: 10, 143113934: 11, 665615923: 36}[i]

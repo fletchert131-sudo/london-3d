@@ -113,6 +113,13 @@ final class CityApp: NSObject, NSApplicationDelegate, NSWindowDelegate {
         hud.frame = stage.bounds
         stage.addSubview(hud)
         window.center()
+        // A local preview can open on a named map pin. Standard builds open at the Shard.
+        if let name = Bundle.main.object(forInfoDictionaryKey: "LondonOpeningView") as? String,
+           let index = sites.firstIndex(where: { $0.name == name }) {
+            pilot.camera = sites[index].view
+            pilot.anchor = index
+            hud.help = false
+        }
         if let i = args.firstIndex(of: "--live-check") {
             check = LiveCheck(args[i + 1])
             window.ignoresMouseEvents = true
@@ -214,6 +221,7 @@ final class CityApp: NSObject, NSApplicationDelegate, NSWindowDelegate {
             return
         }
         switch k {
+        case 8: fly(10)
         case 15: play()
         case 46: toggleMap()
         case 4: hud.hiddenAll.toggle()

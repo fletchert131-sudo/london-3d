@@ -29,6 +29,9 @@ import simd
         var radius: Float = 0
         var lens: Float = 0
         var glazing = 0
+        var courtGlass = 0, screen = 0
+        var top: Float = 0
+        var returns = Set<Int>()
         var leaves = 0
         var branches = 0
         data.withUnsafeBytes { raw in
@@ -41,6 +44,18 @@ import simd
                         if f.material == 16 { radius = max(radius, r) } else { lens = max(lens, r) }
                     }
                     if f.material == 16 { glazing += 1 }
+                case 96, 97:
+                    precondition(f.c.w == 1)
+                    if f.material == 96 {
+                        courtGlass += 1
+                        if Int(f.b.w) >= 1024 { returns.insert((Int(f.b.w) >> 4) & 63) }
+                    } else {
+                        screen += 1
+                        top = max(top, f.A.z, f.B.z, f.C.z)
+                    }
+                    for point in [f.A, f.B, f.C] {
+                        precondition((-217 ... -176).contains(point.x) && (579...615).contains(point.y))
+                    }
                 case 41:
                     precondition(f.c.w == 0)
                     leaves += 1
@@ -56,6 +71,20 @@ import simd
         print("Gherkin glass triangles", glazing, "widest diameter", radius * 2, "lens", lens * 2, "m")
         print("Tree sprays", leaves, "solid trunk and branch triangles", branches)
         let walls = Solids(data)
+        precondition(courtGlass == 6400 && screen == 256 && top == 101 && returns.count == 8)
+        // Charge the tower at the height of floor 11 from all eight bearings.
+        let centre = V(-197, 597, 45)
+        for i in 0..<8 {
+            let angle = Float(i) * .pi / 4
+            let eye = centre + V(cos(angle), sin(angle), 0) * 29
+            let impact = walls.moved(eye, by: centre - eye)
+            precondition(walls.clear(eye) && walls.clear(impact))
+            precondition((15...24).contains(length(impact - centre)))
+        }
+        let plant = walls.moved(V(-197, 598, 150), by: V(0, 0, -110))
+        precondition((100...101).contains(plant.z) && walls.clear(plant))
+        print("One Angel Court", courtGlass, "glass triangles,", returns.count,
+              "returns, screen", top, "m. Eight approach tests and plant collision passed.")
         let pilot = Pilot(walls)
         var roofs = 0
         var halfSpan = Float.infinity
