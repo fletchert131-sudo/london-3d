@@ -310,12 +310,14 @@ inline Finish court(float3 p, float3 n, float3 d, int m, float3 strip, float fp,
     }
     if (m == 102) {
         float blade = noise(p.xy * 19.) * .24 + noise(p.xy * 2.4) * .14;
-        float stripe = .04 * cos(p.x * 2.);
-        a.albedo = float3(.105, .163, .052) * (.58 + blade + stripe);
+        float stripe = .075 * cos(p.x * 2.4);
+        blade += .32 * (layers(p.xy * 1.01) - .54) + .13 * (hash(p.xy * 72., 901) - .5);
+        a.albedo = float3(.087, .144, .046) * (.58 + blade + stripe);
         return a;
     }
     if (m == 100) {
-        float tuft = layers((p.xy + p.z) * 11.);
+        float2 leaf = p.xy + p.z * float2(.7, 1.1);
+        float tuft = layers(leaf * 13.) + .24 * (noise(leaf * 41.) - .5) + .13 * n.z;
         a.albedo = mix(float3(.015, .032, .014), float3(.123, .187, .067), tuft * tuft);
         return a;
     }
@@ -331,8 +333,11 @@ inline Finish court(float3 p, float3 n, float3 d, int m, float3 strip, float fp,
         float stile = gridLine(u * 2., .019, fp * .33);
         float rim = smoothstep(100.78, 100.9, p.z);
         float body = .68 + .21 * flute + .18 * stile + .16 * rim;
-        a.albedo = float3(.346, .358, .361) * body;
-        a.glass = .21 + .12 * stile;
+        a.albedo = float3(.311, .329, .365) * body;
+        float inner = gridLine(u * 4., .084, fp * .64) * slot(p.z, 98.53, 1.88, fp);
+        float dots = gridLine(u * 67., .22, fp * 11.) * gridLine(p.z * 23., .23, fp * 11.);
+        a.albedo *= 1. - .24 * inner - .41 * dots + .06 * noise(float2(u * 31., p.z));
+        a.glass = .173 + .14 * stile;
         a.emission = float3(.015, .019, .027) * l.dusk * body;
         return a;
     }
@@ -361,17 +366,20 @@ inline Finish court(float3 p, float3 n, float3 d, int m, float3 strip, float fp,
     float clear = (1. - side) * (1. - slab);
     float pane = hash(uv, 873);
     float edge = gridLine(u, .124, .053 + fw.x * .44);
-    float veil = saturate(.79 * side + .19 * edge + .69 * slab + .32 * rail);
+    float veil = saturate(.79 * side + .19 * edge + .61 * slab + .38 * rail);
     float column = bent ? slot(fract(u), .51 - clamp(slope.x, -.9, .9) * .25, .10, fw.x) : 0.;
     Suite room = rooms(uv, slope, float2(3., base ? 5.6 : 3.76), fp, 873, true, base, l);
-    float3 backing = float3(.051, .095, .114) + room.daylight * .65 + .017 * (pane - .5);
-    float3 frit = float3(.229, .316, .377) * (.84 + .13 * pane + .036 * noise(p.xy * 5.));
+    float3 backing = float3(.022, .054, .074) + room.daylight * .43 + .027 * (pane - .5);
+    float shade = smoothstep(.45, .62, hash(float2(floor(u*.5), floor(level)), 887));
+    backing += shade * room.blinds * float3(.043, .055, .062);
+    backing *= 1. - .36 * slot(y, .807, .031, fw.y);
+    float3 frit = float3(.165, .244, .297) * (.84 + .13 * pane + .036 * noise(p.xy * 5.));
     float micro = gridLine(u * 192., .14, fp * 32.) * gridLine(p.z * 64., .14, fp * 32.);
-    float3 opal = mix(backing, frit, .047 + .76 * veil + .057 * micro) + column * .13;
+    float3 opal = mix(backing, frit, .032 + .71 * veil + .057 * micro) + column * .13;
     a.albedo = mix(opal * (1. - .46 * vents), float3(.04, .057, .067), seal);
-    a.glass = (.413 - veil * .139 + .061 * (pane - .5)) * (1. - .86 * seal);
+    a.glass = (.493 - veil * .147 + .089 * (pane - .5)) * (1. - .86 * seal);
     // Broad skylight on the printed ceramic pattern, even when the face is in shade.
-    a.emission = (1. - l.dusk) * float3(.018, .024, .03) * (veil + .28 * edge) * (1. - seal);
+    a.emission = (1. - l.dusk) * float3(.012, .017, .021) * (veil + .28 * edge) * (1. - seal);
     float suite = hash(float2(floor(u * .217), floor(level)), 875);
     float row = hash(float2(82., floor(level)), 876);
     float occupancy = smoothstep(.27, .74, .55 * row + .45 * suite);

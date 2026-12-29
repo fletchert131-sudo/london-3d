@@ -211,20 +211,27 @@ def tree(x, y, z, h, seed):
         radius = h * (0.263 - 0.016 * j)
         end = (x + radius * math.cos(angle), y + radius * math.sin(angle), z + h * (0.53 + 0.052 * j))
         beam((x, y, z + h * (0.26 + 0.036 * j)), end, h * 0.015, 69, seed)
-        for k in range(38):
-            t = k * 2.4 + angle + rng.uniform(-0.24, 0.24)
-            r = h * rng.uniform(0.086, 0.214)
-            slope = rng.uniform(-0.66, 1.14)
-            offset = h * rng.uniform(0.0, 0.139)
-            start = (end[0] + offset * math.cos(t), end[1] + offset * math.sin(t), end[2] + offset * slope)
+        for k in range(36):
+            t = k * 2.4 + angle
+            r = h * rng.uniform(0.074, 0.145)
+            slope = rng.uniform(-0.68, 0.88)
+            offset = h * rng.uniform(0.028, 0.168)
+            # Place the spray centre inside a rounded crown, with independently
+            # angled leaves so the outer tips don't form radial spikes.
+            start = (
+                end[0] + offset * math.cos(t),
+                end[1] + offset * math.sin(t),
+                end[2] + h * rng.uniform(-0.13, 0.14),
+            )
+            t += rng.uniform(-1.83, 1.83)
             tilt = rng.uniform(-1.5, 1.5)
 
             def tip(sign):
-                dx = 0.64 * sign * math.cos(tilt)
+                dx = 0.82 * sign * math.cos(tilt)
                 return (
                     start[0] + r * (math.cos(t) - dx * math.sin(t)),
                     start[1] + r * (math.sin(t) + dx * math.cos(t)),
-                    start[2] + r * (slope + sign * 0.69 * math.sin(tilt)),
+                    start[2] + r * (slope + sign * 0.81 * math.sin(tilt)),
                 )
 
             tri(start, tip(-1), tip(1), 41, seed * 48 + k)
@@ -244,6 +251,8 @@ def garden_rooms(garden, z):
         lawns = lawns.difference(LineString(walk).buffer(1.04, join_style=2))
     prism(garden, z, z + 0.12, 99, SEED, 18)
     hedges = []
+    rng = random.Random(703)
+
     for patch in pieces(lawns.buffer(-0.38).buffer(0.38, quad_segs=2).simplify(0.14)):
         if patch.area > 3:
             prism(patch, z + 0.12, z + 0.185, 17, SEED, 102)
@@ -252,6 +261,20 @@ def garden_rooms(garden, z):
                 for flank in pieces(runs.simplify(0.12)):
                     if flank.area > 0.42:
                         hedges.append(flank)
+                        # Ragged leaf sprays along the top of each clipped hedge.
+                        rim = flank.exterior
+                        for i in range(int(rim.length * 6)):
+                            pt = rim.interpolate(i / 6)
+                            a = rng.random() * math.tau
+                            r = rng.uniform(0.085, 0.162)
+                            dx, dy = r * math.cos(a), r * math.sin(a)
+                            tri(
+                                (pt.x, pt.y, z + 0.84),
+                                (pt.x + dx - dy, pt.y + dy + dx, z + 0.92 + r * 0.39),
+                                (pt.x + dx + dy, pt.y + dy - dx, z + 0.92 + r * 0.68),
+                                41,
+                                i,
+                            )
                         prism(flank, z + 0.185, z + 0.92, 100, SEED, 100)
 
     # Slatted seats, low footlights, round bistro tables and paired chairs.
