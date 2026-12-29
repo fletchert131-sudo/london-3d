@@ -143,7 +143,7 @@ def draw():
             return False
         if any(p.distance(q) < rr + r for q, rr in busy):
             return False
-        busy.append((p, r + 0.59))
+        busy.append((p, r + 1.12))
         return True
 
     def width(g, side):

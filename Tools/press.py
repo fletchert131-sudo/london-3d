@@ -54,7 +54,7 @@ tenants = {
     161420190: ("YE OLDE COCK TAVERN", IRON, 7),
     220275742: ("EL VINO", CLARET, 7),
     220287081: ("THE TIPPERARY", GREEN, 7),
-    815099778: ("FLEETS", CLARET, 2),
+    107643553: ("FLEETS", CLARET, 2),
     468562261: ("THE LUNCH BOX", GREEN, 2),
     220287059: ("FLEET STREET MART", NAVY, 0),
     220259161: ("PAUL", IRON, 2),
@@ -222,14 +222,15 @@ def frontage(i, p, h, l, way, obstacles):
     for w, g in returns:
         side_street(g, w, h, levels, i, style, obstacles)
     cuts = []
-    for w, g in sides:
+    for index, (w, g) in enumerate(sorted(sides, key=lambda item: -item[0])):
         count = max(1, round(w / (7.709 if w > 13 else 9.21)))
         if i in tenants and w < 14:
             count = 1
         for j in range(count):
             u = w / count
             f = g.child(0, w / 2 - (j + 0.5) * u)
-            store = tenants[i] if i in tenants and not j else shoptypes[(i // 7 + j * 5) % len(shoptypes)]
+            named = i in tenants and index == 0 and j == 0
+            store = tenants[i] if named else shoptypes[(i // 7 + j * 5 + index * 3) % len(shoptypes)]
             seed = i + 97 * j
             cuts.append(
                 Polygon(
@@ -240,7 +241,7 @@ def frontage(i, p, h, l, way, obstacles):
                 )
             )
             storefront(f, u - 0.036, 2.42, store, seed)
-            if i in (60186067, 60890308, 161420190, 220287081, 220275742) and not j:
+            if i in (60186067, 60890308, 161420190, 220287081, 220275742) and named:
                 paper_sign(f, u, store[0])
             if i == 161420190:
                 for k in range(3):

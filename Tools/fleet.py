@@ -96,11 +96,18 @@ def draw():
             face(p, 0.045, 3)
     from shapely import STRtree
 
-    obstacles = STRtree([poly(r) for _, r, *_ in plots])
+    # The extract contains both whole footprints and nested outlines. Drawing both
+    # puts two sets of windows and fascia letters on the same plane at Old Bailey.
+    shapes = [poly(r) for _, r, *_ in plots]
+    obstacles = STRtree(shapes)
     active = []
-    for i, r, h, levels, detail in plots:
-        a = poly(r)
+    for (i, _, h, levels, detail), a in zip(plots, shapes):
         if i in special or a.area < 6:
+            continue
+        if detail and any(
+            shapes[n].area > a.area and a.intersection(shapes[n]).area > 0.95 * a.area
+            for n in obstacles.query(a)
+        ):
             continue
         if not detail or a.distance(way) > 22.3 or a.centroid.x > -1090:
             prism(a, 0.0, h, 30 + i % 7, i, 23)
@@ -108,6 +115,9 @@ def draw():
         active.append((i, a, h, levels))
     for i, a, h, l in active:
         press.frontage(i, a, h, l, way, obstacles)
+    # Catch coincident storefronts even if the way identifiers change.
+    entrances = [Point(*centre[:2]) for _, centre, _, _ in press.units]
+    assert all(u.distance(v) > 1.2 for j, u in enumerate(entrances) for v in entrances[:j])
     press.salisbury()
     press.express()
     press.telegraph()
