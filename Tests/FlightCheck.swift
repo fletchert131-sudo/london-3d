@@ -26,48 +26,111 @@ import simd
         print("Thin roof in both directions, grid seams, 2.15 m alley and acute corner passed.")
         let data = try Data(contentsOf: URL(fileURLWithPath: "Model/city.bin"), options: .mappedIfSafe)
         precondition(data.count < 100 * 1024 * 1024)
+        let pack = try CityMesh(data)
+        var fixtureData = Data(data.prefix(32))
+        precondition((try? CityMesh(fixtureData)) == nil)
+        fixtureData = data
+        fixtureData[pack.indexOffset..<pack.indexOffset+4] = Data(repeating: 255, count: 4)
+        precondition((try? CityMesh(fixtureData)) == nil)
+        fixtureData = data
+        fixtureData[16..<20] = Data(repeating: 255, count: 4)
+        precondition((try? CityMesh(fixtureData)) == nil)
+        print("Indexed pack", data.count, "bytes. Truncation, invalid index and nonfinite position rejected.")
         var radius: Float = 0
         var lens: Float = 0
         var glazing = 0
+        var courtGlass = 0, screen = 0
+        var top: Float = 0
+        var returns = Set<Int>()
         var leaves = 0
         var branches = 0
-        data.withUnsafeBytes { raw in
-            for f in raw.bindMemory(to: Face.self) {
-                switch f.material {
-                case 16, 72:
-                    precondition(f.c.w == 1)
-                    for point in [f.A, f.B, f.C] {
-                        let r = length(XY(point.x - 289.5, point.y - 503.5))
-                        if f.material == 16 { radius = max(radius, r) } else { lens = max(lens, r) }
-                    }
-                    if f.material == 16 { glazing += 1 }
-                case 41:
-                    precondition(f.c.w == 0)
-                    leaves += 1
-                case 69:
-                    precondition(f.c.w == 1)
-                    branches += 1
-                default: break
+        var buses = Set<Int>(), street = Set<Int>(), exchange = Set<Int>()
+        pack.eachFace { f in
+            switch f.material {
+            case 16, 72:
+                precondition(f.c.w == 1)
+                for point in [f.A, f.B, f.C] {
+                    let r = length(XY(point.x - 289.5, point.y - 503.5))
+                    if f.material == 16 { radius = max(radius, r) } else { lens = max(lens, r) }
                 }
+                if f.material == 16 { glazing += 1 }
+            case 96, 97:
+                precondition(f.c.w == 1)
+                if f.material == 96 {
+                    courtGlass += 1
+                    if Int(f.b.w) >= 1024 { returns.insert((Int(f.b.w) >> 4) & 63) }
+                } else {
+                    screen += 1
+                    top = max(top, f.A.z, f.B.z, f.C.z)
+                }
+                for point in [f.A, f.B, f.C] {
+                    precondition((-217 ... -176).contains(point.x) && (579...615).contains(point.y))
+                }
+            case 104...113:
+                precondition(f.c.w == 0)
+                street.insert(Int(f.material))
+            case 114...141:
+                precondition(f.c.w == 1)
+                if f.material == 131 { buses.insert(Int(f.b.w)) }
+                if f.b.w == 1610 { exchange.insert(Int(f.material)) }
+            case 41:
+                precondition(f.c.w == 0)
+                leaves += 1
+            case 69:
+                precondition(f.c.w == 1)
+                branches += 1
+            default: break
             }
         }
         precondition(abs(2 * radius - 56.15) < 0.02 && abs(2 * lens - 2.4) < 0.01 && glazing == 86 * 144)
         precondition(leaves > 170000 && branches > 150000)
         print("Gherkin glass triangles", glazing, "widest diameter", radius * 2, "lens", lens * 2, "m")
         print("Tree sprays", leaves, "solid trunk and branch triangles", branches)
-        let walls = Solids(data)
+        let walls = Solids(pack)
+        precondition(courtGlass == 6400 && screen == 256 && top == 101 && returns.count == 8)
+        // Charge the tower at the height of floor 11 from all eight bearings.
+        let centre = V(-197, 597, 45)
+        for i in 0..<8 {
+            let angle = Float(i) * .pi / 4
+            let eye = centre + V(cos(angle), sin(angle), 0) * 29
+            let impact = walls.moved(eye, by: centre - eye)
+            precondition(walls.clear(eye) && walls.clear(impact))
+            precondition((15...24).contains(length(impact - centre)))
+        }
+        let plant = walls.moved(V(-197, 598, 150), by: V(0, 0, -110))
+        precondition((100...101).contains(plant.z) && walls.clear(plant))
+        print("One Angel Court", courtGlass, "glass triangles,", returns.count,
+              "returns, screen", top, "m. Eight approach tests and plant collision passed.")
+        precondition(street == Set(104...113) && buses == [210, 211, 212, 213])
+        precondition(exchange.isSuperset(of: [114, 115, 116, 118, 119, 120, 121, 140]))
+        let exchangeAxis = normalize(V(36.03, 6.56, 0))
+        func forecourt(_ x: Float, _ y: Float, _ z: Float) -> V {
+            V(-227.81, 401.035, z) + x * exchangeAxis + y * V(-exchangeAxis.y, exchangeAxis.x, 0)
+        }
+        for i in 0..<8 {
+            let y = (Float(i) - 3.5) * 3.84
+            let eye = forecourt(-15, y, 7)
+            let stop = walls.moved(eye, by: exchangeAxis * 14)
+            precondition(walls.clear(eye) && walls.clear(stop) && (4.1...4.8).contains(length(stop-eye)))
+        }
+        for bus in [forecourt(-86.49, 27.01, 10), forecourt(-73.03, -34, 10),
+                    V(-210.639, -136.485, 10), V(-228.82, -297.34, 10)] {
+            let roof = walls.moved(bus, by: V(0, 0, -9))
+            precondition(walls.clear(roof) && (5.3...8.1).contains(roof.z), "Double-decker roof")
+        }
+        print("Bank road layers, eight portico columns and four double-decker roofs passed.")
         let pilot = Pilot(walls)
         var roofs = 0
         var halfSpan = Float.infinity
         let across = normalize(XY(120, 290))
-        data.withUnsafeBytes { raw in
-            for face in raw.bindMemory(to: Face.self) where face.b.w == 902 && face.material == 14 {
+        pack.eachFace { face in
+            if face.b.w == 902 && face.material == 14 {
                 for q in [face.A, face.B, face.C] where q.z < -5 {
                     let along = dot(XY(q.x - 575, q.y + 635), across)
                     halfSpan = min(halfSpan, abs(along - 153))
                 }
             }
-            for face in raw.bindMemory(to: Face.self) where [19, 23, 24].contains(face.material) {
+            if [19, 23, 24].contains(face.material) {
                 precondition(face.c.w == 1, "A roof material lacks collision")
                 roofs += 1
             }
@@ -126,6 +189,7 @@ import simd
                 }
             }
         }
+        precondition(flights == 528 && instant == 0)
         print(flights, "routes checked,", samples, "clearance samples,", instant, "instant changes")
         precondition(instant == 0)
         pilot.camera = sites[0].view

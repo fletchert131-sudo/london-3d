@@ -4,7 +4,7 @@ Hover beside the Shard, circle its open crown and drop down to the pavement on L
 
 [![The Shard in evening light, looking north across the river](Gallery/Shard.png)](Gallery/Flight.mp4)
 
-**[Download London 1.0 for Mac](../../releases/latest/download/London.zip)** · [Build it yourself](#run-it) · [Watch the 34-second flight](Gallery/Flight.mp4) · [See the performance and collision checks](Tests/Results.md)
+**[Download London 1.1 for Mac](../../releases/latest/download/London.zip)** · [Build it yourself](#run-it) · [Watch the original 1.0 flight](Gallery/Flight.mp4) · [See the performance and collision checks](Tests/Results.md)
 
 | | |
 |---|---|
@@ -16,14 +16,35 @@ Hover beside the Shard, circle its open crown and drop down to the pavement on L
 | ![Fittings and rigging on HMS Belfast](Gallery/OnDeck.jpg) | ![Shielded lamps on the cruiser](Gallery/DeckLights.jpg) |
 | ![Stone and glass on the north bank](Gallery/CustomHouse.jpg) | ![The Gherkin spiral after dark](Gallery/Spiral.jpg) |
 
+## Royal Exchange and Bank junction
+
+Press **B** to land beside Bank station. Press **L** twice from sunset to see the street lamps reflected in the crossing. Turn towards Princes Street to find the 141, or follow the double yellow lines along Cornhill and look up at the Exchange.
+
+![The Royal Exchange at dusk, seen from Bank station](Gallery/Bank.jpg)
+
+| | |
+|---|---|
+| ![The carved pediment and eight capitals in daylight](Gallery/Exchange.jpg) | ![The 141 on Princes Street](Gallery/Princes.jpg) |
+| ![The raised crossing at Cornhill](Gallery/Cornhill.jpg) | ![The 21 on King William Street](Gallery/Bus.jpg) |
+
+The [Exchange](Tools/exchange.py) has a deep portico, eight Corinthian columns, a sculpted pediment, side arcades, a glazed roof and an eastern clock tower. The [forecourt](Tools/forecourt.py) includes Wellington on horseback and the City and County of London Troops War Memorial. [Historic England’s building record](https://historicengland.org.uk/listing/the-list/list-entry/1064713?section=official-list-entry), its [memorial entry](https://historicengland.org.uk/listing/the-list/list-entry/1064714?section=official-list-entry) and the [Exchange’s photographs](https://theroyalexchange.co.uk/wp-content/uploads/2026/09/Royal_Exchange_Leasing_Offices_Levels_1_and_2_brochure.pdf#page=2) informed the geometry. The sculpture and fittings are interpretations.
+
+The [junction](Tools/bank_street.py) follows the mapped approaches, informed by the [City’s plan and March 2024 photograph](https://democracy.cityoflondon.gov.uk/documents/s202062/Appendix%201%20All%20Change%20at%20Bank%20plan%20-%20reduced.pdf). Look for the changes in height at the four crossings, the granite kerbs, tactile slabs, studs, drains, cycle markings and iron lanterns. The street layout and signals are approximate. The [four double-deckers](Tools/omnibuses.py) at Bank and on London Bridge are stationary.
+
+## One Angel Court
+
+Press **C** to visit One Angel Court near Bank. Press **L** to see the office grid after dark. The ten number keys and the tour keep their existing routes. The map boundary is unchanged.
+
+The [tower model](Tools/angel_court.py) uses the mapped 101 m part above the original lower footprint. Its curved glass returns, entrance taper, perforated roof screen and two terraced wings follow [Focchi’s photographs and details](https://www.focchi.it/downloads/4948/66/Angel_Court_brochure.pdf). The 2.75 m corner radius, door hardware, roof equipment, plants, garden layout, floor heights and office interiors are interpretations. In the triangle pack, glass and screen faces 96 and 97 encode the bay, subdivision and turn in the seed lane for smooth reflections.
+
 ## Run it
 
 **Free to fly.** You don’t need a GitHub account or AI tokens. The app runs offline on an Apple silicon Mac with macOS 26 or later and Metal ray tracing. M3 or newer recommended.
 
-1. [Download London.zip](https://github.com/fletchert131-sudo/london-3d/releases/download/v1.0/London.zip), unzip it and open **London**.
+1. [Download London.zip](https://github.com/fletchert131-sudo/london-3d/releases/download/v1.1/London.zip), unzip it and open **London**.
 2. Press **R** for a tour or **7** to fly to Tower Bridge. Drag to look around and hold **W** to move forward.
 
-**Want to reuse it?** [Download the project](https://github.com/fletchert131-sudo/london-3d/archive/refs/tags/v1.0.zip) with the [model](Model/) and [source code](Sources/). The code uses the [MIT licence](LICENSE). The [map data has separate terms and credits](#map).
+**Want to reuse it?** [Download the project](https://github.com/fletchert131-sudo/london-3d/archive/refs/tags/v1.1.zip) with the [model](Model/) and [source code](Sources/). The code uses the [MIT licence](LICENSE). The [map data has separate terms and credits](#map).
 
 The app is signed locally and has no Apple notarisation. If macOS blocks it, review the source or [Apple’s guidance on opening an app from an unidentified developer](https://support.apple.com/guide/mac-help/open-a-mac-app-from-an-unidentified-developer-mh40616/mac). Only open software you trust.
 
@@ -52,6 +73,8 @@ Try **Tour** for nine camera moves in the selected light. The film above follows
 | Shift / Option | Fly faster / move precisely |
 | Scroll or pinch | Change the lens angle |
 | Space | Stop and hover |
+| B | Royal Exchange from Bank junction |
+| C | One Angel Court |
 | M or 1–9 and 0 | Choose a view on the map or fly to it directly. 7 is Tower Bridge, 9 is HMS Belfast and 0 is the Walkie Talkie |
 | R | Start or stop the tour |
 | G | Switch between the shaded scene and the triangle mesh |
@@ -64,7 +87,7 @@ Try **Tour** for nine camera moves in the selected light. The film above follows
 
 ## Inside the model
 
-The scene packs 2,142,068 triangles into a single buffer. Python builds the geometry. Swift loads the packed data and Metal traces rays through the scene. At Tower Bridge you can follow the road through both arches. The height limit near the edge of the map eases over the bridge, while the stonework still blocks the camera.
+The scene packs 2,512,654 triangles into an indexed mesh. Python builds the geometry. Swift loads the packed data and Metal traces rays through the scene. At Tower Bridge you can follow the road through both arches. The height limit near the edge of the map eases over the bridge, while the stonework still blocks the camera.
 
 * [The landmarks](Tools/landmarks.py) include the Shard’s overlapping blades, the Gherkin’s staggered triangular glazing and six dark spirals, the braces on the Leadenhall Building, the sky garden at 20 Fenchurch Street and the Scalpel's angled roof. [Stepped towers](Tools/centre.py) combine several surveyed outlines. The [station and river](Tools/detail.py) use custom geometry.
 * [Tower Bridge](Tools/bridge.py) has octagonal turrets, separate suspension chords, two high walkways and open road arches. [HMS Belfast](Tools/belfast.py) has a hull built from cross sections, lattice masts, four main gun turrets, deck lighting, two funnels and a gangway to the south bank. She stays moored. Reference photographs from [Tower Bridge](https://www.towerbridge.org.uk/stories/top-facts-of-tower-bridge), [Rafael Viñoly Architects](https://www.rvapc.com/works/20-fenchurch-street/) and [Imperial War Museums](https://www.iwm.org.uk/visits/hms-belfast) informed the forms.
@@ -83,9 +106,9 @@ The prepared model, light field, leaf masks and sky program are included. Build 
 open London.app
 ```
 
-For the camera and collision checks, run `./check.sh`. To exercise the installed window, run `London.app/Contents/MacOS/London --live-check .build/window-check`. It drives its own window, writes the test image and timing report there, then closes. For a still use `London.app/Contents/MacOS/London --photo 1 1920 0 .build/view.png`. The arguments are view, width, lighting index and output file. View 10 corresponds to key 0. Lights run from 0 for sunset to 3 for night. The optional `./capture.sh` streams the in-app tour to FFmpeg for a 1080p60 MP4.
+For the camera and collision checks, run `./check.sh`. To exercise the installed window, run `London.app/Contents/MacOS/London --live-check .build/window-check`. It drives its own window, writes the test image and timing report there, then closes. For a still use `London.app/Contents/MacOS/London --photo 1 1920 0 .build/view.png`. The arguments are view, width, lighting index and output file. View 10 corresponds to key 0 with 11 for C and 12 for B. Lights run from 0 for sunset to 3 for night. The optional `./capture.sh` streams the in-app tour to FFmpeg for a 1080p60 MP4.
 
-Regenerate the triangle pack with `python Tools/centre.py` after installing [the dependencies](Tools/requirements.txt) in an isolated environment. This reads Model/map.json and Model/horizon.json and writes Model/city.bin, Model/lighting.bin and Model/leaves.bin. The light field contains direct light, indirect light, entrance lighting and ground occlusion. The leaf atlas contains four variations with mipmaps generated on load. Rebuild the app afterwards. Each triangle is three little-endian float4 records, with material, variation seed and collision flag in the fourth lanes. The GPU and camera read the same pack.
+Regenerate the triangle pack with `python Tools/centre.py` after installing [the dependencies](Tools/requirements.txt) in an isolated environment. This reads Model/map.json and Model/horizon.json and writes Model/city.bin, Model/lighting.bin and Model/leaves.bin. The light field contains direct light, indirect light, entrance lighting and ground occlusion. The leaf atlas contains four variations with mipmaps generated on load. Rebuild the app afterwards. The GPU and the camera read the same little-endian mesh. Its 16-byte header holds the four bytes `LND2`, two UInt32 counts for positions and triangles, and a zero UInt32. Float32 XYZ triples come first, then three UInt32 position indices per triangle. The final array holds one UInt32 per face with an eight-bit material, a sixteen-bit seed and a collision bit at bit 24. The 1.0 reader expects the older layout. Keep the app and model at matching versions.
 
 ## Licence
 

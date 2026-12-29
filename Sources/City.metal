@@ -6,6 +6,17 @@ typedef primitive_acceleration_structure World;
 struct Face {
     float4 a, b, c;
 };
+struct FaceTable {
+    device const packed_float3 *points;
+    device const uint *indices, *attributes;
+    Face operator[](uint i) const {
+        uint tag = attributes[i];
+        uint j = 3 * i;
+        return {float4(float3(points[indices[j]]), float(tag & 255)),
+                float4(float3(points[indices[j + 1]]), float((tag >> 8) & 65535)),
+                float4(float3(points[indices[j + 2]]), float(tag >> 24))};
+    }
+};
 struct Camera {
     float4 eye, right, up, forward;
 };
@@ -234,7 +245,9 @@ struct Finish {
     float rough;
 };
 #include "Windows.metal"
+#include "Bank.metal"
 inline Finish building(float3 p, float3 n, float3 d, int m, uint id, float fp, thread const Day &l) {
+    if (m >= 104 && m <= 141) return bankSurface(p,n,d,m,id,fp,l);
     Finish a = {float3(.25), float3(0), 0., .5};
     float v = rand(id);
     float x = abs(n.z) < .99 ? dot(p.xy, normalize(float2(-n.y, n.x))) : p.x;
@@ -770,7 +783,7 @@ inline float3 leafInfo(Face f, float2 uv, float fp, thread const Day &l) {
     return l.leaves.sample(leaf, (cell + clamp(st, .014, .986)) * .5, level(lod)).rgb;
 }
 inline auto visibleHit(float3 pos, float3 dir, float from, float until, float cone, World world,
-                       device const Face *faces, thread const Day &l) {
+                       FaceTable faces, thread const Day &l) {
     intersector<triangle_data> is;
     is.assume_geometry_type(geometry_type::triangle);
     auto hit = is.intersect(ray(pos, dir, from, until), world);
@@ -797,10 +810,12 @@ inline float3 planeLeaf(Face leaf, float2 uv, float3 p, float fp, thread const D
     float up = smoothstep(3., 9.4, p.z);
     yellow *= (.48 + .84 * branch) * (.52 + .62 * up);
     float3 foliage = mix(float3(.018, .045, .011), yellow, pow(pigment.x, 1.6));
+    if (p.z > 23. && p.z < 36. && all(abs(p.xy - float2(-189., 585.)) < float2(27., 46.)))
+        foliage *= float3(.51, .67, .92) * (.77 + .41 * rand(uint(leaf.b.w)));
     return mix(float3(.052, .036, .017), foliage, smoothstep(.09, .28, pigment.y)) * (.69 + .72 * pigment.y);
 }
 
-inline float3 bounce(float3 p, float3 d, World world, device const Face *faces, thread const Day &l, float fp) {
+inline float3 bounce(float3 p, float3 d, World world, FaceTable faces, thread const Day &l, float fp) {
     auto hit = visibleHit(p, d, .025, 4000., .001, world, faces, l);
     if (hit.type == intersection_type::none) {
         if (d.z < -.03 && p.z > 0 && abs((p - d * p.z / d.z).y + 265) < 140)
@@ -810,7 +825,11 @@ inline float3 bounce(float3 p, float3 d, World world, device const Face *faces, 
     Face b = faces[hit.primitive_id];
     float3 N = norm(b, d);
     float3 pos = p + d * hit.distance;
-    Finish k = building(pos, N, d, int(b.a.w), uint(b.b.w), fp + .001 * hit.distance, l);
+    int mat = int(b.a.w);
+    float size = fp + .001 * hit.distance;
+    Finish k = mat >= 96 && mat <= 103
+                   ? court(pos, N, d, mat, courtStrip(b, hit.triangle_barycentric_coord), size, l)
+                   : building(pos, N, d, mat, uint(b.b.w), size, l);
     if (int(b.a.w) == 41)
         k.albedo = planeLeaf(b, hit.triangle_barycentric_coord, pos, fp, l);
     float3 c = k.albedo * (l.fill * (.58 + .31 * N.z) + l.beam * saturate(dot(N, l.sun)) * .82) + k.emission;
@@ -818,7 +837,7 @@ inline float3 bounce(float3 p, float3 d, World world, device const Face *faces, 
     return haze(c, hit.distance, d, l);
 }
 
-inline float3 city(float3 eye, float3 d, World world, device const Face *faces, thread const Day &l, float cone,
+inline float3 city(float3 eye, float3 d, World world, FaceTable faces, thread const Day &l, float cone,
                    thread float &t) {
     auto hit = visibleHit(eye, d, .085, 6000., cone, world, faces, l);
     t = hit.type == intersection_type::none ? 14500. : hit.distance;
@@ -899,7 +918,9 @@ inline float3 city(float3 eye, float3 d, World world, device const Face *faces, 
 
     float nv = saturate(dot(-d, N));
     float fp = t * cone / max(.51, nv);
-    Finish f = building(p, N, d, m, id, fp, l);
+    bool isCourt = m >= 96 && m <= 103;
+    float3 strip = isCourt ? courtStrip(a, hit.triangle_barycentric_coord) : float3(0.);
+    Finish f = isCourt ? court(p, N, d, m, strip, fp, l) : building(p, N, d, m, id, fp, l);
     float3 o = p + N * .021;
     float lambert = saturate(dot(N, l.sun));
     float direct = 0.;
@@ -1030,7 +1051,21 @@ inline float3 city(float3 eye, float3 d, World world, device const Face *faces, 
                 floor(float2(dot(p.xy - float2(66., 144.), float2(.9864, -.16425)) / 1.33, (p.z - 9.54) / 4.01));
             n = normalize(n + .005 * float3(hash(module) - .5, 0., hash(module + 522.) - .5));
         }
+        if (m>=104 && m<=113) {
+            float2 wave=float2(noise(p.xy*2.37),noise(p.yx*2.58+24.))-.5;
+            wave+=.297*(float2(noise(p.xy*39.),noise(p.yx*42.+1.))-.5)*(1.-smoothstep(.02,.14,fp));
+            n=normalize(N+float3(wave*(m==104?.082:.042),0.));
+        }
+        bool curvedGlass = m == 96 || m == 97;
+        if (curvedGlass) {
+            // Use the chord for ray origins and its continuous tangent for highlights.
+            cell = floor(float2(strip.x, (p.z - 28.7) / 3.76));
+            float angle = strip.y + (hash(cell, 873) - .5) * .0035;
+            n = normalize(N + angle * float3(-N.y, N.x, 0.));
+        }
         float3 ref = reflect(d, n);
+        if (curvedGlass)
+            ref = normalize(ref + N * max(0., .002 - dot(N, ref)));
         float3 mid = bounce(o, ref, world, faces, l, fp);
         if (id == 101 && m == 10) {
             float2 module = floor(float2(bx / 1.52, p.z / 3.53));
@@ -1041,9 +1076,17 @@ inline float3 city(float3 eye, float3 d, World world, device const Face *faces, 
             tint = float3(.523, .741, .824);
         if (m == 50)
             tint = float3(.508, .701, .819);
+        if (m == 96)
+            tint = float3(.713, .879, .953);
         float fres = f.glass + (.825 - f.glass) * pow(1. - nv, 4.);
         if (f.glass < .19)
             fres = min(fres, .28);
+        if (m>=104 && m<=113) {
+            // Isolated highlights on dry stone. Damp low spots retain the city at dusk.
+            float wet=smoothstep(.03,.194,f.glass);
+            fres*=mix(.12+.31*wet,.39+.49*wet,l.dusk);
+            if(m==105 || m==106) fres*=.73;
+        }
         c = mix(c, mid * tint, fres) + f.emission * fres;
         if (id == 101 && m == 10) {
             float sheen = smoothstep(.787, .998, dot(ref, normalize(float3(-.97, .31, .20))));
@@ -1052,6 +1095,14 @@ inline float3 city(float3 eye, float3 d, World world, device const Face *faces, 
         }
         if (direct > 0)
             c += l.beam * pow(saturate(dot(ref, l.sun)), 1600.) * f.glass * 6.;
+        if (m == 131) {
+            float3 inside=bounce(p + d*.011,d,world,faces,l,fp);
+            c=mix(c,inside*float3(.705,.834,.89),.62*(1.-fres));
+        }
+        if (m == 101 && p.z < 3.25 && f.glass > .18) {
+            float3 through = bounce(p + d * .009, d, world, faces, l, fp);
+            c = mix(c, through * float3(.75,.903,.94), .68*(1.-fres));
+        }
         if (id == 101 && p.z > 244. && m == 10) {
             float3 through = bounce(p + d * min(2.6, .52 / max(.1, nv)), d, world, faces, l, fp);
             c = mix(c, through, .54 * smoothstep(.01, .29, f.glass));
@@ -1080,7 +1131,7 @@ inline float3 redLights(float3 eye, float3 dir, float depth) {
     }
     return float3(1., .013, .009) * glow;
 }
-inline float3 inspectMesh(float3 eye, float3 d, World world, device const Face *faces,
+inline float3 inspectMesh(float3 eye, float3 d, World world, FaceTable faces,
                           thread const Day &sun, float cone, thread float &t) {
     auto hit = visibleHit(eye, d, .085, 6000., cone, world, faces, sun);
     t = hit.type == intersection_type::none ? 14500. : hit.distance;
@@ -1107,7 +1158,7 @@ inline float3 inspectMesh(float3 eye, float3 d, World world, device const Face *
     return mix(horizon, base + line * ink * (.04 + .96 * weight) * (gherkin ? 1. : .57), fade);
 }
 
-kernel void traceCity(constant Frame &f [[buffer(0)]], device const Face *faces [[buffer(1)]],
+kernel void traceCity(constant Frame &f [[buffer(0)]], device const uint *pack [[buffer(1)]],
                       World world [[buffer(2)]], texture2d<float, access::sample> env [[texture(2)]],
                       texture2d<float> relief [[texture(3)]], texture2d<float> lamps [[texture(4)]],
                       texture2d<float> leaves [[texture(5)]], texture2d<float, access::sample> old [[texture(0)]],
@@ -1116,6 +1167,9 @@ kernel void traceCity(constant Frame &f [[buffer(0)]], device const Face *faces 
     float2 q = (uv + (fract(f.jitter.xy) - .5) / size - .5) * float2(2, -2);
     Camera eye = f.now;
     float3 D = normalize(eye.forward.xyz + q.x * eye.right.xyz * eye.right.w + q.y * eye.up.xyz * eye.up.w);
+    device const uint *indices = pack + 4 + 3 * pack[1];
+    FaceTable faces = {reinterpret_cast<device const packed_float3 *>(pack + 4),
+                       indices, indices + 3 * pack[2]};
     Day sun = lighting(f.options.z, env, relief, lamps, leaves);
     float t;
     bool mesh = f.jitter.z > .5;

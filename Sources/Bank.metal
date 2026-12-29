@@ -1,0 +1,130 @@
+// Materials 104–141 correspond to the table in bank_forms.py. Stone and metal
+// use real turns for the principal highlights. Fade the finer detail over distance.
+inline Finish bankSurface(float3 p, float3 n, float3 d, int m, uint id, float fp, thread const Day &l) {
+    float2 e = float2(.983826,.179123);
+    float2 v = p.xy - float2(-227.81,401.035);
+    float2 q = float2(dot(v,e),dot(v,float2(-e.y,e.x)));
+    float s = abs(n.z)<.96 ? dot(p.xy,normalize(float2(n.y,-n.x))) : p.x;
+    float2 st = abs(n.z)<.96 ? float2(s,p.z) : q;
+    float2 tex = float2(p.x+p.y*.68,p.z+p.y*.39);
+    float fine = 1.-smoothstep(.014,.12,fp);
+    Finish a={float3(.3),float3(0),0.,.5};
+    if(m==140){
+        float u=(-q.y-.055)/2.75;
+        float v=(30.16-.41*u+.136*sin(7.*u)-p.z)/1.38;
+        float2 r=abs(float2(u,v)-.5);
+        float diag=abs(r.x-r.y);
+        a.albedo=float3(.014,.032,.115);
+        if(diag<.116)a.albedo=float3(.84);
+        if(diag<.044)a.albedo=float3(.624,.014,.025);
+        if(r.x<.084 || r.y<.167)a.albedo=float3(.88);
+        if(r.x<.05 || r.y<.104)a.albedo=float3(.674,.012,.028);
+        return a;
+    }
+    if(m<=113) {
+        float patch=layers(q*.29), grain=noise(q*41.);
+        float wear=noise(q*5.3)*.16 + (grain-.5)*.29*fine;
+        float track=pow(abs(cos((q.y+.23*q.x+.23*noise(q*.26))*1.94)),6.);
+        float puddle=smoothstep(.37,.66,patch+wear*.28);
+        a.albedo = float3(.075,.077,.083)*(.66 + .53*patch + wear - .105*track);
+        a.glass=.021+.011*track+(.016+.185*l.dusk)*puddle;
+        if (m==112) a.albedo*=float3(.68,.70,.75);
+        if (m==105 || m==106 || m==111 || m==113) {
+            float2 size=m==105?float2(.907,.598):m==111?float2(.238,.138):float2(.846,.292);
+            float2 cell=q/size;
+            cell.x+=.5*floor(cell.y);
+            float joint=max(gridLine(cell.x,.005/size.x,.48*fp/size.x),gridLine(cell.y,.005/size.y,.48*fp/size.y));
+            float slab=hash(cell,13);
+            float3 base=m==105 ? float3(.364,.34,.302) : m==106 ? float3(.368,.367,.348) : float3(.147,.145,.136);
+            if (m==113)base=float3(.109,.113,.121);
+            float w=.59+.249*slab+.224*patch+.072*noise(q*12.)+wear*.56;
+            a.albedo=base*w*(1.-joint*.59);
+            a.glass=(.036+(.051+.16*l.dusk)*puddle)*(.61+.39*slab)*(1.-.94*joint);
+        }
+        if (m==107 || m==108){
+            float paint=smoothstep(.22,.46,.44*patch+.31*noise(p.xy*8.)+.25*grain);
+            a.albedo=mix(a.albedo,m==107?float3(.736,.714,.634):float3(.755,.487,.06),.38+.59*paint);
+            a.glass*=.55;
+        }
+        if (m==109){
+            float blister=1.-smoothstep(.015,.022,length(fract(q/.066)-.5)*.066);
+            a.albedo=float3(.389,.31,.212)*(.68+.35*patch+fine*.42*blister);
+            a.glass=.036;
+        }
+        if (m==110) {
+            float diamonds=gridLine((p.x+p.y)*17.,.118,fp*8.)*gridLine((p.x-p.y)*17.,.282,fp*8.);
+            a.albedo=float3(.04,.044,.047)*(.65+1.1*diamonds+.27*grain);a.glass=.135;
+        }
+        return a;
+    }
+    if(m==114 || m==115 || m==116 || m==138 || m==139) {
+        float2 block=st*(m==139?float2(4.32,12.45):float2(.82,1.814));
+        block.x+=.5*floor(block.y);
+        float joint=max(gridLine(block.x,.004,fp*.51),gridLine(block.y,.009,fp*.907));
+        float stone=hash(block,21);
+        float patina=layers(tex*.87);
+        float run=noise(float2(p.x+p.y,p.z*.08)*3.42);
+        float factor=.814+.129*stone+.138*patina+.054*(run-.5)+.068*fine*(noise(st*43.)-.5);
+        // Rain washes down the shafts. Soot remains tucked beneath the cornices.
+        float lip = min(abs(p.z-14.35),min(abs(p.z-16.61),abs(p.z-17.42)));
+        float soot = exp(-lip*4.1)*(.14+.26*run);
+        if(id==1610 && q.x<1.) {
+            factor*=1.-soot;
+            if(p.z>17.96 && q.x< -9.5 && m==138)factor*=.57;
+            if(m==116)factor*=.86+.082*run;
+        }
+        factor*=.867+.086*patina;
+        float damp=exp(-.83*max(.0,p.z-.3))*(.37+.224*run);
+        if(m==114 || m==139)factor*=1.-.347*joint;
+        if(m==116)factor*=.924+.10*run;
+        float3 base=m==139?float3(.249,.142,.09):m==138?float3(.315,.284,.226):m==114?float3(.556,.514,.447):float3(.687,.659,.595);
+        a.albedo=base*factor*(1.-damp);
+        float front=step(-17.,q.x)*step(q.x,1.)*step(abs(q.y),19.);
+        float wash=.052+.193*front+.13*smoothstep(20.,33.,p.z);
+        float swing=.63+.37*pow(abs(cos(q.y*.819)),4.);
+        float foot=.23+.77*smoothstep(.2,3.6,p.z);
+        float flood=(wash*swing*foot+.042)*(.48+.49*abs(n.x)+.22*n.z);
+        if (front>0. && q.x < -5.) flood+=.122*exp(-abs(p.z-15.)*.218);
+        a.emission=a.albedo*float3(1.,.689,.395)*flood*l.dusk;
+        return a;
+    }
+    if (m==117) { a.albedo=float3(.024,.020,.017); a.emission=l.dusk*float3(.112,.061,.023)*(.31+.44*noise(st)); }
+    if (m==118 || m==119 || m==122 || m==124 || m==135) {
+        float ox=layers(tex*1.37);
+        float3 bronze=mix(float3(.039,.032,.019),float3(.061,.128,.114),smoothstep(.33,.66,ox));
+        a.albedo=m==118?bronze:m==119?float3(.71,.401,.094):m==122?float3(.085,.106,.126):m==135?float3(.265,.253,.223):float3(.012,.016,.022);
+        a.glass=m==118?.104:m==119?.371:m==124?.127:.191;
+        a.emission=a.albedo*l.dusk*(m==119?.35:.096);
+    }
+    if(m==120 || m==121 || m==131) {
+        float bars=m==120?max(gridLine(s*1.54,.019,fp*.73),gridLine(p.z*.914,.022,fp*.562)):0.;
+        float side=dot(d.xy,float2(-n.y,n.x))/max(.15,abs(dot(d,n)));
+        float back=s+side*.86;
+        float lit=hash(float2(s*.235,p.z*.24),id);
+        float lum=step(.25,lit)*(.23+.54*lit)*(.15+.85*l.dusk);
+        float blinds=gridLine(back*1.5,.065,fp*.48);
+        a.albedo=float3(.026,.05,.066)*(.84+.57*lit)*(1.-.66*bars);
+        a.glass=(m==131?.317:.429)*(1.-.84*bars);
+        if (m==120) a.emission=float3(.599,.339,.16)*lum*(1.-.83*bars)*(.54+.24*blinds);
+        if (m==121) a.emission=float3(.198,.157,.116)*l.dusk;
+        if (m==131) {
+            float level=p.z-(id>211 ? 2.4 : .093);float strip=slot(level,2.01,.044,fp)+slot(level,3.91,.038,fp);
+            a.emission=float3(.272,.228,.151)*l.dusk*(.043+.17*strip);
+        }
+    }
+    if(m==123 || m==128 || m==136 || m==137) {
+        a.albedo=m==136?float3(.012,.013,.016):float3(.787,.753,.68);
+        a.emission=m==123?float3(4.44,2.93,1.53)*l.dusk:m==128?float3(.86,.644,.4)*l.dusk:m==137?float3(.84,.673,.426)*(.6+1.7*l.dusk):float3(0);
+    }
+    if(m>=125 && m<=127) {
+        float3 lens=m==125?float3(1.,.012,.006):m==126?float3(.012,.85,.486):float3(1.,.341,.046);
+        a.albedo=lens*.53;a.emission=lens*(.95+2.38*l.dusk);a.glass=.084;
+    }
+    if(m==141){a.albedo=float3(.056,.103,.037)*(.56+.90*noise(tex*6.));a.glass=.023;}
+    if(m==129){a.albedo=float3(.675,.012,.017);a.glass=.121;}
+    if(m==130){a.albedo=float3(.017,.016,.018);a.glass=.025;}
+    if(m==132){a.albedo=float3(.775,.77,.699);a.glass=.091;}
+    if(m==133){a.albedo=float3(.018,.053,.104);}
+    if(m==134){a.albedo=float3(.141,.144,.148);a.glass=.26;}
+    return a;
+}

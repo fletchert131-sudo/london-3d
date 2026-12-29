@@ -60,7 +60,7 @@ def lamps(mesh):
         return (round(800 + p[0] / grid), round(800 - p[1] / grid))
 
     planes = np.zeros((size, size, 3), np.float32)
-    lights = mesh[np.isin(mesh[:, 0, 3], [26, 61, 76])]
+    lights = mesh[np.isin(mesh[:, 0, 3], [26, 61, 76, 123])]
     centres = np.unique(
         np.round(lights[:, :, :3].mean(axis=1) * [1 / grid, 1 / grid, 0.24]).astype(int), axis=0
     )
