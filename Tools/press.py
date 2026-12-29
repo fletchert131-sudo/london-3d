@@ -308,7 +308,9 @@ def express():
         f.rail((-0.211, s * 0.308, 1.04), (-0.211, s * 0.308, 1.887), 0.076, CHROME)
     f.block(-0.86, 0, 3.437, 2.446, 7.166, 0.211, PRESS)
     f.block(-2.059, 0, 3.476, 0.149, 7.212, 0.124, CHROME)
-    letters(f, "DAILY EXPRESS", -2.06, 0, 3.72, 6.184, 0.656, ENAMEL, weight=0.113)
+    # The white letters sit on the dark face of the canopy, clear of the reflected shops.
+    f.block(-1.947, 0, 3.583, 0.247, 7.128, 0.914, PRESS)
+    letters(f, "DAILY EXPRESS", -2.098, 0, 3.714, 6.184, 0.656, ENAMEL, weight=0.127)
     for k in range(3):
         wrap(23.727 + k * 0.257, 0.251, -0.072 - 0.14 * k, PRESS if k != 1 else CHROME)
     wrap(24.43, 2.65, 2.37, FROST)
@@ -352,7 +354,7 @@ def telegraph():
                 6,
             )
     block(f, 0.422, 0, 25.82, 27.736, 1.71, 4.8, TRIM)
-    letters(f, "THE DAILY TELEGRAPH", -1.367, 0, 26.536, 23.937, 1.376, BRASSWORK, serif=True)
+    letters(f, "THE DAILY TELEGRAPH", -1.367, 0, 26.536, 23.937, 1.376, BRASSWORK, weight=0.112)
     for j in range(7):
         block(f, -1.283, (j - 3) * 3.532, 28.654, 1.735, 0.043, 1.276, GLAZE)
     cornice(f, -0.56, 0, 30.459, 46.564, 1.227, True)
