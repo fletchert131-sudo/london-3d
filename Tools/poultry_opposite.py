@@ -1,9 +1,9 @@
-"""Two street fronts framing the fork, following Historic England 1064599
-and 1064598. Preserve the mapped envelopes and the ordinary rear elevations.
+"""National Westminster Bank street front framing the fork (Historic England 1064599).
+The adjoining former Midland Bank is built separately in ned.py.
 """
 
 from math import atan2, pi, hypot
-from bank_forms import STONE, PALE, PANEL, BRONZE, BLACK, GLASS
+from bank_forms import STONE, PALE, PANEL, BRONZE
 from exchange import corinthian
 from mansion import arched, window
 
@@ -68,47 +68,7 @@ def cooper(f, w, n, columns):
         f.block(-1.989, (i - 2 * n + 0.5) * spacing * 0.25, 25.753, 0.462, 0.436, 0.519, PALE)
 
 
-def lutyens(f, w, n):
-    # A deep gridded banking hall below a quieter upper wall.
-    band(f, w, 0.105, 0.184, 35.742)
-    band(f, w, 0.125, 0.412, 0.773, PANEL)
-    for z, d, h in [
-        (1.01, 0.437, 0.354),
-        (9.033, 0.667, 0.369),
-        (9.402, 0.489, 0.758),
-        (10.127, 0.89, 0.217),
-        (24.991, 0.518, 0.533),
-        (25.511, 0.854, 0.217),
-        (29.73, 0.534, 0.323),
-        (32.133, 0.357, 0.289),
-        (35.442, 0.495, 0.486),
-    ]:
-        band(f, w, z, d, h)
-    pitch = w / n
-    for j in range(n):
-        y = (j - (n - 1) * 0.5) * pitch
-        b = pitch * 0.335
-        f.block(-0.206, y, 1.329, 0.169, 2 * b + 0.152, 7.556, BLACK)
-        f.block(-0.295, y, 1.453, 0.057, 2 * b, 7.319, GLASS)
-        for t in range(-3, 4):
-            f.block(-0.366, y + b * t / 3, 1.42, 0.099, 0.063, 7.385, BRONZE)
-        for t in range(9):
-            f.block(-0.381, y, 1.419 + t * 0.917, 0.124, 2 * b + 0.133, 0.072, BRONZE)
-        for s in (-1, 1):
-            f.block(-0.289, y + s * (b + 0.193), 1.354, 0.453, 0.289, 7.73, PALE)
-        for k in range(3):
-            window(f.child(-0.156, 0), y, 11.51 + 4.668 * k, 1.793, 3.117, 0, 3)
-        for z in (26.62, 30.596, 33.054):
-            window(f.child(-0.16, 0), y, z, 1.421, 1.923 if z < 28 else 1.245, bars=2)
-    for j in range(n + 1):
-        y = (j - n * 0.5) * pitch
-        for i in range(12):
-            f.block(-0.225, y, 1.344 + i * 0.642, 0.591, 0.923, 0.613, STONE)
-
-
 def draw(site):
     # Each run ends at the mapped street corner. Return only as far as the alley.
     cooper(*edge(site, (-57.55, -4.45), (-26.45, -9.67), 1887), 7, True)
     cooper(*edge(site, (-26.45, -9.67), (-31.04, -30.35), 1887), 5, False)
-    lutyens(*edge(site, (-24.84, -24.05), (-20.31, -10.86), 1888), 3)
-    lutyens(*edge(site, (-20.31, -10.86), (29.60, -27.31), 1888), 13)

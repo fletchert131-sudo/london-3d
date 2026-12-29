@@ -8,8 +8,8 @@ from exchange import exchange
 from forecourt import plaza
 from omnibuses import london_bus
 
-# The custom Exchange, Duke of Wellington and Cornhill corner replace these mapped blocks, alongside Mansion House and No 1 Poultry.
-replaced = {367646970, 256568922, 209349341, 33695114, 143412191}
+# The custom Exchange, Duke of Wellington and Cornhill corner replace these mapped blocks, alongside Mansion House No 1 Poultry and The Ned.
+replaced = {367646970, 256568922, 209349341, 33695114, 143412191, 159646583}
 
 
 def draw():

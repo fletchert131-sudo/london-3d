@@ -52,7 +52,7 @@ final class LiveCheck {
         case 0 where elapsed > 0.5:
             if let opening = Bundle.main.object(forInfoDictionaryKey: "LondonOpeningView") as? String {
                 require(a.pilot.anchor.map { sites[$0].name } == opening, "Wrong opening pin")
-                if opening == "Mansion House" || opening == "No 1 Poultry" { require(a.r.light == 2, "Wrong opening light") }
+                if opening == "Mansion House" || opening == "No 1 Poultry" || opening == "The Ned" { require(a.r.light == 2, "Wrong opening light") }
             }
             capture("controls")
             key(5, "g")
@@ -175,6 +175,17 @@ final class LiveCheck {
             let o = a.hud.mapCorner
             click(NSPoint(x: o.x + rect.midX, y: o.y + rect.midY))
             require(a.pilot.anchor == 13 && !a.hud.mapping)
+            key(17, "t")
+            require(a.pilot.anchor == 14)
+        case 14 where elapsed > 60.85 + Double(Tour.seconds):
+            require(length(a.pilot.camera.eye - sites[14].view.eye) < 0.01)
+            key(46, "m")
+            require(a.hud.mapping)
+            capture("ned-map")
+            let rect = a.hud.pinLabel(14)
+            let o = a.hud.mapCorner
+            click(NSPoint(x: o.x + rect.midX, y: o.y + rect.midY))
+            require(a.pilot.anchor == 14 && !a.hud.mapping)
             lock.lock()
             let list = shown.filter { $0 >= begin && $0 < now }.sorted()
             lock.unlock()
@@ -187,7 +198,7 @@ final class LiveCheck {
             let d = a.stage.layer3D.drawableSize
             let report = String(
                 format:
-                    "%@ · %d × %d · %d presented frames in %.2f s\n%.1f fps · median %.2f ms · p95 %.2f ms · max %.2f ms · %d over 33.4 ms\nMap, pin, photo, crown, light changes, bridge descent, keyboard ascent, tour, Belfast, Walkie Talkie, One Angel Court (C and pin), Bank junction (B and pin), Mansion House (N and pin) and No 1 Poultry (O and pin) passed.",
+                    "%@ · %d × %d · %d presented frames in %.2f s\n%.1f fps · median %.2f ms · p95 %.2f ms · max %.2f ms · %d over 33.4 ms\nMap, pin, photo, crown, light changes, bridge descent, keyboard ascent, tour, Belfast, Walkie Talkie, One Angel Court (C and pin), Bank junction (B and pin), Mansion House (N and pin), No 1 Poultry (O and pin) and The Ned (T and pin) passed.",
                 a.r.device.name, Int(d.width), Int(d.height), list.count, list.last! - list.first!, fps,
                 gaps[gaps.count / 2], gaps[gaps.count * 95 / 100], gaps.last!, gaps.filter { $0 > 33.4 }.count)
             print(report)
