@@ -814,7 +814,7 @@ inline float3 bounce(float3 p, float3 d, World world, device const Face *faces, 
     float3 pos = p + d * hit.distance;
     int mat = int(b.a.w);
     float size = fp + .001 * hit.distance;
-    Finish k = mat >= 96 && mat <= 102
+    Finish k = mat >= 96 && mat <= 103
                    ? court(pos, N, d, mat, courtStrip(b, hit.triangle_barycentric_coord), size, l)
                    : building(pos, N, d, mat, uint(b.b.w), size, l);
     if (int(b.a.w) == 41)
@@ -905,7 +905,7 @@ inline float3 city(float3 eye, float3 d, World world, device const Face *faces, 
 
     float nv = saturate(dot(-d, N));
     float fp = t * cone / max(.51, nv);
-    bool isCourt = m >= 96 && m <= 102;
+    bool isCourt = m >= 96 && m <= 103;
     float3 strip = isCourt ? courtStrip(a, hit.triangle_barycentric_coord) : float3(0.);
     Finish f = isCourt ? court(p, N, d, m, strip, fp, l) : building(p, N, d, m, id, fp, l);
     float3 o = p + N * .021;
@@ -1071,6 +1071,10 @@ inline float3 city(float3 eye, float3 d, World world, device const Face *faces, 
         }
         if (direct > 0)
             c += l.beam * pow(saturate(dot(ref, l.sun)), 1600.) * f.glass * 6.;
+        if (m == 101 && p.z < 3.25 && f.glass > .18) {
+            float3 through = bounce(p + d * .009, d, world, faces, l, fp);
+            c = mix(c, through * float3(.75,.903,.94), .68*(1.-fres));
+        }
         if (id == 101 && p.z > 244. && m == 10) {
             float3 through = bounce(p + d * min(2.6, .52 / max(.1, nv)), d, world, faces, l, fp);
             c = mix(c, through, .54 * smoothstep(.01, .29, f.glass));

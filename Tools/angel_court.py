@@ -71,7 +71,7 @@ def tower(p, height):
         for z, w, m in [(SCREEN, 0.113, 14), (height - 0.068, 0.136, 13)]:
             beam(glass(a, z), glass(b, z), w, m, SEED)
         if key % 16 == 0:
-            shaft(a.real, a.imag, SCREEN, height - SCREEN - 0.07, 0.047, 13, SEED, 5)
+            shaft(a.real, a.imag, SCREEN, height - SCREEN - 0.07, 0.047, 13, SEED, 4)
     cap([[glass(a, SCREEN - 0.06) for a, _, _ in strips]], 19, SEED)
     # Inside the perimeter screen, keep the plant and lifting rail below the parapet.
     shape = Polygon([(a.real, a.imag) for a, _, _ in strips])
@@ -79,7 +79,7 @@ def tower(p, height):
         path = plan(shape.buffer(-inset).simplify(0.11), SCREEN + 0.17)[0]
         for i, end in enumerate(path):
             beam(path[i - 1], end, 0.102, 13, SEED)
-            shaft(*end[:2], SCREEN - 0.06, 0.23, 0.093, 14, SEED, 5)
+            shaft(*end[:2], SCREEN - 0.06, 0.23, 0.093, 14, SEED, 4)
     box(-197, 598, SCREEN - 0.06, 12.4, 16.7, 3.14, 17, SEED)
     box(-197, 598, SCREEN + 3.08, 12.61, 16.89, 0.17, 13, SEED)
     # Silvers over the lift core: seams, raised access hatch, louvers and two pipe runs.
@@ -120,37 +120,60 @@ def tower(p, height):
 
 def lobby():
     # Frame the double-height west door. The side cheeks meet the sloping curtain wall.
-    rot = 0.155
+    # The lower west wall leans out as it rises. Follow its surveyed bearing.
+    rot = -math.atan2(2.70, 17.31)
     u = complex(math.sin(rot), math.cos(rot))
     normal = 1j * u
 
     def local(x, y, z):
-        pt = complex(-213.45, 595.4) + x * u + y * normal
+        pt = complex(-212.16, 595.4) + x * u + y * normal
         return pt.real, pt.imag, z
 
     def block(x, y, z, w, d, h, mat):
         box(*local(x, y, z), d, w, h, mat, SEED, -rot)
 
-    block(0, 0.16, 0, 10.5, 2.65, 0.17, 17)
-    block(0, 0.16, 7.65, 10.5, 2.65, 0.38, 14)
-    block(0, 1.50, 7.97, 10.53, 0.13, 0.13, 13)
-    block(0, 1.42, 7.58, 10.18, 0.106, 0.07, 26)
-    block(0, 0.95, 3.53, 10.15, 0.85, 0.15, 13)
+    # Recessed light reveals and a folded dark metal frame.
+    block(0, 1.37, 0, 10.5, 3.25, 0.12, 99)
+    block(0, 1.42, 7.65, 10.5, 2.38, 0.38, 14)
+    block(0, 2.57, 7.97, 10.53, 0.13, 0.13, 13)
+    block(0, 2.12, 7.61, 10.00, 0.046, 0.04, 26)
+    block(0, 1.29, 3.48, 10.15, 0.48, 0.14, 14)
+    block(0, 1.54, 3.57, 10.15, 0.08, 0.04, 13)
+    for i in range(-4, 5):
+        block(i * 1.075, 1.16, 7.635, 0.096, 0.096, 0.018, 26)
     for side in (-1, 1):
-        block(side * 5.14, 0.16, 0.17, 0.22, 2.65, 7.48, 13)
-        block(side * 5, 1.415, 0.2, 0.04, 0.08, 7.33, 26)
-        x, y, z = local(side * 2.26, 0.86, 0.17)
-        for zz, h in [(z, 0.11), (3.27, 0.26)]:
-            shaft(x, y, zz, h, 1.46, 13, SEED, 24)
-        for k in range(12):
-            a, b = math.pi * k / 12, math.pi * (k + 1) / 12
+        block(side * 5.10, 1.18, 0.12, 0.30, 2.86, 7.53, 14)
+        block(side * 5.12, 2.61, 0.12, 0.24, 0.038, 7.54, 13)
+        block(side * 4.94, 2.12, 0.18, 0.03, 0.046, 7.45, 26)
+        block(side * 4.94, 2.36, 0.12, 0.05, 0.36, 7.53, 14)
+        block(side * 3.77, 1.24, 0.12, 0.062, 0.24, 3.36, 14)
+        # Each barrel has a ribbed mat, a landing, a three-wing glass rotor and
+        # two curved cheeks. The unobstructed arc faces out into the court.
+        x, y, z = local(side * 2.26, 1.56, 0.12)
+        for zz, h, r, m in [
+            (z, 0.044, 1.46, 103),
+            (3.19, 0.045, 1.46, 13),
+            (3.235, 0.235, 1.46, 103),
+            (3.47, 0.042, 1.46, 13),
+        ]:
+            shaft(x, y, zz, h, r, m, SEED, 30)
+        shaft(x, y, 0.16, 3.03, 0.073, 13, SEED, 10)
 
-            def at(t, h):
-                return local(side * 2.26 + 1.45 * math.cos(t), 0.86 + 1.45 * math.sin(t), h)
+        def at(t, h, r=1.42):
+            return local(side * 2.26 + r * math.cos(t), 1.56 + r * math.sin(t), h)
 
-            quad(at(a, 0.28), at(b, 0.28), at(b, 3.27), at(a, 3.27), 101, SEED)
-            if k % 4 == 0:
-                beam(at(a, 0.28), at(a, 3.27), 0.069, 13, SEED)
+        for a in (0, math.pi):
+            arc = [a + j * math.pi / 36 for j in range(-10, 11)]
+            for lo, hi in zip(arc, arc[1:]):
+                quad(at(lo, 0.16), at(hi, 0.16), at(hi, 3.19), at(lo, 3.19), 101, SEED)
+            for t in (arc[0], arc[-1]):
+                beam(at(t, 0.16), at(t, 3.19), 0.046, 14, SEED)
+        for k in range(3):
+            a = 0.58 + k * math.tau / 3 + 0.26 * side
+            quad((x, y, 0.18), at(a, 0.18, 1.35), at(a, 3.18, 1.35), (x, y, 3.18), 101, SEED)
+            beam(at(a, 0.17, 1.35), at(a, 3.19, 1.35), 0.046, 14, SEED)
+            for h, width, mat in [(0.22, 0.084, 14), (1.21, 0.052, 13), (3.11, 0.066, 14)]:
+                beam((x, y, h), at(a, h, 1.37), width, mat, SEED)
 
 
 def wing(poly, z, top):
@@ -213,9 +236,9 @@ def tree(x, y, z, h, seed):
         beam((x, y, z + h * (0.26 + 0.036 * j)), end, h * 0.015, 69, seed)
         for k in range(36):
             t = k * 2.4 + angle
-            r = h * rng.uniform(0.074, 0.145)
+            r = h * rng.uniform(0.056, 0.116)
             slope = rng.uniform(-0.68, 0.88)
-            offset = h * rng.uniform(0.028, 0.168)
+            offset = h * rng.uniform(0.021, 0.151)
             # Place the spray centre inside a rounded crown, with independently
             # angled leaves so the outer tips don't form radial spikes.
             start = (
@@ -227,7 +250,7 @@ def tree(x, y, z, h, seed):
             tilt = rng.uniform(-1.5, 1.5)
 
             def tip(sign):
-                dx = 0.82 * sign * math.cos(tilt)
+                dx = 0.76 * sign * math.cos(tilt)
                 return (
                     start[0] + r * (math.cos(t) - dx * math.sin(t)),
                     start[1] + r * (math.sin(t) + dx * math.cos(t)),

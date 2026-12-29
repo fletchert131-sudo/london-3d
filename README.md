@@ -20,7 +20,7 @@ Hover beside the Shard, circle its open crown and drop down to the pavement on L
 
 The work in this branch adds One Angel Court near Bank. **C** flies to the tower. Press **L** to see the office grid after dark. The ten number keys and the tour keep their existing routes. The map boundary is unchanged. The v1.0 downloads below predate this addition.
 
-The [new model](Tools/angel_court.py) uses the mapped 101 m part above the original lower footprint. Its curved glass returns, entrance taper, perforated roof screen and two terraced wings follow [Focchi’s photographs and details](https://www.focchi.it/downloads/4948/66/Angel_Court_brochure.pdf). The roof equipment, plants, garden layout, floor heights and office interiors are interpretations. In the triangle pack, glass and screen faces 96 and 97 encode the bay, subdivision and turn in the seed lane for smooth reflections.
+The [new model](Tools/angel_court.py) uses the mapped 101 m part above the original lower footprint. Its curved glass returns, entrance taper, perforated roof screen and two terraced wings follow [Focchi’s photographs and details](https://www.focchi.it/downloads/4948/66/Angel_Court_brochure.pdf). The 2.75 m corner radius, door hardware, roof equipment, plants, garden layout, floor heights and office interiors are interpretations. In the triangle pack, glass and screen faces 96 and 97 encode the bay, subdivision and turn in the seed lane for smooth reflections.
 
 ## Run it
 

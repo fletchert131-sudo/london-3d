@@ -321,6 +321,31 @@ inline Finish court(float3 p, float3 n, float3 d, int m, float3 strip, float fp,
         a.albedo = mix(float3(.015, .032, .014), float3(.123, .187, .067), tuft * tuft);
         return a;
     }
+    if (m == 103) {
+        // Satin steel above, a radial aluminium recess for the mat below.
+        float2 v = p.xy - float2(-212.16,595.4);
+        float s = dot(v, float2(-.15411, .98805));
+        float q = dot(v, float2(-.98805,-.15411));
+        float r = length(float2(abs(s)-2.26,q-1.56));
+        if (p.z < .24) {
+            float rim = smoothstep(1.356,1.377,r);
+            a.albedo = mix(float3(.017,.021,.026) * (.54 + .61 * gridLine(q*27.,.24,fp*12.)),
+                           float3(.319,.326,.346),rim);
+            a.glass = .27*rim;
+        } else {
+            float line = gridLine(p.z*66., .134, fp*29.);
+            a.albedo = float3(.116,.137,.148) * (.72 + .38*line);
+            a.glass = .29;
+            a.emission = float3(1.,.74,.49)*l.dusk*1.35*slot(r,1.19,.019,fp)*step(n.z,-.8);
+        }
+        return a;
+    }
+    if (m == 101 && p.z < 3.25) {
+        float border = max(slot(p.z,1.06,.012,fp),slot(p.z,1.47,.012,fp));
+        a.albedo = mix(float3(.012,.035,.042),float3(.51),border);
+        a.glass = .26 - .18*border;
+        return a;
+    }
     if (m == 101) {
         float bars = gridLine(x / 1.8, .011, fp * .27);
         a.albedo = float3(.076, .116, .136);
