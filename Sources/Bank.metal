@@ -1,4 +1,4 @@
-// Materials 104–160 correspond to bank_forms.py, mansion.py and poultry.py. Stone and metal
+// Materials 104–170 correspond to bank_forms.py, mansion.py, poultry.py and ned.py. Stone and metal
 // use real turns for the principal highlights. Fade the finer detail over distance.
 inline Finish bankSurface(float3 p, float3 n, float3 d, int m, uint id, float fp, thread const Day &l) {
     float2 e = float2(.983826,.179123);
@@ -9,6 +9,67 @@ inline Finish bankSurface(float3 p, float3 n, float3 d, int m, uint id, float fp
     float2 tex = float2(p.x+p.y*.68,p.z+p.y*.39);
     float fine = 1.-smoothstep(.014,.12,fp);
     Finish a={float3(.3),float3(0),0.,.5};
+    // Portland ashlar, hand-tooled joints, warm hotel windows and roof pool.
+    if(m>=161) {
+        float2 dv=p.xy-float2(-393.13596,399.55369);
+        float2 loc=float2(dot(dv,float2(.25577749,.96673568)),dot(dv,float2(-.96673568,.25577749)));
+        float2 uv=abs(n.z)>.95?loc:float2(abs(dot(n.xy,float2(.25577749,.96673568)))>.71?loc.y:loc.x,p.z);
+        float grit=noise(uv*53.)-.5;
+        float streak=noise(uv*float2(5.83,.096));
+        float salt=noise(uv*1.5);
+        float wear=.926+.109*salt+.081*streak+.132*grit*fine;
+        float3 warm=float3(1.,.649,.322);
+        float3 darkMetal=float3(.028,.024,.019);
+        if(m<=163) {
+            float course=uv.y/(p.z<9.12?.546:.463);
+            float lap=uv.x/1.445+.5*fmod(floor(course),2.);
+            float joints=max(gridLine(course,.018,fp*.83),gridLine(lap,.006,fp*.41));
+            float stain=.171*exp(-.89*max(0.,p.z-.44))+.185*exp(-abs(p.z-9.762)*1.1)+.151*exp(-abs(p.z-13.826));
+            float3 base=m==161?float3(.647,.596,.504):m==162?float3(.742,.684,.578):float3(.455,.414,.356);
+            float stone=m==161?(.957+.086*hash(float2(lap,course),194))*(1.-.334*joints):.988;
+            a.albedo=base*wear*stone*(1.-stain*(.55+streak));
+            float amp=.034+.091*exp(-.81*abs(p.z-4.1))+.146*exp(-1.16*abs(p.z-14.2));
+            amp+=.054*exp(-4.11*abs(abs(loc.y)-1.86))+.12*exp(-.6*abs(p.z-27.4));
+            float dim = id==1901 ? mix(.82,.158,smoothstep(.35,2.46,loc.x)) : .786;
+            a.emission=a.albedo*float3(1.,.842,.621)*l.dusk*amp*dim;
+            a.glass=.008;
+        } else if (m==164 || m==165) {
+            float view=max(.22,abs(dot(n,d)));
+            float2 inner=uv+float2(dot(d.xy,float2(-n.y,n.x)),d.z)*(m==164?2.46:1.47)/view;
+            float seed=hash(float2((uv.x+1.75)/3.504,(uv.y-13.56)/3.86),187);
+            float2 room=fract(inner/float2(3.71,4.217));
+            float edge=abs(2.*room.x-1.);
+            float shade=.19+.57*smoothstep(.38,.49,room.y)+.093*salt;
+            float ceiling=step(.968,room.y);
+            float bulb=(1.-smoothstep(.017,.16,length(room-float2(.5,.663))));
+            float curtain=.6+.37*abs(sin(inner.x*15.));
+            float panel=step(.84,edge)*curtain;
+            float lit=m==164?.291+.277*seed:mix(.071,.53,step(.425,seed));
+            if(id==1901)lit=abs(loc.y)<1.5?.089:.243;
+            a.albedo=mix(float3(.034,.063,.073),float3(.156,.129,.101),panel*.571)*wear;
+            a.glass=id==1901?.042:m==164?.099:.164;
+            a.emission=mix(warm,float3(.87,.825,.731),seed*.23)*(.05+l.dusk*.69)*lit
+                *(.56*shade+.54*panel+bulb*1.18+.23*ceiling);
+        } else if (m==166) {
+            a.albedo=float3(.299,.17,.061)*wear;
+            a.emission=warm*(.056+.23*l.dusk);
+            a.glass=.253;
+        } else if (m==167) {
+            a.albedo=float3(.008,.128,.145)*(.69+.451*noise(loc*4.71)+.12*sin(3.5*loc.x+sin(5.*loc.y)));
+            a.emission=float3(.018,.203,.217)*(.19+.77*l.dusk);
+            a.glass=.335;
+        } else if(m==168) {
+            a.albedo=float3(.082,.023,.013)*wear;
+            a.glass=.079;
+        } else if(m==169) {
+            a.albedo=float3(.022,.074,.069)*wear;
+            a.glass=.158;
+        } else {
+            a.albedo=darkMetal*wear;
+            a.glass=.108;
+        }
+        return a;
+    }
     // No 1 Poultry. Continuous coursing across the splayed cheeks, drum
     // and arcade piers. Individual pieces are split at staggered perpends.
     if(m>=146) {

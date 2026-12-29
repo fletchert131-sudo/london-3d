@@ -44,6 +44,7 @@ import simd
         var returns = Set<Int>()
         var leaves = 0
         var branches = 0
+        var taxiGlass = 0
         var buses = Set<Int>(), street = Set<Int>(), exchange = Set<Int>()
         pack.eachFace { f in
             switch f.material {
@@ -69,9 +70,11 @@ import simd
             case 104...113:
                 precondition(f.c.w == 0)
                 street.insert(Int(f.material))
-            case 114...160:
+            case 114...170:
                 precondition(f.c.w == 1)
-                if f.material == 131 { buses.insert(Int(f.b.w)) }
+                if f.material == 131 {
+                    if f.b.w == 1907 { taxiGlass += 1 } else { buses.insert(Int(f.b.w)) }
+                }
                 if f.b.w == 1610 { exchange.insert(Int(f.material)) }
             case 41:
                 precondition(f.c.w == 0)
@@ -101,6 +104,7 @@ import simd
         precondition((100...101).contains(plant.z) && walls.clear(plant))
         print("One Angel Court", courtGlass, "glass triangles,", returns.count,
               "returns, screen", top, "m. Eight approach tests and plant collision passed.")
+        precondition(taxiGlass > 50, "Black cab glazing")
         precondition(street == Set(104...113) && buses == [210, 211, 212, 213])
         precondition(exchange.isSuperset(of: [114, 115, 116, 118, 119, 120, 121, 140]))
         let exchangeAxis = normalize(V(36.03, 6.56, 0))
@@ -154,6 +158,35 @@ import simd
             precondition(walls.clear(a) && walls.clear(b) && length(walls.moved(a, by: b - a) - b) < 0.03)
         }
         print("No 1 Poultry clock, mast and two-metre flight through the courtyard passed.")
+        let inward = normalize(V(0.255777487, 0.966735681, 0))
+        func ned(_ x: Float, _ y: Float, _ z: Float) -> V {
+            V(-393.135965, 399.553691, z) + x * inward + y * V(-inward.y, inward.x, 0)
+        }
+        for y: Float in [-1.808, 0, 1.808] {
+            let eye = ned(-4.81, y, 2.6)
+            let end = walls.moved(eye, by: inward * 8)
+            let distance = length(end - eye)
+            let reach: ClosedRange<Float> = y == 0 ? 5.87...6.1 : 3.21...3.44
+            precondition(walls.clear(eye) && walls.clear(end) && reach.contains(distance))
+        }
+        // Fly into the two projecting name boards and both leaves of the service gate.
+        for side: Float in [-1, 1] {
+            let eye = ned(-1.44, side * 8.7, 3.29)
+            let stop = walls.moved(eye, by: ned(-1.44, side * 3, 3.29) - eye)
+            let court = ned(0.05, -29.377 + side * 1.032, 1.577)
+            let gate = walls.moved(court, by: inward * 5)
+            precondition(walls.clear(eye) && walls.clear(stop) && (1.87...1.96).contains(length(stop - eye)))
+            precondition(walls.clear(court) && walls.clear(gate) && (2.72...2.84).contains(length(gate - court)))
+        }
+        print("The Ned hanging signs and both gate panels passed.")
+        // Keep the pole approach short. A longer move can slide around the finial.
+        let pole = walls.moved(ned(9.017, 0, 49), by: V(0, 0, -6.1))
+        let pool = walls.moved(ned(23.318, 1.926, 49), by: V(0, 0, -25))
+        let cab = walls.moved(ned(-4.943, -9.882, 8), by: V(0, 0, -8))
+        print("The Ned entrance, finial", pole.z, "pool", pool.z, "taxi", cab.z)
+        precondition(walls.clear(pole) && (43.28...43.61).contains(pole.z))
+        precondition(walls.clear(pool) && (34.56...34.72).contains(pool.z))
+        precondition(walls.clear(cab) && (2.90...3.12).contains(cab.z))
         let pilot = Pilot(walls)
         var roofs = 0
         var halfSpan = Float.infinity
@@ -224,7 +257,7 @@ import simd
                 }
             }
         }
-        precondition(flights == 728 && instant == 0)
+        precondition(flights == 840 && instant == 0)
         print(flights, "routes checked,", samples, "clearance samples,", instant, "instant changes")
         precondition(instant == 0)
         pilot.camera = sites[0].view

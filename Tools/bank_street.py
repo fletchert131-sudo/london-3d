@@ -34,6 +34,7 @@ from bank_forms import (
 from lettering import letters
 import walbrook
 import poultry_street
+import ned_street
 
 # Local x points towards the Exchange. The two restricted arms carry cycles.
 east = walbrook.points((-4.88, -41.63), (-5.33, -32.49), (-7.41, -16.72)) + [
@@ -96,6 +97,8 @@ asphalt = unary_union(
         for route, w in [
             (east, 3.56),
             *((curve(r), w) for r, w in poultry_street.links),
+            (curve(ned_street.east), 1.788),
+            (curve(ned_street.west), 2.137),
             (north, 3.42),
             (thread, 1.93),
             (queen, 1.59),
@@ -110,6 +113,7 @@ boundary = unary_union(
     [
         walbrook.patch,
         poultry_street.patch,
+        ned_street.patch,
         box(-115, -39, 8, 31),
         box(-104, 15, -72, 51),
         box(-94, -51, -57, -21),
@@ -419,6 +423,7 @@ def carriageway():
         linework(edge, 0.079, paint, YELLOW)
     walbrook.dress(paved, asphalt, surface, lamp, bollard)
     poultry_street.draw(paved, asphalt, surface, linework, lamp, bollard, cycle_mark, avoid)
+    ned_street.details(asphalt, paved, surface, linework, lamp, bollard)
     for route in (east, north):
         centre = LineString(route)
         for i in range(0, int(centre.length - 1.88), 5):

@@ -121,9 +121,8 @@ def structures():
         if i == 140152277:
             h = 12.5
         roof = choose([19, 19, 19, 23, 24])
-        # Keep the two north-side shells. Their Poultry elevations are dressed
-        # with stonework in poultry_opposite, including the short alley returns.
-        opposite = i in (143412657, 159646583)
+        # Keep the National Westminster Bank shell behind the custom stone frontage.
+        opposite = i == 143412657
         mat = 32 if opposite else frontage(i, p, h, k, mat)
         prism(p, 0, h, mat, i, roof)
         if not opposite:
@@ -393,6 +392,9 @@ def run():
     bank.draw()
     mansion.draw()
     poultry.draw()
+    import ned
+
+    ned.draw()
     save()
 
 

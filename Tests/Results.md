@@ -1,3 +1,22 @@
+# London 1.4 · The Ned · 29 December 2026
+
+The 15 pins give 210 ordered pairs. All 840 flights passed at 30, 60 and 120 Hz and with irregular frame timing. They covered 4,821,837 clearance samples with no instant jumps. Separate checks covered both columns, the recessed entrance, both hanging signs, both gate panels, mast finial, pool surface and cab roof. The mesh contains 3,387,493 triangles, including 2,925,694 solid faces, and 2,591,167 positions in 85,293,908 bytes.
+
+The approved preview opened on The Ned at dusk. The public build opens at the Shard. Both **T** and the map label returned to the new pin. The following window timings include the navigation sequence, tour and earlier views.
+
+- Apple M5 Pro · 2200 × 1237 · 5387 presented frames in 94.27 s
+- 57.1 fps · median 16.67 ms · p95 16.67 ms · max 83.33 ms · 5 over 33.4 ms
+
+Offscreen render times during a short camera pan at The Ned use the same resolution. **T** preserves the selected light.
+
+| Light | Median | 95th percentile |
+| --- | --- | --- |
+| Sunset | 22.43 ms | 23.16 ms |
+| Dusk | 18.54 ms | 18.90 ms |
+| Night | 25.62 ms | 28.02 ms |
+
+These timings are from one Mac. Other machines and scenes will vary. Earlier results below describe their own builds.
+
 # London 1.3 · No 1 Poultry · 29 December 2026
 
 All 182 ordered pairs of the 14 pins passed at 30, 60 and 120 Hz and with irregular timing. The 728 flights covered 4,083,301 clearance samples with no instant changes. The clock face and mast stop the camera. The separate two-metre route through both portals and the circular court passed. The indexed mesh holds 3,209,581 triangles, 2,750,308 solid faces and 2,474,789 positions in 81,050,780 bytes.
