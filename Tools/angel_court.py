@@ -10,7 +10,7 @@ import math
 import random
 from shapely.geometry import Point, Polygon, box as clip
 from shapely.geometry.polygon import orient
-from mesh import beam, box, cap, pieces, plan, prism, quad, shaft, tri
+from mesh import beam, box, cap, pieces, plan, prism, quad, ring, shaft, shell, tri
 
 SEED = 873
 GARDEN = 28.7
@@ -59,6 +59,11 @@ def glass(pt, z):
     return pt.real + weight * max(0, GARDEN - z) * math.tan(math.radians(5)), pt.imag, z
 
 
+def support(x, y, z, h, r, count):
+    # The deck and railing close both ends of each spacer.
+    shell(ring(x, y, z, r, count), ring(x, y, z + h, r, count), 14, SEED)
+
+
 def tower(p, height):
     strips = panels(p)
     levels = [0] + [5.6 + j * 3.85 for j in range(6)] + [GARDEN + i * 3.76 for i in range(19)]
@@ -79,7 +84,7 @@ def tower(p, height):
         path = plan(shape.buffer(-inset).simplify(0.11), SCREEN + 0.17)[0]
         for i, end in enumerate(path):
             beam(path[i - 1], end, 0.102, 13, SEED)
-            shaft(*end[:2], SCREEN - 0.06, 0.23, 0.093, 14, SEED, 4)
+            support(*end[:2], SCREEN - 0.06, 0.23, 0.093, 4)
     box(-197, 598, SCREEN - 0.06, 12.4, 16.7, 3.14, 17, SEED)
     box(-197, 598, SCREEN + 3.08, 12.61, 16.89, 0.17, 13, SEED)
     # Silvers over the lift core: seams, raised access hatch, louvers and two pipe runs.
@@ -181,13 +186,27 @@ def wing(poly, z, top):
     poly = orient(poly, 1)
     prism(poly, z, top, 98, SEED, 18)
     line = list(poly.exterior.coords)
-    for a, b in zip(line, line[1:]):
+    # Mitre every offset band at the adjoining return, including the short
+    # west cheek. Share the same coordinates on both sides of the corner.
+    edges = [complex(*b) - complex(*a) for a, b in zip(line, line[1:])]
+    mitres = []
+    for j, v in enumerate(edges):
+        u = edges[j - 1]
+        a, b = -1j * u / abs(u), -1j * v / abs(v)
+        d = (a + b) / max(0.01, 1 + (a / b).real)
+        # Limit a spike on a tiny clipped bay, leaving room for its neighbour.
+        d /= max(1.0, abs(d) / 2.4, abs((d / a).imag) * 1.26 / min(abs(v), abs(u)))
+        mitres.append(d)
+    mitres.append(mitres[0])
+
+    for j, (a, b) in enumerate(zip(line, line[1:])):
         length = math.dist(a, b)
-        if length < 1.2:
-            continue
         rot = math.atan2(b[1] - a[1], b[0] - a[0])
 
         def pt(s, out, h):
+            if s == 0 or abs(s - length) < 1e-7:
+                vertex, adjust = (a, mitres[j]) if s == 0 else (b, mitres[j + 1])
+                return (vertex[0] + out * adjust.real, vertex[1] + out * adjust.imag, h)
             return (
                 a[0] + s * math.cos(rot) + out * math.sin(rot),
                 a[1] + s * math.sin(rot) - out * math.cos(rot),
@@ -207,6 +226,18 @@ def wing(poly, z, top):
         shelf(0, length, top, 0.47, 99)
         frame(0, length, z, z + 0.19, 0.5, 99)
         shelf(0, length, z + 0.19, 0.5, 13)
+        if length < 1.3:
+            frame(0, length, z + 0.19, top - 0.7, 0.47, 99)
+            for r in (0, length):
+                quad(
+                    pt(r, 0, z + 0.19),
+                    pt(r, 0.47, z + 0.19),
+                    pt(r, 0.47, top - 0.7),
+                    pt(r, 0, top - 0.7),
+                    13,
+                    SEED,
+                )
+            continue
         for k in range(count):
             x, y = w * k, w * k + 0.58
             frame(x, y, z + 0.19, top - 0.7, 0.47, 99)
