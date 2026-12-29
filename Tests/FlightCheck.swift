@@ -45,7 +45,7 @@ import simd
         var returns = Set<Int>()
         var leaves = 0
         var branches = 0
-        var taxiGlass = 0
+        var taxiGlass = 0, westBusGlass = 0, westCabGlass = 0
         var buses = Set<Int>(), street = Set<Int>(), exchange = Set<Int>()
         pack.eachFace { f in
             switch f.material {
@@ -74,7 +74,10 @@ import simd
             case 114...170:
                 precondition(f.c.w == 1)
                 if f.material == 131 {
-                    if f.b.w == 1907 { taxiGlass += 1 } else { buses.insert(Int(f.b.w)) }
+                    if f.b.w == 1907 { taxiGlass += 1 }
+                    else if (30100...30130).contains(Int(f.b.w)) { westCabGlass += 1 }
+                    else if f.A.x < -1912 { westBusGlass += 1 }
+                    else { buses.insert(Int(f.b.w)) }
                 }
                 if f.b.w == 1610 { exchange.insert(Int(f.material)) }
             case 41:
@@ -107,6 +110,8 @@ import simd
               "returns, screen", top, "m. Eight approach tests and plant collision passed.")
         precondition(taxiGlass > 50, "Black cab glazing")
         precondition(street == Set(104...113) && buses == [210, 211, 212, 213])
+        precondition(westBusGlass == 13 * 184 && westCabGlass == 23 * 108)
+        print("Thirteen additional double-deckers west of Temple Bar.")
         precondition(exchange.isSuperset(of: [114, 115, 116, 118, 119, 120, 121, 140]))
         let exchangeAxis = normalize(V(36.03, 6.56, 0))
         func forecourt(_ x: Float, _ y: Float, _ z: Float) -> V {
@@ -254,6 +259,7 @@ import simd
         print("Walkie Talkie, Belfast and Tower Bridge impact checks passed.")
         for s in sites {
             let eye = s.view.eye
+            print("Approach", s.name)
             let high = V(eye.x, eye.y, 550)
             precondition(walls.clear(eye) && length(walls.moved(high, by: eye - high) - eye) < 0.02, s.name)
         }
@@ -289,7 +295,7 @@ import simd
                 }
             }
         }
-        precondition(sites.count == 20 && flights == 1520 && instant == 0)
+        precondition(sites.count == 30 && flights == 3480 && instant == 0)
         print(flights, "routes checked,", samples, "clearance samples,", instant, "instant changes")
         precondition(instant == 0)
         pilot.camera = sites[0].view

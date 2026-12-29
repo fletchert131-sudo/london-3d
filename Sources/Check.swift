@@ -188,21 +188,32 @@ final class LiveCheck {
             require(a.pilot.anchor == 14 && !a.hud.mapping)
             key(38, "j")
             require(a.pilot.anchor == 15)
-        case 15...19 where elapsed > 60.85 + Double(stage - 14) * 6 + Double(Tour.seconds):
+        case 15...29 where elapsed > 60.85 + Double(stage - 14) * 6 + Double(Tour.seconds):
             let i = stage
             require(length(a.pilot.camera.eye - sites[i].view.eye) < 0.01)
             key(46, "m")
             require(a.hud.mapping)
-            capture(["cheapside-map", "bow-map", "paul-map", "ludgate-map", "fleet-map"][i-15])
+            capture(["cheapside-map", "bow-map", "paul-map", "ludgate-map", "fleet-map", "court-map", "somerset-map", "strand-map", "trafalgar-map", "guards-map", "hall-map", "abbey-map", "ben-map", "parliament-map", "eye-map"][i-15])
             let r = a.hud.pinLabel(i)
             click(NSPoint(x: a.hud.mapCorner.x + r.midX, y: a.hud.mapCorner.y + r.midY))
             require(a.pilot.anchor == i && !a.hud.mapping)
-            if i < 19 {
+            if i < 29 {
                 switch i {
                 case 15: key(40, "k")
                 case 16: key(32, "u")
                 case 17: key(34, "i")
-                default: key(9, "v")
+                case 18: key(9, "v")
+                case 19: key(16, "y")
+                case 20: key(7, "x")
+                case 21: key(6, "z")
+                case 22: key(27, "-")
+                case 23: key(24, "=")
+                case 24: key(33, "[")
+                case 25: key(30, "]")
+                case 26: key(41, ";")
+                case 27: key(43, ",")
+                case 28: key(47, ".")
+                default: preconditionFailure()
                 }
                 require(a.pilot.anchor == i + 1)
                 stage += 1
@@ -220,7 +231,7 @@ final class LiveCheck {
             let d = a.stage.layer3D.drawableSize
             let report = String(
                 format:
-                    "%@ · %d × %d · %d presented frames in %.2f s\n%.1f fps · median %.2f ms · p95 %.2f ms · max %.2f ms · %d over 33.4 ms\nMap, pin, photo, crown, light changes, bridge descent, keyboard ascent, tour, Belfast, Walkie Talkie, One Angel Court (C and pin), Bank junction (B and pin), Mansion House (N and pin), No 1 Poultry (O and pin), The Ned (T and pin), Cheapside (J and pin), St Mary-le-Bow (K and pin), St Paul’s (U and pin), Ludgate Hill (I and pin) and Fleet Street (V and pin) passed.",
+                    "%@ · %d × %d · %d presented frames in %.2f s\n%.1f fps · median %.2f ms · p95 %.2f ms · max %.2f ms · %d over 33.4 ms\nMap, pin, photo, crown, light changes, bridge descent, keyboard ascent, tour, Belfast, Walkie Talkie, One Angel Court (C and pin), Bank junction (B and pin), Mansion House (N and pin), No 1 Poultry (O and pin), The Ned (T and pin), Cheapside (J and pin), St Mary-le-Bow (K and pin), St Paul’s (U and pin), Ludgate Hill (I and pin), Fleet Street (V and pin) and all ten western keyboard and map destinations passed.",
                 a.r.device.name, Int(d.width), Int(d.height), list.count, list.last! - list.first!, fps,
                 gaps[gaps.count / 2], gaps[gaps.count * 95 / 100], gaps.last!, gaps.filter { $0 > 33.4 }.count)
             print(report)

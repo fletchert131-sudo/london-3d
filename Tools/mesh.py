@@ -147,14 +147,17 @@ def write_indexed(faces, path):
     m, seed, solid = flags.T
     assert m.max() < 256 and seed.max() < 65536 and solid.max() < 2
     meta = m | (seed << 8) | (solid << 24)
-    # The two parts concatenate to the existing LND2 layout without reindexing.
-    assert max(16 + pos.nbytes, idx.nbytes + meta.nbytes) < 100 * 1024**2
+    # Chunks share the same LND2 layout and validated vertex table.
     assert np.array_equal(pos[idx.ravel()].view("V12").ravel(), keys)
+    v, n = len(pos), len(idx)
+    assert max(16 + 12 * (v - v//2), 8 * n) < 100 * 1024**2
     with open(path, "wb") as stream:
-        stream.write(struct.pack("<4sIII", b"LND2", len(pos), len(idx), 0))
-        pos.tofile(stream)
-    faces_path = path.with_suffix(".faces.bin")
-    with open(faces_path, "wb") as stream:
-        idx.tofile(stream)
+        stream.write(struct.pack("<4sIII", b"LND2", v, n, 0))
+        pos[:v//2].tofile(stream)
+    pos[v//2:].tofile(path.with_suffix(".xyz.bin"))
+    index = idx.reshape(-1)
+    index[:2*n].tofile(path.with_suffix(".faces.bin"))
+    with open(path.with_suffix(".more.bin"), "wb") as stream:
+        index[2*n:].tofile(stream)
         meta.astype("<u4").tofile(stream)
-    print("Indexed mesh:", len(pos), "positions,", len(idx), "triangles,", path.stat().st_size + faces_path.stat().st_size, "bytes")
+    print("Indexed mesh:", v, "positions,", n, "triangles,", 16+12*v+16*n, "bytes")

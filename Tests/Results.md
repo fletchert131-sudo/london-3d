@@ -1,3 +1,32 @@
+# London 1.7 · The Strand to Westminster · 29 December 2026
+
+The public app opens at the Shard. The preview used for these tests opened at Parliament at dusk. Both use the same model and renderer. All 5,552,912 approved London 1.6 faces were compared in order, including positions, materials, seeds and collision data. They are unchanged. The extension adds 6,282,308 faces. The mesh now holds 11,835,220 triangles in four files totalling 295,840,064 bytes. Two runs produced identical geometry, lighting, leaves and map data. The executable and both locally signed app configurations reproduced from a clean source archive.
+
+- All 3,480 directed flights passed at 30, 60 and 120 Hz and irregular frame intervals, covering 37,889,869 clearance samples and every approach. The original nine tour shots passed at 240 Hz. All keyboard destinations, pin and map selections and the photo control passed in the app window.
+- A street check first found a bus and a church corner in the way. After correcting the road alignment and parking, a 2.49 km route from Temple Bar along Whitehall to Westminster Bridge passed in both directions at 2.09 m. Both 1.09 km Fleet Street tracks still passed both ways.
+- At 2200 × 1237, the moving camera now uses 76% of each ray-grid dimension. Very small windows use native resolution. Still views and photographs always use native resolution. A settled view can stop submitting frames until the user interacts again. The window test keeps drawing continuously.
+- The timing change preceded expansion. With the Fleet Street geometry the daylight GPU median at Ludgate Hill dropped from 14.62 to 8.38 ms on the M5 Pro. The table compares both settings on the final Westminster geometry at the same size.
+
+Each cell shows median / 95th percentile GPU milliseconds for 24 measured frames after four warm-up frames. Run [Bench.swift](Bench.swift) with `--native` for full sampling and again without that argument for the normal setting. Across 28 views in four lights, all 112 moving medians fell. At native resolution 13 cases exceeded 16.67 ms at the 95th percentile. With motion scaling the largest 95th percentile was 12.33 ms at Ludgate Hill at sunset. These short tests exclude display and input latency.
+
+| Daylight view | Native | Moving |
+|---|---:|---:|
+| Ludgate Hill | 16.82 / 18.40 | 10.64 / 10.99 |
+| Fleet Street | 13.72 / 14.11 | 8.20 / 9.34 |
+| Royal Courts | 10.51 / 10.71 | 6.10 / 6.35 |
+| Somerset House | 12.15 / 12.56 | 7.02 / 7.27 |
+| The Strand | 19.79 / 21.18 | 11.41 / 12.21 |
+| Trafalgar Square | 10.98 / 11.19 | 6.38 / 7.30 |
+| Horse Guards | 7.94 / 9.39 | 5.15 / 5.87 |
+| Whitehall | 10.13 / 11.27 | 6.72 / 7.96 |
+| Westminster Abbey | 8.23 / 8.55 | 5.79 / 6.09 |
+| Big Ben | 8.11 / 8.55 | 5.64 / 5.97 |
+| Parliament | 7.45 / 7.82 | 5.06 / 6.35 |
+| London Eye | 6.61 / 6.76 | 4.63 / 4.89 |
+
+The first app run returned 3,388 displayed frames over 63.42 seconds, averaging 53.4 fps with a 6.75 second gap. A diagnostic build logged 10,867 render completions over 185.23 seconds, averaging 58.7 per second. The 19 intervals longer than 33.4 ms all coincided with synchronous test-only map screenshots. Its 60 fps of actual display covered only 20.12 visible seconds. The first gap did not recur in that trace and its cause is unconfirmed. A separate run missed the 34 second tour deadline during high system load.
+On the repeat, the same signed preview completed the whole 185.24 second presentation test and all controls. It displayed 10,889 frames at 58.8 fps, with a median and 95th percentile of 16.67 ms, a maximum interval of 216.67 ms and 26 intervals above 33.4 ms. Durations include saving the map images. This is one machine and workload.
+
 # London 1.6 · Ludgate Hill and Fleet Street · 29 December 2026
 
 The approved preview opened at Ludgate Hill at dusk. The public release starts at the Shard. The two parts of the indexed mesh total 138,747,396 bytes for 5,552,912 triangles. Their sizes are 49,900,804 and 88,846,592 bytes. Two complete runs produced identical meshes, lighting and leaf masks. A clean archive reproduced the app and the locally signed preview.

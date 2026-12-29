@@ -118,7 +118,7 @@ final class CityApp: NSObject, NSApplicationDelegate, NSWindowDelegate {
            let index = sites.firstIndex(where: { $0.name == name }) {
             pilot.camera = sites[index].view
             pilot.anchor = index
-            if ["Mansion House", "No 1 Poultry", "The Ned", "Cheapside", "St Mary-le-Bow", "St Paul’s", "Ludgate Hill", "Fleet Street"].contains(name) { r.light = 2 }
+            if ["Mansion House", "No 1 Poultry", "The Ned", "Cheapside", "St Mary-le-Bow", "St Paul’s", "Ludgate Hill", "Fleet Street", "Parliament", "Big Ben"].contains(name) { r.light = 2 }
             hud.help = false
         }
         if let i = args.firstIndex(of: "--live-check") {
@@ -232,6 +232,16 @@ final class CityApp: NSObject, NSApplicationDelegate, NSWindowDelegate {
         case 32: fly(17)
         case 34: fly(18)
         case 9: fly(19)
+        case 16: fly(20)
+        case 7: fly(21)
+        case 6: fly(22)
+        case 27: fly(23)
+        case 24: fly(24)
+        case 33: fly(25)
+        case 30: fly(26)
+        case 41: fly(27)
+        case 43: fly(28)
+        case 47: fly(29)
         case 15: play()
         case 46: toggleMap()
         case 4: hud.hiddenAll.toggle()
@@ -303,7 +313,7 @@ final class CityApp: NSObject, NSApplicationDelegate, NSWindowDelegate {
             let w = Int(stage.layer3D.drawableSize.width)
             let h = Int(stage.layer3D.drawableSize.height)
             let photo = r.texture(w, h)
-            r.render(pilot.camera, photo) { _ in
+            r.render(pilot.camera, photo, native: true) { _ in
                 DispatchQueue.global(qos: .userInitiated).async {
                     do {
                         try saveImage(photo, dst)

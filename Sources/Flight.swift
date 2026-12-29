@@ -69,17 +69,26 @@ struct CityMesh {
     let bytes: Data
     let indexOffset, count: Int
 
-    // Keep each part below 100 MiB. Validate both lengths against the header
+    // Keep each part below 100 MiB. Validate all lengths against the header
     // before joining the shared positions and triangle records for Metal.
     static func load(_ root: URL) throws -> CityMesh {
         let dir = root.appendingPathComponent("Model")
         let xyz = try Data(contentsOf: dir.appendingPathComponent("city.bin"), options: .mappedIfSafe)
         let faces = try Data(contentsOf: dir.appendingPathComponent("city.faces.bin"), options: .mappedIfSafe)
-        return try CityMesh(positions: xyz, faces: faces)
+        let rest = try Data(contentsOf: dir.appendingPathComponent("city.xyz.bin"), options: .mappedIfSafe)
+        let tail = try Data(contentsOf: dir.appendingPathComponent("city.more.bin"), options: .mappedIfSafe)
+        guard xyz.count >= 16, xyz.withUnsafeBytes({ raw in
+            let w = raw.bindMemory(to: UInt32.self)
+            let v = Int(w[1]), n = Int(w[2])
+            return xyz.count == 16 + 12 * (v / 2) && rest.count == 12 * (v - v / 2)
+                && faces.count == 8 * n && tail.count == 8 * n
+                && max(xyz.count, rest.count, faces.count) < 100 * 1024 * 1024
+        }) else { throw CocoaError(.fileReadCorruptFile) }
+        return try CityMesh(positions: xyz + rest, faces: faces + tail)
     }
 
     init(positions: Data, faces: Data) throws {
-        let limit = 100 * 1024 * 1024
+        let limit = 200 * 1024 * 1024
         guard positions.count >= 16, positions.count < limit, faces.count < limit,
               positions.withUnsafeBytes({ raw in
                   let w = raw.bindMemory(to: UInt32.self)
@@ -90,7 +99,7 @@ struct CityMesh {
 
     init(_ bytes: Data) throws {
         let invalid = CocoaError(.fileReadCorruptFile)
-        guard bytes.count >= 16 && bytes.count < 200 * 1024 * 1024 else { throw invalid }
+        guard bytes.count >= 16 && bytes.count < 400 * 1024 * 1024 else { throw invalid }
         let (offset, triangles) = try bytes.withUnsafeBytes { raw -> (Int, Int) in
             let w = raw.bindMemory(to: UInt32.self)
             let n = Int(w[1]), t = Int(w[2])
@@ -130,12 +139,12 @@ struct CityMesh {
 
 final class Solids {
     let radius: Float = 1.05
-    private let invCell: Float = 1 / 15
+    private let invCell: Float = 1 / 10
     private var grid = [Int: [Int32]]()
     private var faces: [Face] = []
     var size: Int { faces.count }
     private func cell(_ t: Float) -> Int { Int(floor(t * invCell)) }
-    private func key(_ x: Int, _ y: Int) -> Int { x * 10000 + y }
+    private func key(_ x: Int, _ y: Int, _ z: Int) -> Int { (x * 1024 + y) * 1024 + z }
 
     init(_ mesh: CityMesh) {
         faces.reserveCapacity(mesh.count)
@@ -156,13 +165,15 @@ final class Solids {
         let i = Int32(faces.count)
         faces.append(face)
         for x in cell(low.x)...cell(high.x) {
-            for y in cell(low.y)...cell(high.y) { grid[key(x, y), default: []].append(i) }
+            for y in cell(low.y)...cell(high.y) {
+                for z in cell(low.z)...cell(high.z) { grid[key(x, y, z), default: []].append(i) }
+            }
         }
     }
     private func nearest(_ p: V) -> (Float, V) {
         var best = radius * radius
         var out = V.zero
-        for i in grid[key(cell(p.x), cell(p.y))] ?? [] {
+        for i in grid[key(cell(p.x), cell(p.y), cell(p.z))] ?? [] {
             let f = faces[Int(i)]
             if max(f.a.z, f.b.z, f.c.z) < p.z - radius || min(f.a.z, f.b.z, f.c.z) > p.z + radius { continue }
             let v = p - f.closest(p)
@@ -180,11 +191,15 @@ final class Solids {
     func moved(_ from: V, by delta: V) -> V {
         var pos = from
         let n = max(1, Int(ceil(length(delta) / (radius * 0.42))))
-        let step = delta / Float(n)
-        for _ in 0..<n {
-            var p = pos + step
-            p.x = max(-1912, min(806, p.x))
-            p.y = max(-1050, min(892, p.y))
+        // On a long flight near Westminster the x coordinate exceeds 3 km.
+        // Adding a rounded step several hundred times drifts off the route.
+        // Track progress from the start, preserving any collision response.
+        var correction = V.zero
+        for i in 1...n {
+            let target = from + delta * (Float(i) / Float(n))
+            var p = target + correction
+            p.x = max(-3400, min(806, p.x))
+            p.y = max(-1520, min(892, p.y))
             let axis = normalize(XY(120,290))
             let loc = XY(p.x-575,p.y+635)
             let offset = abs(dot(loc,XY(axis.y,-axis.x)))
@@ -193,8 +208,11 @@ final class Solids {
             let span = max(0, min(1, (104-abs(station-182))/66))
             // Walk the Cheapside and Fleet Street corridor at street height. Keep the existing
             // altitude ramp on the river and the other sides of the map.
-            let west = min(max(0, 242 - abs(p.y - 435)) * 8.5, 1300)
-            let ramp = max(max(p.x, -p.x - west)-620, max(p.y-780,-p.y-743))
+            let fleet = min(max(0, 242 - abs(p.y - 435)) * 8.5, 1300)
+            let extensionWest = min(max(0, (-p.x - 1390) * 6), 2720)
+            let west = max(fleet, extensionWest)
+            let south = min(extensionWest, 721)
+            let ramp = max(max(p.x, -p.x - west)-620, max(p.y-780,-p.y-743-south))
             let outside = ramp * (1 - shoulder*span)
             let floor = max(1.75, min(132, outside * 0.52))
             p.z = max(floor, min(700, p.z))
@@ -209,6 +227,7 @@ final class Solids {
                 p.z = max(floor, p.z)
                 if length(p - pos) > radius * 0.95 { break }
             }
+            correction = pos - target
         }
         return pos
     }

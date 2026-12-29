@@ -406,6 +406,8 @@ def run():
     cheapside.draw()
     import fleet
     fleet.draw()
+    import west
+    west.draw()
     save()
 
 

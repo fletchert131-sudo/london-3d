@@ -32,7 +32,7 @@ private func symbol(_ name: String, _ x: CGFloat, _ y: CGFloat, _ size: CGFloat 
         respectFlipped: true, hints: nil)
 }
 func mapPoint(_ xy: XY) -> NSPoint {
-    NSPoint(x: 283 + CGFloat(xy.x) * 0.134, y: 230 - CGFloat(xy.y) * 0.134)
+    NSPoint(x: 577 + CGFloat(xy.x) * 0.134, y: 223 - CGFloat(xy.y) * 0.134)
 }
 class Atlas {
     var river = NSBezierPath(), buildings = NSBezierPath(), roads = NSBezierPath()
@@ -47,6 +47,13 @@ class Atlas {
         }
         for item in data["river"] as! [[[[Double]]]] { path(item[0], river) }
         for item in data["buildings"] as! [[Any]] { path((item[1] as! [[[Double]]])[0], buildings) }
+        let valley = url.deletingLastPathComponent().appendingPathComponent("west.json")
+        let tile = try JSONSerialization.jsonObject(with: Data(contentsOf: valley)) as! [String: Any]
+        for item in tile["water"] as! [[[[Double]]]] { path(item[0], river) }
+        for item in tile["plots"] as! [[Any]] { path((item[1] as! [[[Double]]])[0], buildings) }
+        for item in tile["roads"] as! [[Any]] where (item[0] as! Double) > 2.5 {
+            path(item[1] as! [[Double]], roads, closed: false)
+        }
         let streetURL = url.deletingLastPathComponent().appendingPathComponent("fleet.json")
         let street = try JSONSerialization.jsonObject(with: Data(contentsOf: streetURL)) as! [String: Any]
         for item in street["buildings"] as! [[Any]] {
@@ -86,15 +93,17 @@ final class Overlay: NSView {
         XY(-139, -610), XY(87, 485), XY(-255, -729), XY(153, 430), XY(290, 503), XY(-231, -208), XY(634, -493),
         XY(386, -344), XY(220, -377), XY(66, 144), XY(-197, 597), XY(-269, 394), XY(-340, 353), XY(-427, 381),
         XY(-388, 420), XY(-589, 433), XY(-629, 438), XY(-959, 426), XY(-1212, 451), XY(-1575, 483),
+        XY(-1983, 407), XY(-2301, 191), XY(-2522, 68), XY(-3015, -244), XY(-2956, -574), XY(-2887, -809), XY(-3005, -1166), XY(-2782, -1029), XY(-2786, -1170), XY(-2442, -735),
     ]
     let labelOrigins = [
         XY(145, 302), XY(291, 69), XY(145, 364), XY(324, 166), XY(323, 122), XY(91, 249),
         XY(302, 366), XY(325, 238), XY(303, 323), XY(309, 199), XY(149, 64), XY(194, 107),
         XY(179, 218), XY(178, 190), XY(173, 136), XY(68, 189), XY(18, 70), XY(79, 127),
         XY(13, 100), XY(14, 218),
+        XY(170, 125), XY(119, 161), XY(121, 200), XY(20, 235), XY(26, 274), XY(23, 310), XY(17, 364), XY(247, 342), XY(222, 372), XY(281, 300),
     ]
-    let shortcut = ["1","2","3","4","5","6","7","8","9","0","C","B","N","O","T","J","K","U","I","V"]
-    var mapCorner: NSPoint { NSPoint(x: bounds.width - 457, y: 44) }
+    let shortcut = ["1","2","3","4","5","6","7","8","9","0","C","B","N","O","T","J","K","U","I","V","Y", "X", "Z", "-", "=", "[", "]", ";", ",", "."]
+    var mapCorner: NSPoint { NSPoint(x: bounds.width - 751, y: 44) }
     var buttons: [NSRect] {
         [102, 104, 44, 44, 88].enumerated().map { index, width in
             NSRect(
@@ -102,14 +111,15 @@ final class Overlay: NSView {
                 height: 42)
         }
     }
-    var mapRect: NSRect { NSRect(origin: mapCorner, size: NSSize(width: 433, height: 426)) }
+    var mapRect: NSRect { NSRect(origin: mapCorner, size: NSSize(width: 727, height: 426)) }
     override var isFlipped: Bool { true }
     override var isOpaque: Bool { false }
     override func hitTest(_ point: NSPoint) -> NSView? { nil }
     func pinLabel(_ n: Int) -> NSRect {
         let p = labelOrigins[n]
         return NSRect(
-            x: CGFloat(p.x), y: CGFloat(p.y), width: [93, 106, 98, 98, 96, 114, 110, 94, 108, 113, 125, 111, 121, 106, 80, 101, 123, 84, 108, 110][n], height: 24)
+            x: CGFloat(p.x) + (n < 20 ? 294 : 0), y: CGFloat(p.y) - (n < 20 ? 7 : 0),
+            width: [93, 106, 98, 98, 96, 114, 110, 94, 108, 113, 125, 111, 121, 106, 80, 101, 123, 84, 108, 110, 110, 130, 105, 134, 115, 104, 146, 88, 99, 102][n], height: 24)
     }
     func pinAt(_ loc: NSPoint) -> Int? {
         let p = NSPoint(x: loc.x - mapCorner.x, y: loc.y - mapCorner.y)
@@ -130,11 +140,11 @@ final class Overlay: NSView {
         let tr = NSAffineTransform()
         tr.translateX(by: mapCorner.x, yBy: mapCorner.y)
         tr.concat()
-        card(NSRect(x: 0, y: 0, width: 433, height: 426), radius: 19, color: ink.withAlphaComponent(0.97))
+        card(NSRect(x: 0, y: 0, width: 727, height: 426), radius: 19, color: ink.withAlphaComponent(0.97))
         label("Choose a view", 20, 16, 17, .white, .semibold)
-        symbol("xmark", 396, 20, 14)
+        symbol("xmark", 690, 20, 14)
         let clip = NSBezierPath(
-            roundedRect: NSRect(x: 14, y: 53, width: 405, height: 346), xRadius: 12, yRadius: 12)
+            roundedRect: NSRect(x: 14, y: 53, width: 699, height: 346), xRadius: 12, yRadius: 12)
         NSColor(white: 1, alpha: 0.035).setFill()
         clip.fill()
         NSGraphicsContext.saveGraphicsState()
@@ -182,7 +192,7 @@ final class Overlay: NSView {
             label(key, r.minX + 8, r.minY + 5, 11, current ? ink : amber, .semibold, mono: true)
             label(sites[i].name, r.minX + 23, r.minY + 4.5, 11.5, current ? ink : .white, .medium)
         }
-        let pin = NSPoint(x: min(410, max(23, here.x)), y: min(394, max(59, here.y)))
+        let pin = NSPoint(x: min(704, max(23, here.x)), y: min(394, max(59, here.y)))
         let marker = NSBezierPath()
         for (i, a) in [0.0, 2.44, -2.44].enumerated() {
             let pt = NSPoint(x: pin.x + sin(heading + a) * 8, y: pin.y - cos(heading + a) * 8)
@@ -233,7 +243,7 @@ final class Overlay: NSView {
             label(
                 String(format: "%3d m", Int(app.pilot.camera.eye.z)), 177, H - 53, 12, amber, .medium, mono: true)
         }
-        if metrics || !message.isEmpty {
+        if !mapping && (metrics || !message.isEmpty) {
             let info =
                 message.isEmpty ? "\(fps) fps   ·   \(Int(app.stage.layer3D.drawableSize.width)) px" : message
             let w = CGFloat(info.count) * 7.8 + 32

@@ -22,7 +22,9 @@ struct Transfer {
         let u = ease(t)
         var v = start
         let elevated = lift > 0
-        let track = elevated ? ease((t - 0.255) / 0.49) : u
+        // Reach the Shard roof line before a cross-city flight starts moving sideways.
+        let shoulder: Float = distance > 1900 ? 0.275 : 0.255
+        let track = elevated ? ease((t - shoulder) / (1 - 2 * shoulder)) : u
         v.eye = start.eye + (end.eye - start.eye) * track
         if elevated {
             if t < 0.5 {

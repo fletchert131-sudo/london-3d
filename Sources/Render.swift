@@ -45,6 +45,16 @@ let sites = [
     Site("St Paul’s", V(-1132, 412.5, 43.2), V(-987, 423, 28.8), 59),
     Site("Ludgate Hill", V(-1261, 451.4, 2.11), V(-1184, 435.9, 11), 43),
     Site("Fleet Street", V(-1588, 477, 1.97), V(-1555, 484, 4.931), 46),
+    Site("Royal Courts", V(-1994, 372, 5), V(-1984, 408, 17), 66),
+    Site("Somerset House", V(-2294, 169, 3.3), V(-2268, 118, 11), 46),
+    Site("The Strand", V(-2623, 18, 3), V(-2560, 57, 6), 43),
+    Site("Trafalgar Square", V(-2978, -351, 57), V(-3021, -191, 21), 38),
+    Site("Horse Guards", V(-2901, -570, 10), V(-2955, -574, 16), 46),
+    Site("Whitehall", V(-2876, -833, 4), V(-2887, -808, 5), 40),
+    Site("Westminster Abbey", V(-3113, -1141, 24), V(-3054, -1166, 30), 64),
+    Site("Big Ben", V(-2683, -1007, 32), V(-2782, -1032, 44), 57),
+    Site("Parliament", V(-2548, -1016, 29), V(-2782, -1139, 29), 42),
+    Site("London Eye", V(-2681, -826, 35), V(-2441, -735, 56), 42),
 ]
 
 final class Renderer {
@@ -59,6 +69,12 @@ final class Renderer {
     let walls: Solids
     private var radiance = [MTLTexture]()
     private var history = [MTLTexture]()
+    private var spareHistory = [MTLTexture]()
+    private var spareGlow = [MTLTexture]()
+    // During movement, spend fewer rays on high-resolution screens and
+    // reconstruct at the drawable size. Static views and exports stay native.
+    var motionScale: Float = 0.76
+    private(set) var traceWidth = 0
     var frame = 0
     private var previous: CameraBlock?
     var reset = true
@@ -77,15 +93,16 @@ final class Renderer {
         func field(_ name: String, _ channels: Int) throws -> MTLTexture {
             let bytes = try Data(
                 contentsOf: root.appendingPathComponent("Model/" + name + ".bin"), options: .mappedIfSafe)
-            let width = name == "lighting" ? 2240 : 1600
-            guard bytes.count == width * 1600 * channels else { throw CocoaError(.fileReadCorruptFile) }
+            let width = name == "lighting" ? 3200 : 1600
+            let height = name == "lighting" ? 2000 : 1600
+            guard bytes.count == width * height * channels else { throw CocoaError(.fileReadCorruptFile) }
             let desc = MTLTextureDescriptor.texture2DDescriptor(
-                pixelFormat: channels == 4 ? .rgba8Unorm : .r8Unorm, width: width, height: 1600, mipmapped: false)
+                pixelFormat: channels == 4 ? .rgba8Unorm : .r8Unorm, width: width, height: height, mipmapped: false)
             desc.storageMode = .shared
             let tex = d.makeTexture(descriptor: desc)!
             bytes.withUnsafeBytes {
                 tex.replace(
-                    region: MTLRegionMake2D(0, 0, width, 1600), mipmapLevel: 0, withBytes: $0.baseAddress!,
+                    region: MTLRegionMake2D(0, 0, width, height), mipmapLevel: 0, withBytes: $0.baseAddress!,
                     bytesPerRow: width * channels)
             }
             return tex
@@ -168,20 +185,27 @@ final class Renderer {
             && last.up.w == tan(v.fov * Float.pi / 360)
     }
     @discardableResult func render(
-        _ view: Viewpoint, _ dst: MTLTexture, drawable: MTLDrawable? = nil,
+        _ view: Viewpoint, _ dst: MTLTexture, drawable: MTLDrawable? = nil, native: Bool = false,
         done: ((MTLCommandBuffer) -> Void)? = nil
     ) -> MTLCommandBuffer {
-        let w = dst.width
-        let h = dst.height
-        if history.first?.width != w || history.first?.height != h {
-            history = [texture(w, h, .rgba16Float), texture(w, h, .rgba16Float)]
-            radiance = (0..<2).map { _ in texture((w + 3) / 4, (h + 3) / 4, .rgba16Float) }
-            reset = true
-        }
-        let now = CameraBlock(view, w, h)
+        let now = CameraBlock(view, dst.width, dst.height)
         let prev = previous ?? now
         let motion =
             length(now.eye - prev.eye) + length(now.forward - prev.forward) * 90 + abs(now.up.w - prev.up.w) * 140
+        let moving = !native && !showMesh && motion >= 0.0005 && previous != nil
+        let factor = moving ? min(1, max(motionScale, 1280 / Float(dst.width))) : 1
+        let w = Int((Float(dst.width) * factor).rounded())
+        let h = Int((Float(dst.height) * factor).rounded())
+        traceWidth = w
+        if history.first?.width != w || history.first?.height != h {
+            swap(&history, &spareHistory)
+            swap(&radiance, &spareGlow)
+            if history.first?.width != w || history.first?.height != h {
+                history = [texture(w, h, .rgba16Float), texture(w, h, .rgba16Float)]
+                radiance = (0..<2).map { _ in texture((w + 3) / 4, (h + 3) / 4, .rgba16Float) }
+            }
+            reset = true
+        }
         settledFrames = motion < 0.0005 && !reset ? settledFrames + 1 : 0
         let n = frame % 16
         var u = Frame(
@@ -239,7 +263,7 @@ final class Renderer {
         let t = texture(width, height)
         reset = true
         for _ in 0..<samples {
-            let c = render(view, t)
+            let c = render(view, t, native: true)
             c.waitUntilCompleted()
             if let err = c.error { throw err }
         }

@@ -53,9 +53,9 @@ def lamps(mesh):
     import json
 
     data = json.loads((root / "Model/map.json").read_text())
-    size = 1600
-    width = 2240
-    cx = 1440
+    size = 2000
+    width = 3200
+    cx = 2400
     grid = 1.5
 
     def position(p):
