@@ -35,10 +35,10 @@ import Metal
                 if last != s.index {
                     r.light = lighting[s.index]
                     r.reset = true
-                    for _ in 0..<15 { r.render(s.camera, dst).waitUntilCompleted() }
+                    for _ in 0..<15 { r.render(s.camera, dst, native: true).waitUntilCompleted() }
                     last = s.index
                 }
-                let command = r.render(s.camera, dst)
+                let command = r.render(s.camera, dst, native: true)
                 command.waitUntilCompleted()
                 if let error = command.error { throw error }
                 frame.withUnsafeMutableBytes {

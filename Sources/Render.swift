@@ -59,6 +59,12 @@ final class Renderer {
     let walls: Solids
     private var radiance = [MTLTexture]()
     private var history = [MTLTexture]()
+    private var spareHistory = [MTLTexture]()
+    private var spareGlow = [MTLTexture]()
+    // During movement, spend fewer rays on high-resolution screens and
+    // reconstruct at the drawable size. Static views and exports stay native.
+    var motionScale: Float = 0.76
+    private(set) var traceWidth = 0
     var frame = 0
     private var previous: CameraBlock?
     var reset = true
@@ -168,20 +174,27 @@ final class Renderer {
             && last.up.w == tan(v.fov * Float.pi / 360)
     }
     @discardableResult func render(
-        _ view: Viewpoint, _ dst: MTLTexture, drawable: MTLDrawable? = nil,
+        _ view: Viewpoint, _ dst: MTLTexture, drawable: MTLDrawable? = nil, native: Bool = false,
         done: ((MTLCommandBuffer) -> Void)? = nil
     ) -> MTLCommandBuffer {
-        let w = dst.width
-        let h = dst.height
-        if history.first?.width != w || history.first?.height != h {
-            history = [texture(w, h, .rgba16Float), texture(w, h, .rgba16Float)]
-            radiance = (0..<2).map { _ in texture((w + 3) / 4, (h + 3) / 4, .rgba16Float) }
-            reset = true
-        }
-        let now = CameraBlock(view, w, h)
+        let now = CameraBlock(view, dst.width, dst.height)
         let prev = previous ?? now
         let motion =
             length(now.eye - prev.eye) + length(now.forward - prev.forward) * 90 + abs(now.up.w - prev.up.w) * 140
+        let moving = !native && !showMesh && motion >= 0.0005 && previous != nil
+        let factor = moving ? min(1, max(motionScale, 1280 / Float(dst.width))) : 1
+        let w = Int((Float(dst.width) * factor).rounded())
+        let h = Int((Float(dst.height) * factor).rounded())
+        traceWidth = w
+        if history.first?.width != w || history.first?.height != h {
+            swap(&history, &spareHistory)
+            swap(&radiance, &spareGlow)
+            if history.first?.width != w || history.first?.height != h {
+                history = [texture(w, h, .rgba16Float), texture(w, h, .rgba16Float)]
+                radiance = (0..<2).map { _ in texture((w + 3) / 4, (h + 3) / 4, .rgba16Float) }
+            }
+            reset = true
+        }
         settledFrames = motion < 0.0005 && !reset ? settledFrames + 1 : 0
         let n = frame % 16
         var u = Frame(
@@ -239,7 +252,7 @@ final class Renderer {
         let t = texture(width, height)
         reset = true
         for _ in 0..<samples {
-            let c = render(view, t)
+            let c = render(view, t, native: true)
             c.waitUntilCompleted()
             if let err = c.error { throw err }
         }

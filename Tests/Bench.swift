@@ -4,8 +4,9 @@ import Metal
 @main struct Run {
     static func main() throws {
         let r = try Renderer(root: URL(fileURLWithPath: FileManager.default.currentDirectoryPath))
+        if CommandLine.arguments.contains("--native") { r.motionScale = 1 }
         let out = r.texture(2200, 1237)
-        for light: Float in [0, 2, 3] {
+        for light: Float in [0, 1, 2, 3] {
             r.light = light
             for (name, view) in zip(
                 ["Shard", "City", "Gherkin", "Bridge", "Tower", "Ship", "Tree", "North bank", "Angel Court", "Bank junction", "Mansion House", "No 1 Poultry", "The Ned", "Cheapside", "St Mary-le-Bow", "St Paul’s", "Ludgate Hill", "Fleet Street"],
@@ -21,6 +22,7 @@ import Metal
                     var camera = view
                     camera.yaw += 0.002 * Float(i)
                     let c = r.render(camera, out)
+                    if i > 3 { precondition(r.traceWidth == Int((2200 * r.motionScale).rounded())) }
                     c.waitUntilCompleted()
                     if let e = c.error { throw e }
                     if i > 3 { times.append((c.gpuEndTime - c.gpuStartTime) * 1000) }

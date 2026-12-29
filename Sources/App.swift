@@ -303,7 +303,7 @@ final class CityApp: NSObject, NSApplicationDelegate, NSWindowDelegate {
             let w = Int(stage.layer3D.drawableSize.width)
             let h = Int(stage.layer3D.drawableSize.height)
             let photo = r.texture(w, h)
-            r.render(pilot.camera, photo) { _ in
+            r.render(pilot.camera, photo, native: true) { _ in
                 DispatchQueue.global(qos: .userInitiated).async {
                     do {
                         try saveImage(photo, dst)
