@@ -18,9 +18,14 @@ Hover beside the Shard, circle its open crown and drop down to the pavement on L
 
 ## Run it
 
-Use an Apple silicon Mac with macOS 26 or later and Metal ray tracing. An M3 or newer is recommended. Measured on an M5 Pro. London runs offline once you have the files.
+**Free to fly.** You don’t need a GitHub account or AI tokens. The app runs offline on an Apple silicon Mac with macOS 26 or later and Metal ray tracing. M3 or newer recommended.
 
-**Download the app.** Get [London.zip](../../releases/latest/download/London.zip), unzip it and open London. The app is signed locally and has no Apple notarisation. If macOS blocks it, review the source or [Apple’s guidance on opening an app from an unidentified developer](https://support.apple.com/guide/mac-help/open-a-mac-app-from-an-unidentified-developer-mh40616/mac). Only open software you trust.
+1. [Download London.zip](https://github.com/fletchert131-sudo/london-3d/releases/download/v1.0/London.zip), unzip it and open **London**.
+2. Press **R** for a tour or **7** to fly to Tower Bridge. Drag to look around and hold **W** to move forward.
+
+**Want to reuse it?** [Download the project](https://github.com/fletchert131-sudo/london-3d/archive/refs/tags/v1.0.zip) with the [model](Model/) and [source code](Sources/). The code uses the [MIT licence](LICENSE). The [map data has separate terms and credits](#map).
+
+The app is signed locally and has no Apple notarisation. If macOS blocks it, review the source or [Apple’s guidance on opening an app from an unidentified developer](https://support.apple.com/guide/mac-help/open-a-mac-app-from-an-unidentified-developer-mh40616/mac). Only open software you trust.
 
 **Or build from source** with Xcode 26 or the corresponding command line tools.
 
