@@ -169,6 +169,16 @@ import simd
             let reach: ClosedRange<Float> = y == 0 ? 5.87...6.1 : 3.21...3.44
             precondition(walls.clear(eye) && walls.clear(end) && reach.contains(distance))
         }
+        // Fly into the two projecting name boards and both leaves of the service gate.
+        for side: Float in [-1, 1] {
+            let eye = ned(-1.44, side * 8.7, 3.29)
+            let stop = walls.moved(eye, by: ned(-1.44, side * 3, 3.29) - eye)
+            let court = ned(0.05, -29.377 + side * 1.032, 1.577)
+            let gate = walls.moved(court, by: inward * 5)
+            precondition(walls.clear(eye) && walls.clear(stop) && (1.87...1.96).contains(length(stop - eye)))
+            precondition(walls.clear(court) && walls.clear(gate) && (2.72...2.84).contains(length(gate - court)))
+        }
+        print("The Ned hanging signs and both gate panels passed.")
         // Keep the pole approach short. A longer move can slide around the finial.
         let pole = walls.moved(ned(9.017, 0, 49), by: V(0, 0, -6.1))
         let pool = walls.moved(ned(23.318, 1.926, 49), by: V(0, 0, -25))

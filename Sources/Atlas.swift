@@ -68,7 +68,7 @@ final class Overlay: NSView {
     ]
     let labelOrigins = [
         XY(38, 306), XY(159, 63), XY(36, 360), XY(196, 143), XY(211, 98), XY(29, 225), XY(185, 368), XY(193, 247),
-        XY(186, 312), XY(188, 178), XY(20, 63), XY(97, 91), XY(15, 183), XY(6, 122), XY(9, 91),
+        XY(186, 312), XY(188, 178), XY(20, 63), XY(97, 91), XY(15, 183), XY(6, 121), XY(9, 91),
     ]
     var mapCorner: NSPoint { NSPoint(x: bounds.width - 342, y: 44) }
     var buttons: [NSRect] {
@@ -137,7 +137,17 @@ final class Overlay: NSView {
             let color: NSColor = current ? amber : .white
             let line = NSBezierPath()
             line.move(to: p)
-            line.line(to: NSPoint(x: r.midX, y: r.midY))
+            if i == 14 {
+                // Keep The Ned's leader in the gutter around No 1 Poultry.
+                let o = pinLabel(13)
+                let x = o.maxX + 3
+                line.line(to: NSPoint(x: x, y: o.maxY + 3))
+                line.line(to: NSPoint(x: x, y: o.minY - 3))
+                line.line(to: NSPoint(x: r.maxX - 6, y: o.minY - 3))
+                line.line(to: NSPoint(x: r.maxX - 11, y: r.maxY))
+            } else {
+                line.line(to: NSPoint(x: r.midX, y: r.midY))
+            }
             color.setStroke()
             color.setFill()
             line.lineWidth = 1

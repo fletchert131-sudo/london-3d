@@ -3,12 +3,12 @@ pp. 1, 2, 34 and 40. Local x runs into the banking hall, y up Poultry
 towards Cheapside. Measured footprint, interpreted vertical detail.
 """
 
-from math import pi, tau, sin, cos, hypot, atan2
-from shapely import Point, Polygon, box
-from bank_forms import Frame, BRONZE, BLACK, TRIM, RECESS, LANTERN, SLATE
-from poultry import solid
+from math import atan2, cos, hypot, pi, sin, tau
+
+from bank_forms import BLACK, BRONZE, LANTERN, RECESS, SLATE, TRIM, Frame
 from mesh import data, quad, tri
-from lettering import letters
+from poultry import solid
+from shapely import Point, Polygon, box
 
 hall = Frame(-393.135965, 399.553691, atan2(0.966735681, 0.255777487), key=1900)
 ASH, CREAM, BASE, HALL, SASH, BRASS, POOL, WINE, VERDIGRIS, IRON = range(161, 171)
@@ -335,23 +335,74 @@ def sign(f):
             )
         for z in [3.017, 3.443]:
             f.rail((0, v, z + rise(v)), (0, u, z + rise(u)), 0.118, IRON)
-    for a in [0, pi]:
-        for k, ch in enumerate("THE NED"):
-            if ch == " ":
-                continue
-            t = (k - 3) * 0.231
-            letters(
-                f.child(0, 0, a),
-                ch,
-                -0.069,
-                -t,
-                3.127 + rise(t),
-                0.164,
-                0.194,
-                BRASS,
-                serif=True,
-                weight=0.146,
-            )
+    # Folded swallowtails below the arched banner.
+    for side in (-1, 1):
+        for x in (-0.041, 0.041):
+
+            def corner(u, z, x=x, side=side):
+                return (x, side * u, z)
+
+            f.face(corner(0.671, 3.099), corner(0.98, 3.037), corner(1.124, 2.88), corner(0.737, 2.86), IRON)
+            f.face(corner(0.737, 2.86), corner(1.124, 2.88), corner(1.194, 2.697), corner(0.776, 2.792), IRON)
+        for z in (3.83, 4.48):
+            for dz in (-0.07, 0.07):
+                f.rail((0, side * 0.77, z + dz), (0, side * 0.558, z - dz), 0.019, IRON)
+    for angle in (0, pi):
+        gild(f.child(0, 0, angle), rise)
+
+
+def gild(f, rise):
+    # Painted Roman capitals. Bend the tops and the baseline with the ribbon.
+    for ch, t in zip("THENED", (-0.717, -0.476, -0.243, 0.161, 0.402, 0.642)):
+
+        def point(u, v, t=t):
+            y = t + 0.199 * (u - 0.5)
+            return (-0.066, -y, 3.117 + rise(y) + 0.216 * v)
+
+        def fill(a, b, c, d):
+            f.face(point(*a), point(*b), point(*c), point(*d), BRASS)
+
+        def bar(x, y, r, z):
+            fill((x, y), (r, y), (r, z), (x, z))
+
+        def stem(x, w=0.162):
+            bar(x - w / 2, 0.046, x + w / 2, 0.954)
+            for y, v in ((0, 0.088), (1, 0.912)):
+                fill((x - 0.184, y), (x + 0.184, y), (x + w / 2, v), (x - w / 2, v))
+
+        if ch == "T":
+            # Wide head with downturned ends and a narrow, flared foot.
+            bar(-0.035, 0.879, 1.035, 1)
+            bar(0.406, 0.04, 0.594, 0.89)
+            fill((-0.035, 0.73), (0.018, 0.73), (0.142, 0.89), (-0.035, 0.89))
+            fill((1.035, 0.73), (0.982, 0.73), (0.858, 0.89), (1.035, 0.89))
+            fill((0.324, 0), (0.676, 0), (0.594, 0.084), (0.406, 0.084))
+        elif ch == "H":
+            stem(0.176)
+            stem(0.824)
+            bar(0.24, 0.454, 0.76, 0.554)
+        elif ch == "E":
+            stem(0.189)
+            for y, z in ((0, 0.118), (1, 0.882)):
+                bar(0.187, y, 0.921, z)
+                fill((0.757, z), (0.921, z), (0.921, y + 2 * (z - y)), (0.879, y + 2 * (z - y)))
+            bar(0.227, 0.451, 0.761, 0.548)
+            bar(0.709, 0.385, 0.785, 0.614)
+        elif ch == "N":
+            stem(0.153, 0.103)
+            stem(0.833, 0.103)
+            fill((0.092, 1), (0.279, 1), (0.884, 0), (0.731, 0))
+        else:
+            stem(0.156)
+            for y, z in ((0, 0.097), (1, 0.903)):
+                bar(0.151, y, 0.446, z)
+
+            def bowl(j, inner):
+                a = pi * (j / 18 - 0.5)
+                return (0.44 + (0.361 if inner else 0.54) * cos(a), 0.5 + (0.404 if inner else 0.5) * sin(a))
+
+            for j in range(18):
+                fill(bowl(j, 0), bowl(j + 1, 0), bowl(j + 1, 1), bowl(j, 1))
 
 
 def trolley(f):
@@ -469,7 +520,7 @@ def entrance():
             f.ball(-1.167, y, 1.19, 0.066, 0.066, 0.066, BRASS)
         for j in range(12):
 
-            def p(k):
+            def p(k, s=s):
                 return (-1.167, s * (2.72 + k * 1.717 / 12), 1.143 - 0.259 * sin(k * pi / 12))
 
             f.rail(p(j), p(j + 1), 0.042, WINE)
@@ -576,7 +627,7 @@ def envelope():
         light(g, 0, 24.369, 1.423, 2.801, SASH, 3, 5, 1.228)
     # A quiet secondary order follows the rear footprint, without rebuilding the adjoining blocks.
     pts = list(footprint.simplify(0.29).exterior.coords)
-    for (x, y), (u, v) in zip(pts, pts[1:]):
+    for (x, y), (u, v) in zip(pts, pts[1:]):  # noqa: RUF007 - Python 3.9
         length = hypot(u - x, v - y)
         if min(x, u) < 13.72 or length < 5:
             continue
@@ -638,7 +689,7 @@ def crown():
     for i in range(20):
         g = f.child(x, 0, tau * i / 20)
 
-        def point(j, a):
+        def point(j, a, g=g):
             t = j * pi / 16
             return g.p(2.273 * cos(t) * cos(a), 2.273 * cos(t) * sin(a), 36.612 + 1.192 * sin(t))
 
@@ -723,7 +774,7 @@ def terrace():
                 a = k * tau / 16
                 b = (k + 1) * tau / 16
 
-                def edge(t, h=0):
+                def edge(t, h=0, g=g):
                     return g.p(1.748 * cos(t), 1.748 * sin(t), 2.774 + h)
 
                 m = WINE if k % 2 == 0 else CREAM
@@ -758,7 +809,7 @@ def terrace():
                 a = i * tau / 18
                 h = g.child(0, 0, a)
 
-                def leaf(j, s):
+                def leaf(j, s, i=i, h=h):
                     t = j / 6
                     return h.p(
                         t * (0.656 + 0.198 * cos(i * 17)),
