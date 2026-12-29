@@ -426,7 +426,7 @@ def lyceum():
             )
     mass(f, 0.6, 6, -11.2, 11.2, 13.17, 14.9, 203)
     pediment(f, 0.75, 15.5, 22.4, 3.7, 8.2, 203)
-    letters(f, "LYCEUM THEATRE", 0.5, 0, 13.55, 12.5, 0.95, 205, serif=True)
+    letters(f, "LYCEUM THEATRE", 0.5, 0, 13.529, 13.83, 1.043, 205, weight=0.129)
     w = f.child(6, 0)
     for k in range(3):
         block(w, 0, 0, G + k * 0.16, 15, 2.1 - k * 0.6, 0.16, 212)

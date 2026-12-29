@@ -243,7 +243,7 @@ final class Overlay: NSView {
             label(
                 String(format: "%3d m", Int(app.pilot.camera.eye.z)), 177, H - 53, 12, amber, .medium, mono: true)
         }
-        if metrics || !message.isEmpty {
+        if !mapping && (metrics || !message.isEmpty) {
             let info =
                 message.isEmpty ? "\(fps) fps   ·   \(Int(app.stage.layer3D.drawableSize.width)) px" : message
             let w = CGFloat(info.count) * 7.8 + 32

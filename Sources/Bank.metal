@@ -148,8 +148,8 @@ inline Finish bankSurface(float3 p, float3 n, float3 d, int m, uint id, float fp
             a.glass=m==182?.013:.075;
             if(m==181 && p.x < -1900.){
                 float oxide=noise(uv*5.4);
-                a.albedo=mix(float3(.106,.067,.031),float3(.039,.111,.084),oxide)*wear;
-                a.glass=.116-.074*oxide;
+                a.albedo=mix(float3(.082,.061,.041),float3(.054,.09,.073),oxide)*wear;
+                a.glass=.049-.033*oxide;
             }
             a.emission=a.albedo*.179*night*honey;
         } else if(m<=190) {
