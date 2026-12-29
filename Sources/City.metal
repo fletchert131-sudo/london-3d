@@ -95,7 +95,7 @@ inline bool shade(World world, float3 p, float3 d, float maxDist = 1900.) {
 }
 constexpr sampler groundSampler(coord::normalized, address::clamp_to_edge, filter::linear);
 inline float2 atlasUV(float2 p) { return .5 + p * float2(1., -1.) / 4800.; }
-inline float2 lampUV(float2 p) { return (float2(2160.,1200.)+float2(p.x,-p.y))/float2(3360.,2400.); }
+inline float2 lampUV(float2 p) { return (float2(3600.,1200.)+float2(p.x,-p.y))/float2(4800.,3000.); }
 inline float lanterns(float2 p, thread const Day &l) { return l.lamps.sample(groundSampler, lampUV(p)).x; }
 inline float3 skyline(float3 p, float3 d, float3 base, float3 hazeSky, float ridge, thread const Day &l) {
     if (d.z > .026 || d.z < -.26)
@@ -152,8 +152,8 @@ inline float3 beyond(float3 p, float3 d, thread const Day &l, bool detail) {
     // At the western join, march past the detailed street tile before sampling distant roofs.
     float2 ray = select(d.xy, float2(.0001), abs(d.xy) < .0001);
     float2 exitPoint = p.xy + start * d.xy;
-    if (exitPoint.x <= -1389.99 && exitPoint.x > -1912. && exitPoint.y > 119. && exitPoint.y < 724.) {
-        float2 limit = (select(float2(-1912.,119.), float2(-1390.,724.), ray >= 0.) - p.xy) / ray;
+    if (exitPoint.x <= -1389.99 && exitPoint.x > -3570. && exitPoint.y > -1660. && exitPoint.y < 784.) {
+        float2 limit = (select(float2(-3570.,-1660.), float2(-1390.,784.), ray >= 0.) - p.xy) / ray;
         start = max(start, min(limit.x,limit.y));
         if (ray.x > 0. && limit.x < limit.y)
             start = max(start,min(border.x,border.y));
@@ -257,7 +257,7 @@ struct Finish {
 #include "Windows.metal"
 #include "Bank.metal"
 inline Finish building(float3 p, float3 n, float3 d, int m, uint id, float fp, thread const Day &l) {
-    if (m >= 104 && m <= 210) return bankSurface(p,n,d,m,id,fp,l);
+    if (m >= 104 && m <= 220) return bankSurface(p,n,d,m,id,fp,l);
     Finish a = {float3(.25), float3(0), 0., .5};
     float v = rand(id);
     float x = abs(n.z) < .99 ? dot(p.xy, normalize(float2(-n.y, n.x))) : p.x;
@@ -863,7 +863,7 @@ inline float3 city(float3 eye, float3 d, World world, FaceTable faces, thread co
         cut && ((bank.x < .006 && bank.w > .03) ||
                 (abs(p.x) < 1462. && abs(p.y + (p.x > 0. ? 723. : 55.)) < (p.x > 0. ? 117. : 92.)));
     if (water > 0 && water < t && d.z < 0. &&
-        (continuation || (abs(p.x) < 1392. && p.y < 1446. && p.y > -1436.))) {
+        (continuation || (p.x < -1389. && p.x > -3570. && p.y < 784. && p.y > -1660.) || (abs(p.x) < 1392. && p.y < 1446. && p.y > -1436.))) {
         t = water;
         float2 s = p.xy * float2(.31, .832);
         s += float2(noise(p.xy * .168), noise(p.xy * .22 + 42.)) * .967;

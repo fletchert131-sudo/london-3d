@@ -9,11 +9,12 @@ import Metal
         for light: Float in [0, 1, 2, 3] {
             r.light = light
             for (name, view) in zip(
-                ["Shard", "City", "Gherkin", "Bridge", "Tower", "Ship", "Tree", "North bank", "Angel Court", "Bank junction", "Mansion House", "No 1 Poultry", "The Ned", "Cheapside", "St Mary-le-Bow", "St Paul’s", "Ludgate Hill", "Fleet Street"],
+                ["Shard", "City", "Gherkin", "Bridge", "Tower", "Ship", "Tree", "North bank", "Angel Court", "Bank junction", "Mansion House", "No 1 Poultry", "The Ned", "Cheapside", "St Mary-le-Bow", "St Paul’s", "Ludgate Hill", "Fleet Street", "Royal Courts", "Somerset House", "The Strand", "Trafalgar Square", "Horse Guards", "Whitehall", "Westminster Abbey", "Big Ben", "Parliament", "London Eye"],
                 [
                     sites[0].view, sites[1].view, sites[4].view, sites[5].view, sites[6].view, sites[8].view,
                     Viewpoint(V(91, 109, 2), V(61, 135, 14), 69),
                     Viewpoint(V(215, -262, 10), V(140, 222, 31), 43), sites[10].view, sites[11].view, sites[12].view, sites[13].view, sites[14].view, sites[15].view, sites[16].view, sites[17].view, sites[18].view, sites[19].view,
+                    sites[20].view, sites[21].view, sites[22].view, sites[23].view, sites[24].view, sites[25].view, sites[26].view, sites[27].view, sites[28].view, sites[29].view,
                 ])
             {
                 var times: [Double] = []

@@ -45,6 +45,16 @@ let sites = [
     Site("St Paul’s", V(-1132, 412.5, 43.2), V(-987, 423, 28.8), 59),
     Site("Ludgate Hill", V(-1261, 451.4, 2.11), V(-1184, 435.9, 11), 43),
     Site("Fleet Street", V(-1588, 477, 1.97), V(-1555, 484, 4.931), 46),
+    Site("Royal Courts", V(-1994, 372, 5), V(-1984, 408, 17), 66),
+    Site("Somerset House", V(-2294, 169, 3.3), V(-2268, 118, 11), 46),
+    Site("The Strand", V(-2623, 18, 3), V(-2560, 57, 6), 43),
+    Site("Trafalgar Square", V(-2978, -351, 57), V(-3021, -191, 21), 38),
+    Site("Horse Guards", V(-2901, -570, 10), V(-2955, -574, 16), 46),
+    Site("Whitehall", V(-2876, -833, 4), V(-2887, -808, 5), 40),
+    Site("Westminster Abbey", V(-3113, -1141, 24), V(-3054, -1166, 30), 64),
+    Site("Big Ben", V(-2683, -1007, 32), V(-2782, -1032, 44), 57),
+    Site("Parliament", V(-2548, -1016, 29), V(-2782, -1139, 29), 42),
+    Site("London Eye", V(-2681, -826, 35), V(-2441, -735, 56), 42),
 ]
 
 final class Renderer {
@@ -83,15 +93,16 @@ final class Renderer {
         func field(_ name: String, _ channels: Int) throws -> MTLTexture {
             let bytes = try Data(
                 contentsOf: root.appendingPathComponent("Model/" + name + ".bin"), options: .mappedIfSafe)
-            let width = name == "lighting" ? 2240 : 1600
-            guard bytes.count == width * 1600 * channels else { throw CocoaError(.fileReadCorruptFile) }
+            let width = name == "lighting" ? 3200 : 1600
+            let height = name == "lighting" ? 2000 : 1600
+            guard bytes.count == width * height * channels else { throw CocoaError(.fileReadCorruptFile) }
             let desc = MTLTextureDescriptor.texture2DDescriptor(
-                pixelFormat: channels == 4 ? .rgba8Unorm : .r8Unorm, width: width, height: 1600, mipmapped: false)
+                pixelFormat: channels == 4 ? .rgba8Unorm : .r8Unorm, width: width, height: height, mipmapped: false)
             desc.storageMode = .shared
             let tex = d.makeTexture(descriptor: desc)!
             bytes.withUnsafeBytes {
                 tex.replace(
-                    region: MTLRegionMake2D(0, 0, width, 1600), mipmapLevel: 0, withBytes: $0.baseAddress!,
+                    region: MTLRegionMake2D(0, 0, width, height), mipmapLevel: 0, withBytes: $0.baseAddress!,
                     bytesPerRow: width * channels)
             }
             return tex

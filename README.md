@@ -1,8 +1,16 @@
-# London · The Shard and the City
+# London · From the City to Westminster
 
-**New in London 1.6** · Press **I** for Ludgate Hill or **V** for Fleet Street. Press **U** for St Paul’s, **0** for the Walkie Talkie or **L** to change the light.
+**Private Westminster preview** · Use **M** to open the 30 views. The review app starts on the bridge at dusk. Ordinary builds start at the Shard. The public 1.6 download covers the route as far as Fleet Street.
 
-Hover beside the Shard, circle its open crown and drop down to the pavement on London Bridge. Every view is rendered locally on the Mac, including the skyline reflected in the glass. The map covers 1.48 × 1.77 km across the Thames.
+## The Strand to the Palace
+
+Start with the [Royal Courts](Tools/courts.py) opposite the shops near Temple Bar. Look west past [St Clement Danes and St Mary le Strand](Tools/temple.py). Enter [Somerset House](Tools/aldwych.py) through the central arches, then turn into Savoy Court to see the theatre clock and the gilded knight. The trade names and window displays are illustrative.
+
+At [Trafalgar Square](Tools/trafalgar.py), look up at the [cast lions and reliefs](Tools/castings.py) from the steps of Nelson’s Column. Follow [Whitehall](Tools/horse.py) past Horse Guards, Banqueting House and the Cenotaph. The gate on Downing Street is closed in this scene. The street and the door at No. 10 can be seen from above.
+
+Walk onto [Westminster Bridge](Tools/thames.py) for the [clock faces](Tools/elizabeth.py), then rise above the Thames to see [the three towers of Parliament](Tools/palace.py), [the Abbey](Tools/abbey.py), County Hall and the London Eye. Use **L** to change the light. The clock, fountains, flags, vehicles and wheel are fixed, and the architecture and street layout are interpretations.
+
+Hover beside the Shard, circle its open crown and drop down to the pavement on London Bridge. Every view is rendered locally on the Mac, including the skyline reflected in the glass. The original 1.48 × 1.77 km study now continues through the West End to Westminster.
 
 [![The Shard in evening light, looking north across the river](Gallery/Shard.png)](Gallery/Flight.mp4)
 
@@ -87,7 +95,7 @@ The [junction](Tools/bank_street.py) follows the mapped approaches, informed by 
 
 ## One Angel Court
 
-Press **C** to visit One Angel Court near Bank. Press **L** to see the office grid after dark. The ten number keys and the tour keep their existing routes. The western flight area now extends to the cathedral.
+Press **C** to visit One Angel Court near Bank. Press **L** to see the office grid after dark. The ten number keys and the tour keep their existing routes. The western flight area now extends to Westminster.
 
 The [tower model](Tools/angel_court.py) uses the mapped 101 m part above the original lower footprint. Its curved glass returns, entrance taper, perforated roof screen and two terraced wings follow [Focchi’s photographs and details](https://www.focchi.it/downloads/4948/66/Angel_Court_brochure.pdf). The 2.75 m corner radius, door hardware, roof equipment, plants, garden layout, floor heights and office interiors are interpretations. In the triangle pack, glass and screen faces 96 and 97 encode the bay, subdivision and turn in the seed lane for smooth reflections.
 
@@ -136,6 +144,16 @@ Try **Tour** for nine camera moves in the selected light. The film above follows
 | U | St Paul’s from the west |
 | I | Ludgate Hill |
 | V | Fleet Street |
+| Y | Royal Courts |
+| X | Somerset House |
+| Z | The Strand |
+| Minus | Trafalgar Square |
+| Equals | Horse Guards |
+| Left bracket | Whitehall |
+| Right bracket | Westminster Abbey |
+| Semicolon | Big Ben |
+| Comma | Houses of Parliament |
+| Full stop | London Eye |
 | C | One Angel Court |
 | M or 1–9 and 0 | Choose a view on the map or fly to it directly. 7 is Tower Bridge, 9 is HMS Belfast and 0 is the Walkie Talkie |
 | R | Start or stop the tour |
@@ -149,7 +167,7 @@ Try **Tour** for nine camera moves in the selected light. The film above follows
 
 ## Inside the model
 
-The scene packs 5,552,912 triangles into an indexed mesh. Python builds the geometry. Swift loads the packed data and Metal traces rays through the scene. At Tower Bridge you can follow the road through both arches. The height limit near the edge of the map eases over the bridge, while the stonework still blocks the camera.
+The scene packs 11,740,782 triangles into an indexed mesh. Python builds the geometry. Swift loads the packed data and Metal traces rays through the scene. At Tower Bridge you can follow the road through both arches. The height limit near the edge of the map eases over the bridge, while the stonework still blocks the camera.
 
 * [The landmarks](Tools/landmarks.py) include the Shard’s overlapping blades, the Gherkin’s staggered triangular glazing and six dark spirals, the braces on the Leadenhall Building, the sky garden at 20 Fenchurch Street and the Scalpel's angled roof. [Stepped towers](Tools/centre.py) combine several surveyed outlines. The [station and river](Tools/detail.py) use custom geometry.
 * [Tower Bridge](Tools/bridge.py) has octagonal turrets, separate suspension chords, two high walkways and open road arches. [HMS Belfast](Tools/belfast.py) has a hull built from cross sections, lattice masts, four main gun turrets, deck lighting, two funnels and a gangway to the south bank. She stays moored. Reference photographs from [Tower Bridge](https://www.towerbridge.org.uk/stories/top-facts-of-tower-bridge), [Rafael Viñoly Architects](https://www.rvapc.com/works/20-fenchurch-street/) and [Imperial War Museums](https://www.iwm.org.uk/visits/hms-belfast) informed the forms.
@@ -168,9 +186,11 @@ The prepared model, light field, leaf masks and sky program are included. Build 
 open London.app
 ```
 
-For the camera and collision checks, run `./check.sh`. To exercise the installed window, run `London.app/Contents/MacOS/London --live-check .build/window-check`. It drives its own window, writes the test image and timing report there, then closes. For a still use `London.app/Contents/MacOS/London --photo 1 1920 0 .build/view.png`. The arguments are view, width, lighting index and output file. View 10 corresponds to key 0 with 11 for C, 12 for B, 19 for I and 20 for V. Lights run from 0 for sunset to 3 for night. The optional `./capture.sh` streams the in-app tour to FFmpeg for a 1080p60 MP4.
+For the camera and collision checks, run `./check.sh`. To exercise the installed window, run `London.app/Contents/MacOS/London --live-check .build/window-check`. It drives its own window, writes the test image and timing report there, then closes. For a still use `London.app/Contents/MacOS/London --photo 1 1920 0 .build/view.png`. The arguments are view, width, lighting index and output file. View 10 corresponds to key 0 with 11 for C, 12 for B, 19 for I and 20 for V. The ten new views follow the table above, from 21 for Royal Courts to 30 for the London Eye. Lights run from 0 for sunset to 3 for night. The optional `./capture.sh` streams the in-app tour to FFmpeg for a 1080p60 MP4.
 
-Regenerate the triangle pack with `python Tools/centre.py` after installing [the dependencies](Tools/requirements.txt) in an isolated environment. This reads Model/map.json, Model/horizon.json and Model/fleet.json and writes Model/city.bin, Model/city.faces.bin, Model/lighting.bin and Model/leaves.bin. The light field contains direct light, indirect light, entrance lighting and ground occlusion. The leaf atlas contains four variations with mipmaps generated on load. Rebuild the app afterwards. The GPU and the camera read the same little-endian mesh. The two mesh files join in that order. The first contains the header and positions. The second contains indices and face records. The 16-byte header holds the four bytes `LND2`, two UInt32 counts for positions and triangles, and a zero UInt32. Float32 XYZ triples come first, then three UInt32 position indices per triangle. The final array holds one UInt32 per face with an eight-bit material, a sixteen-bit seed and a collision bit at bit 24. The 1.0 reader expects the older layout. Keep the app and model at matching versions.
+The [renderer](Sources/Render.swift) reduces the ray grid during movement in large windows. It restores native sampling at rest and for photographs. Run the [GPU pan test](Tests/Bench.swift) with and without `--native` to compare both modes.
+
+Regenerate the triangle pack with `python Tools/centre.py` after installing [the dependencies](Tools/requirements.txt) in an isolated environment. This reads Model/map.json, Model/horizon.json, Model/fleet.json and Model/west.json and writes Model/city.bin, Model/city.xyz.bin, Model/city.faces.bin, Model/city.more.bin, Model/lighting.bin and Model/leaves.bin. The light field contains direct light, indirect light, entrance lighting and ground occlusion. The leaf atlas contains four variations with mipmaps generated on load. Rebuild the app afterwards. The GPU and the camera read the same little-endian mesh. The four mesh files join in that order. The first two contain the header and positions. The last two contain indices and face records. The 16-byte header holds the four bytes `LND2`, two UInt32 counts for positions and triangles, and a zero UInt32. Float32 XYZ triples come first, then three UInt32 position indices per triangle. The final array holds one UInt32 per face with an eight-bit material, a sixteen-bit seed and a collision bit at bit 24. The 1.0 reader expects the older layout. Keep the app and model at matching versions.
 
 ## Licence
 
@@ -182,4 +202,4 @@ Model/map.json contains the cutout. Coordinates are local east, north in metres 
 
 © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/). Map database offered under ODbL 1.0. [Greater London extract](https://download.geofabrik.de/europe/united-kingdom/england/greater-london.html) from Geofabrik, retrieved 27 December 2026 for the original tiles and 29 December 2026 for Fleet Street. Contains Environment Agency information © Environment Agency and/or database right. [DSM](https://www.data.gov.uk/dataset/cf3f1137-c12b-44a1-a835-e80fe4a60b92/lidar-composite-dsm-2022-1m) and [DTM](https://www.data.gov.uk/dataset/01b3ee39-da3f-47b6-83da-dc98e73a461f/lidar-composite-dtm-1m), 2022 composites under [Open Government Licence v3.0](https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/). Credit sources in any viewer.
 
-To regenerate, use an isolated Python 3.9 environment with Tools/requirements.txt. In a scratch directory with the extract as london.osm.pbf run Tools/ways.py, Tools/areas.py, Tools/surfaces.py and Tools/prepare.py in that order via absolute paths. To also regenerate the surrounding scenery, copy the resulting survey.json and areas.json into a second empty scratch directory. In that directory run Tools/surfaces.py with `--backdrop`, then Tools/backdrop.py and Tools/horizon.py, all by absolute path. The two elevation grids in this directory cover a larger region. With the surrounding scenery ready, run Tools/fleet_map.py by absolute path from a directory containing the Fleet Street extract named london.osm.pbf. Run Tools/centre.py before building. Refreshing the extract can change results.
+To regenerate, use an isolated Python 3.9 environment with Tools/requirements.txt. In a scratch directory with the extract as london.osm.pbf run Tools/ways.py, Tools/areas.py, Tools/surfaces.py and Tools/prepare.py in that order via absolute paths. To also regenerate the surrounding scenery, copy the resulting survey.json and areas.json into a second empty scratch directory. In that directory run Tools/surfaces.py with `--backdrop`, then Tools/backdrop.py and Tools/horizon.py, all by absolute path. The two elevation grids in this directory cover a larger region. With the surrounding scenery ready, run Tools/fleet_map.py by absolute path from a directory containing the Fleet Street extract named london.osm.pbf. Run Tools/west_map.py from a folder containing the 28 December 2026 Greater London extract named london.osm.pbf to recreate the extension. Run Tools/centre.py before building. Refreshing the extract can change results.

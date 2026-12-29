@@ -1,4 +1,4 @@
-// Materials 104–210 correspond to bank_forms.py, mansion.py, poultry.py, ned.py, wren.py cheapside.py and press.py. Stone and metal
+// Materials 104–220 correspond to bank_forms.py, mansion.py, poultry.py, ned.py, wren.py cheapside.py and press.py. Stone and metal
 // use real turns for the principal highlights. Fade the finer detail over distance.
 inline Finish bankSurface(float3 p, float3 n, float3 d, int m, uint id, float fp, thread const Day &l) {
     float2 e = float2(.983826,.179123);
@@ -13,6 +13,36 @@ inline Finish bankSurface(float3 p, float3 n, float3 d, int m, uint id, float fp
     // floodlights fall away between projecting cornices and pilasters.
     // Fleet Street. Separate the polished black glass and stainless steel of
     // the Express from recessed timber sashes on earlier, narrower plots.
+    // Westminster. Ashlar blocks, patinated copperwork, dials and painted iron.
+    if(m>=211) {
+        if(m==220){a.albedo=float3(.81,.837,.888);a.emission=float3(1.46,.048,.074)*l.dusk;return a;}
+        if(m==219){a.albedo=float3(.69,.04,.037);a.emission=float3(1.66,.031,.03)*l.dusk; return a;}
+        float2 uv=abs(n.z)>.91 ? p.xy : float2(s,p.z);
+        float age=.92+.12*noise(uv*float2(3.1,.18))+.13*fine*(noise(uv*25.)-.5);
+        float halo=.38+.42*noise(p.xy*.42)+.22*noise(uv*.13);
+        if(m<=212) {
+            float row=uv.y/.415;
+            float joint=uv.x/.91+.5*fmod(floor(row),2.);
+            float seams=max(gridLine(row,.029,1.1*fp),gridLine(joint,.014,.48*fp));
+            float3 stone=(m==211 ? float3(.592,.408,.248) : float3(.49,.449,.377));
+            a.albedo=stone*(.845+.268*hash(floor(float2(joint,row)),id))*age*(1.-.245*seams);
+            a.emission=a.albedo*float3(1.,.677,.317)*l.dusk*halo*(m==211?(.27+.24*exp(-.14*abs(p.z-6.))+.14*exp(-.16*abs(p.z-48.))):.119);
+        } else if (m==214) {
+            a.albedo=float3(.956,.91,.799)*age;
+            a.emission=float3(1.,.801,.57)*(.072+1.13*l.dusk);
+        } else if (m==216) {
+            float wave=noise(p.xy*float2(1.38,6.9));
+            a.albedo=float3(.037,.286,.287)*(.65+.67*wave);
+            a.glass=.27;
+            a.emission=float3(.013,.214,.205)*l.dusk*(.56+.55*wave);
+        } else {
+            a.albedo=(m==213?float3(.08,.201,.168):m==215?float3(.006,.028,.092):
+                       m==217?float3(.95,.511,.086):float3(.047,.244,.191))*age;
+            a.glass=m==217?.185:m==215?.012:.047;
+            a.emission=a.albedo*l.dusk*(m==217?.338:m==215?.01:.15)*halo;
+        }
+        return a;
+    }
     if(m>=196){
         float2 uv=abs(n.z)>.92 ? p.xy : float2(s,p.z);
         float fleck=noise(uv*27.)-.5;
@@ -24,6 +54,11 @@ inline Finish bankSurface(float3 p, float3 n, float3 d, int m, uint id, float fp
             float seams=max(gridLine(row,.035,.5*fp/(stone?.481:.091)),gridLine(joint,.019,.43*fp/(stone?1.119:.222)));
             float3 base=m==196?float3(.329,.111,.062):m==197?float3(.319,.217,.138):stone?float3(.615,.564,.45):m==199?float3(.42,.183,.128):float3(.221,.161,.128);
             float bricks=hash(floor(float2(joint,row)),id);
+            if(p.x < -1912.) {
+                float soot=exp(-.55*abs(p.z-.44))*.27+.07;
+                age*=1.-soot*noise(uv*float2(2.51,.206))-.092*noise(uv*.34);
+                bricks=clamp(1.34*bricks-.17,.0,1.);
+            }
             a.albedo=mix(base*(.78+.32*bricks),float3(.491,.457,.391),seams*(stone?.37:.48))*age;
             a.emission=a.albedo*float3(.985,.729,.462)*l.dusk*(.046+.17*exp(-.26*abs(p.z-4.)));
             a.glass=.011;
@@ -37,6 +72,14 @@ inline Finish bankSurface(float3 p, float3 n, float3 d, int m, uint id, float fp
             float room=.61+.35*noise(back*.714)+.81*exp(-9.*abs(fract(back.y*.291)-.81));
             a.albedo=float3(.028,.046,.058)+float3(.037,.032,.024)*curtain;
             a.glass=.321-.148*lit*l.dusk;
+            if(p.x < -1912.) {
+                a.glass*=.673+.287*suite;
+                if(p.y < -1000. && p.x > -2874.){
+                    a.glass*=.46;
+                    room*=.68;
+                    a.albedo*=float3(.792,.763,.621);
+                }
+            }
             a.emission=mix(float3(1.,.597,.266),float3(.812,.919,1.),smoothstep(.586,.931,suite)) *
                       (.013+lit*.397)*room*l.dusk*(1.-curtain*(.32+.31*stripe));
         } else {
@@ -66,6 +109,11 @@ inline Finish bankSurface(float3 p, float3 n, float3 d, int m, uint id, float fp
             float3 base=m==171?float3(.598,.556,.485):m==172?float3(.735,.696,.593):m==173?float3(.346,.328,.293):float3(.184,.067,.045);
             if(brick) base=mix(base*(.67+.55*part),float3(.37,.284,.202),.55*joints);
             if(m==171) base*=(.957+.086*part)*(1.-.34*joints);
+            if(p.x < -1912. && !brick){
+                float run=noise(uv*float2(2.7,.141));
+                base*= (.864+.18*part)*(.842+.221*run)*(1.-.15*joints);
+                if(p.y < -1000. && p.x > -2890.) base*=float3(.958,.822,.681);
+            }
             float dirt=.33*exp(-.62*abs(p.z-.5))+.108*exp(-.85*abs(p.z-15.9));
             a.albedo=base*wear*(1.-dirt*rain);
             float arch=.6+.4*pow(abs(sin(uv.x*.433)),4.);
@@ -98,6 +146,11 @@ inline Finish bankSurface(float3 p, float3 n, float3 d, int m, uint id, float fp
         } else if(m==180 || m==181 || m==182) {
             a.albedo=(m==180?float3(.141,.059,.024):m==181?float3(.065,.082,.061):float3(.618,.552,.449))*wear;
             a.glass=m==182?.013:.075;
+            if(m==181 && p.x < -1900.){
+                float oxide=noise(uv*5.4);
+                a.albedo=mix(float3(.106,.067,.031),float3(.039,.111,.084),oxide)*wear;
+                a.glass=.116-.074*oxide;
+            }
             a.emission=a.albedo*.179*night*honey;
         } else if(m<=190) {
             float3 base=m==183?float3(.006,.042,.029):m==184?float3(.322,.026,.018):m==185?float3(.013,.037,.076):m==186?float3(.448,.301,.124):m==187?float3(.693,.59,.404):m==188?float3(.072,.17,.203):m==189?float3(.294,.081,.069):float3(.252,.291,.283);
@@ -300,6 +353,10 @@ inline Finish bankSurface(float3 p, float3 n, float3 d, int m, uint id, float fp
             a.albedo *= 1.20 + .36 * fine * (grain-.5);
             a.glass = .012+.006*track+(.084+.061*l.dusk)*puddle;
         }
+        if (p.x < -1912. && m==104) {
+            float repair=smoothstep(.61,.655,noise(floor(p.xy*float2(.67,.38))*.117));
+            a.albedo*=.891+.172*repair+.081*noise(p.xy*2.12);
+        }
         if (m==112) a.albedo*=float3(.68,.70,.75);
         if (m==105 || m==106 || m==111 || m==113) {
             float2 size=m==105?float2(.907,.598):m==111?float2(.238,.138):float2(.846,.292);
@@ -312,6 +369,10 @@ inline Finish bankSurface(float3 p, float3 n, float3 d, int m, uint id, float fp
             float w=.59+.249*slab+.224*patch+.072*noise(q*12.)+wear*.56;
             a.albedo=base*w*(1.-joint*.59);
             a.glass=(.036+(.051+.16*l.dusk)*puddle)*(.61+.39*slab)*(1.-.94*joint);
+        }
+        if (p.x < -1912. && m==106) {
+            float soot=noise(p.xy*float2(3.11,2.3));
+            a.albedo*=.711+.262*soot+.137*grain;
         }
         if (id==2060) {
             a.glass*=m==104?.613:.39;
