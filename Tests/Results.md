@@ -1,40 +1,21 @@
 # The Ned · private preview · 29 December 2026
 
-The 15 pins give 210 ordered pairs. All 840 flights passed at 30, 60 and 120 Hz and with irregular frame timing. They covered 4,821,837 clearance samples with no instant jumps. Separate checks covered both columns, the recessed entrance, mast finial, pool surface and cab roof. The mesh contains 3,387,085 triangles, including 2,925,286 solid faces, and 2,590,727 positions in 85,282,100 bytes.
+The 15 pins give 210 ordered pairs. All 840 flights passed at 30, 60 and 120 Hz and with irregular frame timing. They covered 4,821,837 clearance samples with no instant jumps. Separate checks covered both columns, the recessed entrance, both hanging signs, both gate panels, mast finial, pool surface and cab roof. The mesh contains 3,387,493 triangles, including 2,925,694 solid faces, and 2,591,167 positions in 85,293,908 bytes.
 
 The private build opened on The Ned at dusk. Both **T** and the map label returned to the new pin. The following window timings include the navigation sequence, tour and earlier views.
 
-- Apple M5 Pro · 2200 × 1237 · 3044 presented frames in 51.00 s
-- 59.7 fps · median 16.67 ms · p95 16.67 ms · max 33.33 ms · 0 over 33.4 ms
+- Apple M5 Pro · 2200 × 1237 · 5387 presented frames in 94.27 s
+- 57.1 fps · median 16.67 ms · p95 16.67 ms · max 83.33 ms · 5 over 33.4 ms
 
 Offscreen render times during a short camera pan at The Ned use the same resolution. **T** preserves the selected light.
 
 | Light | Median | 95th percentile |
 | --- | --- | --- |
-| Sunset | 20.02 ms | 20.59 ms |
-| Dusk | 16.96 ms | 17.08 ms |
-| Night | 16.60 ms | 16.92 ms |
+| Sunset | 22.43 ms | 23.16 ms |
+| Dusk | 18.54 ms | 18.90 ms |
+| Night | 25.62 ms | 28.02 ms |
 
 These timings are from one Mac. Other machines and scenes will vary. Earlier results below describe their own builds.
-
-# London 1.3 · No 1 Poultry · 29 December 2026
-
-All 182 ordered pairs of the 14 pins passed at 30, 60 and 120 Hz and with irregular timing. The 728 flights covered 4,083,301 clearance samples with no instant changes. The clock face and mast stop the camera. The separate two-metre route through both portals and the circular court passed. The indexed mesh holds 3,209,581 triangles, 2,750,308 solid faces and 2,474,789 positions in 81,050,780 bytes.
-
-The approved preview opened at the fork at dusk. The public build starts at the Shard. Both **O** and the map label returned to the new view. One local run measured the navigation sequence, including the tour and earlier pins.
-
-- Apple M5 Pro · 2200 × 1237 · 3573 presented frames in 65.29 s
-- 54.7 fps · median 16.67 ms · p95 33.33 ms · max 66.67 ms · 38 over 33.4 ms
-
-Two separate offscreen pans per light at the Poultry pin used the same resolution. **O** keeps the current light. The private preview opens at dusk and the standard build starts at sunset. Each cell gives the median and 95th percentile in milliseconds.
-
-| Light | First run | Repeat |
-| --- | --- | --- |
-| Sunset | 42.36 / 48.18 | 27.09 / 28.34 |
-| Dusk | 27.68 / 29.76 | 26.05 / 34.31 |
-| Night | 33.92 / 49.68 | 27.24 / 28.15 |
-
-These times measure rendering, separate from window presentation. Other Macs, lighting and scenes will vary. The earlier results below refer to their own builds.
 
 # London 1.2 · Mansion House · 29 December 2026
 
