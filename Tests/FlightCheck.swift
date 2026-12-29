@@ -210,6 +210,15 @@ import simd
         precondition(length(walls.moved(hill, by: fleet - hill) - fleet) < 0.04)
         precondition(length(walls.moved(fleet, by: hill - fleet) - hill) < 0.04)
         print("Ludgate Circus across the map boundary passed.")
+        // The curve past the west steps crosses the previous rectangular
+        // forecourt. Its old lamps and bollards must stay out of both lanes.
+        for (a,b) in [(V(-1057, 386.7, 2), V(-1074, 397.4, 2)),
+                      (V(-1059, 382.5, 2), V(-1076, 394.0, 2)),
+                      (V(-1004, 372.6, 2), V(-1032, 376.7, 2))] {
+            precondition(length(walls.moved(a, by: b-a) - b) < 0.04)
+            precondition(length(walls.moved(b, by: a-b) - a) < 0.04)
+        }
+        print("St Paul’s Churchyard road clearance passed.")
         let pilot = Pilot(walls)
         var roofs = 0
         var halfSpan = Float.infinity

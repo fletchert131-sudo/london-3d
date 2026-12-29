@@ -73,7 +73,7 @@ def busstop(g):
         letters(g, n, x, 3.123, 0.175, 1.746, 2.708, 108, road=True, weight=0.066)
 
 
-def draw():
+def carriageway():
     # Surveyed centreline through the bend at the west steps. Keep the pavement
     # and road contiguous, including down both sides of the cathedral.
     from shapely.ops import substring
@@ -115,7 +115,11 @@ def draw():
         routes.append(LineString(coords).buffer(w, cap_style=2))
     # Smooth projecting corners so the gutter turns continuously into each side street.
     road = unary_union(routes).buffer(3.88, quad_segs=7).buffer(-3.88, quad_segs=7).simplify(0.043)
-    road = road.intersection(box(-1912, 264, -780, 594))
+    return road.intersection(box(-1912, 264, -780, 594))
+
+
+def draw():
+    road = carriageway()
     islands = []
     for x in (-1296.2, -1459.4, -1805.7, -1903.25):
         g = station(locate(x))
