@@ -147,11 +147,14 @@ def write_indexed(faces, path):
     m, seed, solid = flags.T
     assert m.max() < 256 and seed.max() < 65536 and solid.max() < 2
     meta = m | (seed << 8) | (solid << 24)
-    assert 16 + pos.nbytes + idx.nbytes + meta.nbytes < 100 * 1024**2
+    # The two parts concatenate to the existing LND2 layout without reindexing.
+    assert max(16 + pos.nbytes, idx.nbytes + meta.nbytes) < 100 * 1024**2
     assert np.array_equal(pos[idx.ravel()].view("V12").ravel(), keys)
     with open(path, "wb") as stream:
         stream.write(struct.pack("<4sIII", b"LND2", len(pos), len(idx), 0))
         pos.tofile(stream)
+    faces_path = path.with_suffix(".faces.bin")
+    with open(faces_path, "wb") as stream:
         idx.tofile(stream)
         meta.astype("<u4").tofile(stream)
-    print("Indexed mesh:", len(pos), "positions,", len(idx), "triangles,", path.stat().st_size, "bytes")
+    print("Indexed mesh:", len(pos), "positions,", len(idx), "triangles,", path.stat().st_size + faces_path.stat().st_size, "bytes")

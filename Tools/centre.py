@@ -404,6 +404,8 @@ def run():
     bow.draw()
     cathedral.draw()
     cheapside.draw()
+    import fleet
+    fleet.draw()
     save()
 
 

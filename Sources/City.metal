@@ -95,7 +95,8 @@ inline bool shade(World world, float3 p, float3 d, float maxDist = 1900.) {
 }
 constexpr sampler groundSampler(coord::normalized, address::clamp_to_edge, filter::linear);
 inline float2 atlasUV(float2 p) { return .5 + p * float2(1., -1.) / 4800.; }
-inline float lanterns(float2 p, thread const Day &l) { return l.lamps.sample(groundSampler, atlasUV(p * 2.)).x; }
+inline float2 lampUV(float2 p) { return (float2(2160.,1200.)+float2(p.x,-p.y))/float2(3360.,2400.); }
+inline float lanterns(float2 p, thread const Day &l) { return l.lamps.sample(groundSampler, lampUV(p)).x; }
 inline float3 skyline(float3 p, float3 d, float3 base, float3 hazeSky, float ridge, thread const Day &l) {
     if (d.z > .026 || d.z < -.26)
         return base;
@@ -148,6 +149,15 @@ inline float3 beyond(float3 p, float3 d, thread const Day &l, bool detail) {
                     select(d.xy, float2(.0001), abs(d.xy) < .0001);
     bool inside = abs(p.x) < 1390. && p.y > -1435. && p.y < 1445.;
     float start = inside ? max(.1, min(border.x, border.y)) : .1;
+    // At the western join, march past the detailed street tile before sampling distant roofs.
+    float2 ray = select(d.xy, float2(.0001), abs(d.xy) < .0001);
+    float2 exitPoint = p.xy + start * d.xy;
+    if (exitPoint.x <= -1389.99 && exitPoint.x > -1912. && exitPoint.y > 119. && exitPoint.y < 724.) {
+        float2 limit = (select(float2(-1912.,119.), float2(-1390.,724.), ray >= 0.) - p.xy) / ray;
+        start = max(start, min(limit.x,limit.y));
+        if (ray.x > 0. && limit.x < limit.y)
+            start = max(start,min(border.x,border.y));
+    }
     if (d.z > .04 && p.z + start * d.z > 55.)
         return sky;
     float descent = max(.00001, -d.z);
@@ -247,7 +257,7 @@ struct Finish {
 #include "Windows.metal"
 #include "Bank.metal"
 inline Finish building(float3 p, float3 n, float3 d, int m, uint id, float fp, thread const Day &l) {
-    if (m >= 104 && m <= 195) return bankSurface(p,n,d,m,id,fp,l);
+    if (m >= 104 && m <= 210) return bankSurface(p,n,d,m,id,fp,l);
     Finish a = {float3(.25), float3(0), 0., .5};
     float v = rand(id);
     float x = abs(n.z) < .99 ? dot(p.xy, normalize(float2(-n.y, n.x))) : p.x;
@@ -446,7 +456,7 @@ inline Finish building(float3 p, float3 n, float3 d, int m, uint id, float fp, t
         if (m == 52) {
             a.albedo = float3(.64, .66, .68) * sunlit;
             a.glass = .083;
-            a.emission = l.dusk * float3(.029, .039, .048) * (.68 + .32 * noise(q * .12));
+            a.emission = l.dusk * float3(.009, .011, .013) * (.68 + .32 * noise(q * .12));
             return a;
         }
         float v = (p.z - 9.54) / 4.01;
@@ -461,10 +471,12 @@ inline Finish building(float3 p, float3 n, float3 d, int m, uint id, float fp, t
             float divider = max(gridLine(q.y * .569, .045, fp * .21), gridLine(q.x * .57, .035, fp * .21));
             a.albedo = mix(float3(.025, .048, .06), float3(.20, .23, .24), divider);
             a.glass = (1. - .8 * divider) * .145;
-            a.emission = l.dusk *
-                         mix(float3(.085, .17, .145), float3(.8, .452, .135),
-                             smoothstep(138., 142., p.z) * (1. - smoothstep(142., 147., p.z))) *
-                         (.624 + .55 * blind) * (1. - divider);
+            // Transparent Sky Garden below an unlit barrel roof. Only the
+            // occupied terrace level catches local light, behind the screen.
+            float terrace = exp(-abs(p.z-139.6)*1.17) * (1.-smoothstep(.3,.86,abs(n.z)));
+            float occupied = smoothstep(.55,.91,hash(float2(floor(pane/4.),front),308));
+            a.emission = l.dusk * (1.-divider) * (float3(.003,.005,.008)
+                        + float3(.085,.071,.05) * terrace * occupied * (.3+.7*blind));
             return a;
         }
         float frame = max(mullion, floorEdge);
@@ -477,7 +489,9 @@ inline Finish building(float3 p, float3 n, float3 d, int m, uint id, float fp, t
         if (l.dusk > .5) {
             float2 slope = float2(dot(d.xy, float2(-n.y, n.x)), d.z) / max(.24, abs(dot(d, n)));
             Suite office = rooms(float2(u, v), slope, float2(1.34, 4.01), fp, 303, true, false, l);
-            a.emission = (1. - frame) * office.radiance * (1.18 + .34 * blind);
+            float bank = hash(float2(floor(v),floor(pane/22.)),304);
+            float3 light = mix(office.radiance, dot(office.radiance,float3(.24,.62,.14))*float3(.81,.96,1.),.52);
+            a.emission = (1. - frame) * light * (.96 + .34 * blind) * mix(.25,1.,smoothstep(.08,.25,bank));
             a.emission += float3(.021, .026, .039) * (1. - frame) * (.34 + .24 * r);
         }
         return a;
@@ -762,7 +776,7 @@ inline float3 norm(Face f, float3 d) {
 inline float3 practical(float3 pos, float3 n, float3 albedo, thread const Day &l) {
     if (l.dusk < .5 || pos.z > 48.)
         return 0.;
-    float4 map = l.lamps.sample(groundSampler, atlasUV((pos.xy + 1.38 * n.xy) * 2.));
+    float4 map = l.lamps.sample(groundSampler, lampUV(pos.xy + 1.38 * n.xy));
     float3 sodium = float3(1., .477, .181);
     float3 neutral = float3(1., .748, .476);
     float3 warm = mix(sodium, neutral, noise(pos.xy * .029));
@@ -1011,7 +1025,7 @@ inline float3 city(float3 eye, float3 d, World world, FaceTable faces, thread co
     c += bounceLight * f.albedo;
     c += practical(p, N, f.albedo, l) * skyVis;
     if ((m == 1 || m == 2 || m == 3) && p.z < .2) {
-        float contact = l.lamps.sample(groundSampler, atlasUV(p.xy * 2.)).w;
+        float contact = l.lamps.sample(groundSampler, lampUV(p.xy)).w;
         c *= 1. - .68 * contact;
         if (m == 1 && l.dusk > .5) {
             float2 shift = (noise(p.xy * float2(1.81, 3.4)) - .5) * float2(.074, .041);
@@ -1086,6 +1100,7 @@ inline float3 city(float3 eye, float3 d, World world, FaceTable faces, thread co
             float wet=smoothstep(.03,.194,f.glass);
             fres*=mix(.12+.31*wet,.39+.49*wet,l.dusk);
             if(m==105 || m==106) fres*=.73;
+            if(p.x < -808. && p.y > 255. && p.y < 609.) fres *= .21 + .65 * wet;
         }
         c = mix(c, mid * tint, fres) + f.emission * fres;
         if (id == 101 && m == 10) {

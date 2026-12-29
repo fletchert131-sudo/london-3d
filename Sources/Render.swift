@@ -43,6 +43,8 @@ let sites = [
     Site("Cheapside", V(-584, 439, 1.909), V(-599, 435, 2.188), 56),
     Site("St Mary-le-Bow", V(-679, 472, 34), V(-632, 438, 32), 67),
     Site("St Paul’s", V(-1132, 412.5, 43.2), V(-987, 423, 28.8), 59),
+    Site("Ludgate Hill", V(-1261, 451.4, 2.11), V(-1184, 435.9, 11), 43),
+    Site("Fleet Street", V(-1588, 477, 1.97), V(-1555, 484, 4.931), 46),
 ]
 
 final class Renderer {
@@ -75,15 +77,16 @@ final class Renderer {
         func field(_ name: String, _ channels: Int) throws -> MTLTexture {
             let bytes = try Data(
                 contentsOf: root.appendingPathComponent("Model/" + name + ".bin"), options: .mappedIfSafe)
-            guard bytes.count == 1600 * 1600 * channels else { throw CocoaError(.fileReadCorruptFile) }
+            let width = name == "lighting" ? 2240 : 1600
+            guard bytes.count == width * 1600 * channels else { throw CocoaError(.fileReadCorruptFile) }
             let desc = MTLTextureDescriptor.texture2DDescriptor(
-                pixelFormat: channels == 4 ? .rgba8Unorm : .r8Unorm, width: 1600, height: 1600, mipmapped: false)
+                pixelFormat: channels == 4 ? .rgba8Unorm : .r8Unorm, width: width, height: 1600, mipmapped: false)
             desc.storageMode = .shared
             let tex = d.makeTexture(descriptor: desc)!
             bytes.withUnsafeBytes {
                 tex.replace(
-                    region: MTLRegionMake2D(0, 0, 1600, 1600), mipmapLevel: 0, withBytes: $0.baseAddress!,
-                    bytesPerRow: 1600 * channels)
+                    region: MTLRegionMake2D(0, 0, width, 1600), mipmapLevel: 0, withBytes: $0.baseAddress!,
+                    bytesPerRow: width * channels)
             }
             return tex
         }
@@ -121,8 +124,8 @@ final class Renderer {
         present = try d.makeComputePipelineState(function: lib.makeFunction(name: "develop")!)
         reduceLights = try d.makeComputePipelineState(function: lib.makeFunction(name: "gatherLights")!)
         blurLights = try d.makeComputePipelineState(function: lib.makeFunction(name: "softenLights")!)
-        let data = try Data(contentsOf: root.appendingPathComponent("Model/city.bin"), options: .mappedIfSafe)
-        let pack = try CityMesh(data)
+        let pack = try CityMesh.load(root)
+        let data = pack.bytes
         let buf = data.withUnsafeBytes {
             d.makeBuffer(bytes: $0.baseAddress!, length: data.count, options: .storageModeShared)!
         }

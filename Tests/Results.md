@@ -1,3 +1,24 @@
+# London 1.6 · Ludgate Hill and Fleet Street · 29 December 2026
+
+The approved preview opened at Ludgate Hill at dusk. The public release starts at the Shard. The two parts of the indexed mesh total 138,747,396 bytes for 5,552,912 triangles. Their sizes are 49,900,804 and 88,846,592 bytes. Two complete runs produced identical meshes, lighting and leaf masks. A clean archive reproduced the app and the locally signed preview.
+
+- All 1,520 routes between the 20 destinations passed at 30, 60 and 120 Hz and irregular timing. The tests sampled 10,586,248 positions with no instant changes. St Bride’s vane reaches 69.0 m and the camera sphere stops at 70.05 m.
+- The original Churchyard furniture crossed the new carriageway. After aligning it to the kerb boundary the app passed both directions on the bend and at Ludgate Circus. Two continuous street-level tracks of about 1.09 km each passed in both directions at 2 m with 2,183 points per track.
+- Checked the 149 new shop units, 5,563 upper windows and the overlaps at Old Bailey. The model now excludes nested shop footprints. Compared packed faces for the Royal Exchange, Mansion House, No 1 Poultry, The Ned, One Angel Court, Gherkin glass and four buses against 1.5. Those groups matched.
+- A label initially intercepted a map point. After moving it all 20 labels and dots, both new keyboard shortcuts and the original tour passed.
+- Apple M5 Pro · 2200 × 1237 · 7456 presented frames in 125.23 s. 59.5 fps · median 16.67 ms · p95 25.00 ms · max 108.33 ms · 16 over 33.4 ms. These figures cover the recorded presentation interval only.
+
+GPU times below are median / 95th percentile in milliseconds for 24 measured frames per short offscreen pan at 2200 × 1237. Tests/Bench.swift measures sunset (0), dusk (2) and night (3). A separate pass used the same test with light 1 for daylight. A frame at 60 fps has 16.67 ms. Ludgate Hill exceeds that at the median at sunset and in daylight.
+
+| View | Sunset | Daylight | Dusk | Night |
+|---|---|---|---|---|
+| Shard | 9.27 / 12.15 | 7.31 / 8.05 | 9.75 / 11.87 | 7.47 / 8.17 |
+| The Ned | 16.27 / 17.46 | 16.73 / 17.88 | 12.59 / 13.43 | 13.28 / 13.68 |
+| Cheapside | 16.29 / 17.56 | 16.95 / 18.35 | 12.31 / 13.24 | 13.05 / 14.14 |
+| St Paul’s | 7.79 / 10.45 | 8.60 / 9.24 | 6.31 / 7.01 | 7.02 / 7.14 |
+| Ludgate Hill | 16.82 / 18.64 | 17.98 / 19.29 | 13.12 / 13.79 | 13.25 / 14.02 |
+| Fleet Street | 15.27 / 17.81 | 14.45 / 15.16 | 10.98 / 11.60 | 11.23 / 11.97 |
+
 # London 1.5 · Cheapside to St Paul’s · 29 December 2026
 
 The approved preview opened at number 61 Cheapside in dusk light. The public release starts at the Shard. The same scene contains 4,130,013 triangles and all 18 destinations. The checks below ran on one Apple M5 Pro.

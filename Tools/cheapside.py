@@ -313,7 +313,15 @@ def precinct():
     from bank_street import lamp, bollard
     from trees import plane
 
+    # The south bend passes through the old rectangular apron. Use the same
+    # carriageway boundary for the inherited furniture and the new kerbs.
+    from fleet_roads import carriageway
+    clear = carriageway().buffer(1.24)
     f = crossing.child(0, 0, key=2053)
+
+    def on_paving(x, y):
+        return not clear.covers(Point(*f.p(x, y)[:2]))
+
     # A clear apron around the broad west steps. Two sections of fenced garden flank the transepts.
     forecourt = rect(f, -96.871, 0, 46.217, 67.841)
     surface(forecourt, 0.147, 105)
@@ -321,9 +329,11 @@ def precinct():
         surface(rect(f, -96.871, 0, 42.132 - j * 1.39, 64.33 - j * 1.39).boundary.buffer(0.054), 0.149, 106)
     for s in [-1, 1]:
         for i in range(4):
-            lamp(f, -112 + 7.112 * i, s * 20.031, True)
+            if on_paving(-112 + 7.112 * i, s * 20.031):
+                lamp(f, -112 + 7.112 * i, s * 20.031, True)
         for j in range(6):
-            bollard(f, -114 + 4.117 * j, s * 24.357)
+            if on_paving(-114 + 4.117 * j, s * 24.357):
+                bollard(f, -114 + 4.117 * j, s * 24.357)
         for x, w in [(-41.907, 43.413), (44.213, 44.034)]:
             g = f.child(x, s * 32.181, -s * pi / 2)
             surface(rect(g, 0, 0, 16.573, w), 0.147, 2)
@@ -335,35 +345,12 @@ def precinct():
                 a, b = g.p(-3.5 + 1.89 * (j % 2), (0.5 - j / 3) * w * 0.749)[:2]
                 plane(a, b, 2100 + j + int(x) * 10 + 600 * s)
         for j in range(8):
-            lamp(f, -72.8 + 20 * j, s * 44.568)
+            if on_paving(-72.8 + 20 * j, s * 44.568):
+                lamp(f, -72.8 + 20 * j, s * 44.568)
         for j in range(3):
-            lamp(f, 78.7, s * (4.46 + 11.8 * j))
-    # The churchyard road bends to meet New Change.
-    route = LineString(
-        [
-            (-1111, 428),
-            (-1095, 421),
-            (-1077, 409),
-            (-1051, 398),
-            (-1023, 391),
-            (-978, 386),
-            (-921, 371),
-            (-859, 357),
-        ]
-    )
-    wrap = LineString(
-        [(-849, 355), (-838, 401), (-842, 430), (-851, 454), (-860, 472), (-859, 490), (-855, 516)]
-    )
-    for path in (route, wrap):
-        road = path.buffer(4.671, cap_style=2)
-        surface(road, 0.157, 104)
-        for z, off in [(0.165, 0.239), (0.169, 0.412)]:
-            surface(road.buffer(-off).boundary.buffer(0.038), z, 108)
-        surface(road.buffer(0.24).difference(road), 0.187, 106)
-        for i in range(4, int(path.length), 7):
-            p = path.interpolate(i)
-            q = path.interpolate(i + 2.874)
-            surface(LineString([p, q]).buffer(0.061), 0.177, 107)
+            if on_paving(78.7, s * (4.46 + 11.8 * j)):
+                lamp(f, 78.7, s * (4.46 + 11.8 * j))
+    # Fleet Street shares one continuous road surface with the churchyard.
     east = rect(f, 76.991, 1.22, 18.45, 54.437)
     surface(east, 0.124, 105)
 
