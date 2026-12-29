@@ -112,6 +112,7 @@ inline Finish bankSurface(float3 p, float3 n, float3 d, int m, uint id, float fp
             if(m==144) a.albedo = float3(.324,.312,.292)*factor*(1.-.18*joint);
             if(m==138) a.albedo*=p.z<3.72?.29:.64;
             if(m==116) a.albedo*=1.154;
+            a.albedo*=mix(float3(1.17,1.112,1.024),float3(1.),l.dusk);
             if(id==1802) a.albedo*=.71+.31*max(0.,dot(n,normalize(float3(.28,.61,.88))));
             a.albedo*=float3(.942,.979,1.)*(.814+.212*wear)*(1.-dirt*(.42+.62*run));
             float col = pow(abs(cos(3.14159*mh.y/3.16)),5.);
@@ -131,6 +132,14 @@ inline Finish bankSurface(float3 p, float3 n, float3 d, int m, uint id, float fp
         float3 bronze=mix(float3(.039,.032,.019),float3(.061,.128,.114),smoothstep(.33,.66,ox));
         a.albedo=m==118?bronze:m==119?float3(.71,.401,.094):m==122?float3(.085,.106,.126):m==135?float3(.265,.253,.223):float3(.012,.016,.022);
         a.glass=m==118?.104:m==119?.371:m==124?.127:.191;
+        if (m==122 && mansion) {
+            // Dry staggered slate courses stay distinct from the glazed lantern.
+            float2 tile = float2(mh.y*2.95, mh.x*4.07);
+            tile.x+=.5*floor(tile.y);
+            float seam=max(gridLine(tile.x,.016,fp*1.5), gridLine(tile.y,.052,fp*2.04));
+            a.albedo=float3(.078,.084,.089)*(.8+.32*hash(tile,43))*(1.-.39*seam);
+            a.glass=.017;
+        }
         a.emission=a.albedo*l.dusk*(m==119?.35:.096);
     }
     if(m==120 || m==121 || m==131) {

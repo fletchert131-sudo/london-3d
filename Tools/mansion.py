@@ -677,15 +677,17 @@ def wings():
         l = 61.14
         course(g, l)
         attic(g.child(0.216, 0), l, 18)
+        bay = l / 18
+        # The working door is off-centre in a two-bay opening. The
+        # backing courses follow the bay edges, independently of the door.
         for j in range(18):
-            x = 4.36 + (j + 0.5) * l / 18
-            if s < 0 and abs(x - 29.14) < 3.04:
+            if s < 0 and j in (6, 7):
                 continue
             y = (j + 0.5) * l / 18 if s > 0 else l - (j + 0.5) * l / 18
             podium(g, y - l / 36, l / 18, 1)
         if s < 0:
             for i in range(9):
-                g.block(-0.151, 65.5 - 29.14, 0.197 + i * 0.396, 0.357, 6.792, 0.371, STONE)
+                g.block(-0.151, l - 7 * bay, 0.197 + i * 0.396, 0.357, 2 * bay, 0.371, STONE)
         for v in [11.44, 57.472]:
             y = (v - 4.36) if s == 1 else 65.5 - v
             great_window(g, y)

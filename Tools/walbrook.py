@@ -60,7 +60,7 @@ def blade(f, name):
         f.ball(0, y, 2.721, 0.061, 0.061, 0.076, GOLD, 8, 4)
     f.block(0, 0, 2.064, 0.104, 2.03, 0.572, BLACK)
     f.block(-0.048, 0, 2.092, 0.043, 1.981, 0.526, IVORY)
-    letters(f, name, -0.077, 0, 2.372, 1.774, 0.153, BLACK, weight=0.121, serif=True)
+    letters(f, name, -0.077, 0, 2.352, 1.737, 0.187, BLACK, weight=0.149)
     letters(f, "EC4", -0.077, 0, 2.154, 0.414, 0.111, RED, weight=0.119)
     for y in [-0.902, 0.902]:
         for z in [2.143, 2.561]:
