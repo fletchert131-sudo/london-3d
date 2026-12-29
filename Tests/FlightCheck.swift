@@ -69,7 +69,7 @@ import simd
             case 104...113:
                 precondition(f.c.w == 0)
                 street.insert(Int(f.material))
-            case 114...145:
+            case 114...160:
                 precondition(f.c.w == 1)
                 if f.material == 131 { buses.insert(Int(f.b.w)) }
                 if f.b.w == 1610 { exchange.insert(Int(f.material)) }
@@ -139,6 +139,21 @@ import simd
         let porch = walls.moved(house(29.14, -16.69, 8), by: V(0, 0, -7))
         precondition(walls.clear(porch) && (5.9...6.2).contains(porch.z))
         print("Mansion House front six, two return shafts and Walbrook porch passed.")
+        let west = normalize(V(-10, -0.598, 0))
+        func poultry(_ x: Float, _ y: Float, _ z: Float = 2) -> V {
+            V(-387.36, 380.78, z) + x * west + y * V(-west.y, west.x, 0)
+        }
+        let approach = poultry(-10, 0, 22.41)
+        let dial = walls.moved(approach, by: west * 12)
+        let mast = walls.moved(poultry(3.092, 0, 48), by: V(0, 0, -23))
+        precondition(walls.clear(approach) && walls.clear(dial) && (8.05...8.31).contains(length(dial-approach)))
+        precondition(walls.clear(mast) && (40.4...40.7).contains(mast.z))
+        let passage = [poultry(35.9, -17.4), poultry(36.52, -15.455), poultry(38.21, -10.71),
+                       poultry(43.65, 0.11), poultry(43.51, 12.81), poultry(43.96, 17.18), poultry(43.96, 19.3)]
+        for (a, b) in zip(passage, passage.dropFirst()) {
+            precondition(walls.clear(a) && walls.clear(b) && length(walls.moved(a, by: b - a) - b) < 0.03)
+        }
+        print("No 1 Poultry clock, mast and two-metre flight through the courtyard passed.")
         let pilot = Pilot(walls)
         var roofs = 0
         var halfSpan = Float.infinity
@@ -209,7 +224,7 @@ import simd
                 }
             }
         }
-        precondition(flights == 624 && instant == 0)
+        precondition(flights == 728 && instant == 0)
         print(flights, "routes checked,", samples, "clearance samples,", instant, "instant changes")
         precondition(instant == 0)
         pilot.camera = sites[0].view

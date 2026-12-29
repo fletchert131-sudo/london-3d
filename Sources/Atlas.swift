@@ -63,11 +63,11 @@ final class Overlay: NSView {
     var hover: Int? = nil
     let pointLocations = [
         XY(-139, -610), XY(87, 485), XY(-255, -729), XY(153, 430), XY(290, 503), XY(-231, -208), XY(634, -493),
-        XY(386, -344), XY(220, -377), XY(66, 144), XY(-197, 597), XY(-269, 394), XY(-340, 353),
+        XY(386, -344), XY(220, -377), XY(66, 144), XY(-197, 597), XY(-269, 394), XY(-340, 353), XY(-427, 381),
     ]
     let labelOrigins = [
         XY(38, 306), XY(159, 63), XY(36, 360), XY(196, 143), XY(211, 98), XY(29, 225), XY(185, 368), XY(193, 247),
-        XY(186, 312), XY(188, 178), XY(20, 63), XY(15, 112), XY(15, 183),
+        XY(186, 312), XY(188, 178), XY(20, 63), XY(41, 92), XY(15, 183), XY(6, 122),
     ]
     var mapCorner: NSPoint { NSPoint(x: bounds.width - 342, y: 44) }
     var buttons: [NSRect] {
@@ -84,7 +84,7 @@ final class Overlay: NSView {
     func pinLabel(_ n: Int) -> NSRect {
         let p = labelOrigins[n]
         return NSRect(
-            x: CGFloat(p.x), y: CGFloat(p.y), width: [93, 106, 98, 98, 96, 114, 110, 94, 108, 113, 125, 111, 121][n], height: 24)
+            x: CGFloat(p.x), y: CGFloat(p.y), width: [93, 106, 98, 98, 96, 114, 110, 94, 108, 113, 125, 111, 121, 106][n], height: 24)
     }
     func pinAt(_ loc: NSPoint) -> Int? {
         let p = NSPoint(x: loc.x - mapCorner.x, y: loc.y - mapCorner.y)
@@ -143,7 +143,7 @@ final class Overlay: NSView {
             line.stroke()
             NSBezierPath(ovalIn: NSRect(x: p.x - 3, y: p.y - 3, width: 6, height: 6)).fill()
             card(r, radius: 7, color: current ? amber : ink.withAlphaComponent(0.96))
-            let key = i == 12 ? "N" : i == 11 ? "B" : i == 10 ? "C" : String((i + 1) % 10)
+            let key = i == 13 ? "O" : i == 12 ? "N" : i == 11 ? "B" : i == 10 ? "C" : String((i + 1) % 10)
             label(key, r.minX + 8, r.minY + 5, 11, current ? ink : amber, .semibold, mono: true)
             label(sites[i].name, r.minX + 23, r.minY + 4.5, 11.5, current ? ink : .white, .medium)
         }
@@ -183,7 +183,7 @@ final class Overlay: NSView {
             let rows = [
                 ("Drag    ↑ ↓ ← →", "Look around"), ("W S     A D", "Fly forward, back or sideways"),
                 ("Q E     Scroll", "Lower, rise or zoom"), ("Shift   Option", "Fast or precise flight"),
-                ("1–9 0 C B N  H L", "Views, hide controls or light"), ("R   Space   G", "Tour, stop or show mesh"),
+                ("1–9 0 C B N O H L", "Views, hide controls or light"), ("R   Space   G", "Tour, stop or show mesh"),
             ]
             for (i, row) in rows.enumerated() {
                 let y = H - 148 + CGFloat(i) * 19

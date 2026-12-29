@@ -33,6 +33,7 @@ from bank_forms import (
 )
 from lettering import letters
 import walbrook
+import poultry_street
 
 # Local x points towards the Exchange. The two restricted arms carry cycles.
 east = walbrook.points((-4.88, -41.63), (-5.33, -32.49), (-7.41, -16.72)) + [
@@ -94,6 +95,7 @@ asphalt = unary_union(
         LineString(route).buffer(w, cap_style=2, join_style=1)
         for route, w in [
             (east, 3.56),
+            *((curve(r), w) for r, w in poultry_street.links),
             (north, 3.42),
             (thread, 1.93),
             (queen, 1.59),
@@ -107,6 +109,7 @@ asphalt = asphalt.buffer(4.15, quad_segs=18).buffer(-4.15, quad_segs=18).simplif
 boundary = unary_union(
     [
         walbrook.patch,
+        poultry_street.patch,
         box(-115, -39, 8, 31),
         box(-104, 15, -72, 51),
         box(-94, -51, -57, -21),
@@ -135,13 +138,14 @@ crossings = [
     (-62.09, -6.71, -0.354, 3.56),
     (-84.98, 14.91, -1.35, 3.42),
     (-78.35, -14.9, 1.86, 3.42),
+    *poultry_street.crossings,
 ]
 
 
 def in_patch(x, y):
     x, y = x - court.x, y - court.y
     a, b = x * court.c + y * court.s, y * court.c - x * court.s
-    return -178 < a < 55 and -86 < b < 57 and boundary.distance(Point(a, b)) < 1.8
+    return -288 < a < 55 and -90 < b < 93 and boundary.distance(Point(a, b)) < 1.8
 
 
 def surface(poly, z, mat):
@@ -224,8 +228,8 @@ def crossing(x, y, a, w):
                     6,
                 )
         f.block(-3.17 * side, side * w * 0.49, paint, w * 0.074, w * 0.956, 0.005, WHITE)
-        for j in range(15):
-            f.block(2.27 * side, (j - 7) * 0.444, z + 0.004, 0.108, 0.09, 0.004, WHITE)
+        for j in range(-int((w - 0.22) / 0.444), int((w - 0.22) / 0.444) + 1):
+            f.block(2.27 * side, j * 0.444, z + 0.004, 0.108, 0.09, 0.004, WHITE)
         g = f.child(0, side * (w - 0.438), -side * pi / 2)
         letters(g, "LOOK RIGHT", 0, 0, z + 0.006, 2.49, 0.478, WHITE, road=True, weight=0.143)
         signal(f.child(-side * 2.51, side * (w + 0.51), 0 if side == 1 else pi), 0 if abs(a) < 0.66 else 2)
@@ -407,12 +411,14 @@ def carriageway():
             LineString(queen).buffer(3),
             LineString(walbrook.mews).buffer(3.6),
             walbrook.gaps,
+            LineString(poultry_street.bikes).buffer(2.61),
         ]
     )
     for offs in (0.269, 0.418):
         edge = asphalt.buffer(-offs).boundary.intersection(boundary.buffer(-0.23)).difference(avoid)
         linework(edge, 0.079, paint, YELLOW)
     walbrook.dress(paved, asphalt, surface, lamp, bollard)
+    poultry_street.draw(paved, asphalt, surface, linework, lamp, bollard, cycle_mark, avoid)
     for route in (east, north):
         centre = LineString(route)
         for i in range(0, int(centre.length - 1.88), 5):

@@ -5,14 +5,14 @@ import Metal
     static func main() throws {
         let r = try Renderer(root: URL(fileURLWithPath: FileManager.default.currentDirectoryPath))
         let out = r.texture(2200, 1237)
-        for light: Float in [0, 3] {
+        for light: Float in [0, 2, 3] {
             r.light = light
             for (name, view) in zip(
-                ["Shard", "City", "Gherkin", "Bridge", "Tower", "Ship", "Tree", "North bank", "Angel Court", "Bank junction", "Mansion House"],
+                ["Shard", "City", "Gherkin", "Bridge", "Tower", "Ship", "Tree", "North bank", "Angel Court", "Bank junction", "Mansion House", "No 1 Poultry"],
                 [
                     sites[0].view, sites[1].view, sites[4].view, sites[5].view, sites[6].view, sites[8].view,
                     Viewpoint(V(91, 109, 2), V(61, 135, 14), 69),
-                    Viewpoint(V(215, -262, 10), V(140, 222, 31), 43), sites[10].view, sites[11].view, sites[12].view,
+                    Viewpoint(V(215, -262, 10), V(140, 222, 31), 43), sites[10].view, sites[11].view, sites[12].view, sites[13].view,
                 ])
             {
                 var times: [Double] = []

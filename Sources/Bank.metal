@@ -1,4 +1,4 @@
-// Materials 104–145 correspond to the table in bank_forms.py. Stone and metal
+// Materials 104–160 correspond to bank_forms.py, mansion.py and poultry.py. Stone and metal
 // use real turns for the principal highlights. Fade the finer detail over distance.
 inline Finish bankSurface(float3 p, float3 n, float3 d, int m, uint id, float fp, thread const Day &l) {
     float2 e = float2(.983826,.179123);
@@ -9,6 +9,82 @@ inline Finish bankSurface(float3 p, float3 n, float3 d, int m, uint id, float fp
     float2 tex = float2(p.x+p.y*.68,p.z+p.y*.39);
     float fine = 1.-smoothstep(.014,.12,fp);
     Finish a={float3(.3),float3(0),0.,.5};
+    // No 1 Poultry. Continuous coursing across the splayed cheeks, drum
+    // and arcade piers. Individual pieces are split at staggered perpends.
+    if(m>=146) {
+        float2 diff=p.xy-float2(-387.36,380.78);
+        float2 along=float2(-.998216,-.0596934);
+        float2 site=float2(dot(diff,along),dot(diff,float2(-along.y,along.x)));
+        float level=(p.z-.226)/.772;
+        float2 uv=abs(n.z)>.93?site:float2(dot(site,float2(-dot(n.xy,float2(-along.y,along.x)),dot(n.xy,along))),p.z);
+        float3 lamp=float3(1.,.661,.368);
+        float grit=noise(uv*41.);
+        float weather=layers(tex*1.53);
+        float drip=noise(uv*float2(4.1,.134));
+        float wear=.84+.22*weather+.075*drip+.17*(grit-.5)*fine;
+        if (m==146 || m==147 || m==148 || m==158) {
+            float x=uv.x;
+            if(id==1880 && p.z>19.48 && length(site-float2(3.092,0.))<3.51)
+                x=3.29*atan2(site.y,3.092-site.x);
+            float2 block=float2((x+.91*floor(level))/1.846,level);
+            float joint=max(gridLine(level,.021,fp*.68),gridLine(block.x,.0051,fp*.33));
+            float salt=hash(block,42);
+            float3 buff=float3(.613,.477,.362), red=float3(.442,.259,.228);
+            float3 stone=m==148?float3(.205,.212,.199):m==158?float3(.357,.122,.052):m==147?buff:mix(red,buff,step(.5,fract(.5*level)));
+            float rim=abs(n.z)>.92?0.:joint;
+            float sill=min(abs(p.z-10.158),abs(p.z-23.73));
+            float patina=(.16+.29*drip)*exp(-sill*1.22)+.43*exp(-1.56*max(0.,p.z-.22));
+            if(m==148)stone*=1.231;
+            a.albedo=stone*wear*(.874+.195*salt)*(1.-.63*rim)*(1.-patina);
+            a.glass=m==148?.016:.008;
+            float front=1.-smoothstep(5.,21.,site.x);
+            float pool=.11+.7*exp(-abs(p.z-1.95)*.568)+.36*exp(-abs(p.z-11.)*.384);
+            float glow=.055+.106*front+.27*pool*(.43+.57*pow(abs(cos(uv.x*.716)),3.));
+            a.emission=a.albedo*float3(1.,.783,.632)*l.dusk*glow*(.6+.35*max(n.z,0.)+.4*drip);
+        } else if (m==150 || m==151 || m==159) {
+            // Actual projecting bays, bronze caps and opening lights
+            // surround this second, parallax-shifted layer of office bays.
+            float view=max(.13,abs(dot(d,n)));
+            float2 deep=st+float2(dot(d.xy,float2(-n.y,n.x)),d.z)*(m==151?2.31:1.38)/view;
+            float2 room=deep/float2(4.53,3.736);
+            float on=hash(room,465);
+            float screen=noise(float2(deep.x*7.,.24*deep.y));
+            float interior=.23+.22*screen+.38*step(.48,on)+.3*step(.84,fract(room.y));
+            float blinds=1.-.29*gridLine(deep.y*6.43,.16,fp*4.2)*fine;
+            float beam=gridLine(deep.x*.61,.016,fp*.37);
+            float3 tint=m==150?float3(.045,.167,.184):m==151?float3(.039,.075,.079):float3(.055,.086,.096);
+            a.albedo=tint*(.66+.45*weather)*(.59+.64*interior);
+            a.glass=m==150?.381:m==151?.182:.223;
+            float bright=m==151?.721:step(.542,on);
+            if (id==1880) bright=m==150?.43:.34;
+            a.emission=mix(float3(.096,.367,.416),mix(lamp,float3(.71,.853,1.),step(.75,on)),bright)
+                *mix(.015+.078*l.dusk,.049+.423*l.dusk,bright)*interior*blinds*(1.-.816*beam);
+        } else if (m==152 || m==160) {
+            a.albedo=(m==152?float3(.039,.064,.059):float3(.54,.274,.084))*wear;
+            a.glass=m==152?.193:.291;
+            a.emission=a.albedo*lamp*l.dusk*.16;
+        } else if (m==153 || m==154) {
+            float3 tone=m==153?float3(.008,.132,.231):float3(.896,.023,.009);
+            if(m==153){
+                float2 r=float2(site.y,p.z-22.41);
+                float theta=atan2(r.x,r.y);
+                tone*=.63+.31*pow(abs(cos(theta*2.-.78)),2.)+.22*smoothstep(1.07,1.44,length(r));
+                tone+=float3(.001,.042,.089)*max(0.,r.y);
+            }
+            a.albedo=tone*wear;
+            a.emission=tone*(.13+l.dusk*(m==153?.33:.586));
+            a.glass=.075;
+        } else if (m==155 || m==156) {
+            float line=max(gridLine(st.x*4.,.027,2.*fp),gridLine(st.y*4.,.027,2.*fp));
+            a.albedo=(m==155?float3(.028,.112,.312):float3(.868,.538,.049))*wear*(1.-.51*line);
+            a.glass=.133;
+            a.emission=a.albedo*.153*l.dusk;
+        } else {
+            a.albedo=(m==149?float3(.035,.101,.064):float3(.108,.22,.061))*wear*(.49+.641*weather);
+            a.glass=.024;
+        }
+        return a;
+    }
     // Mansion House. Its north-facing portico has strongly shadowed returns
     // and washed grey ashlar. Sash glazing sits behind the physical astragals.
     bool mansion = id>=1800 && id<=1806;
