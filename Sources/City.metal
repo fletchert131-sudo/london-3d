@@ -247,7 +247,7 @@ struct Finish {
 #include "Windows.metal"
 #include "Bank.metal"
 inline Finish building(float3 p, float3 n, float3 d, int m, uint id, float fp, thread const Day &l) {
-    if (m >= 104 && m <= 170) return bankSurface(p,n,d,m,id,fp,l);
+    if (m >= 104 && m <= 195) return bankSurface(p,n,d,m,id,fp,l);
     Finish a = {float3(.25), float3(0), 0., .5};
     float v = rand(id);
     float x = abs(n.z) < .99 ? dot(p.xy, normalize(float2(-n.y, n.x))) : p.x;

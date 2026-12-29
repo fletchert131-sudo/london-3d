@@ -164,7 +164,7 @@ final class Solids {
         let step = delta / Float(n)
         for _ in 0..<n {
             var p = pos + step
-            p.x = max(-736, min(806, p.x))
+            p.x = max(-1152, min(806, p.x))
             p.y = max(-1050, min(892, p.y))
             let axis = normalize(XY(120,290))
             let loc = XY(p.x-575,p.y+635)
@@ -172,7 +172,10 @@ final class Solids {
             let station = dot(loc,axis)
             let shoulder = max(0, min(1, (32-offset)/22))
             let span = max(0, min(1, (104-abs(station-182))/66))
-            let ramp = max(abs(p.x)-620, max(p.y-780,-p.y-743))
+            // Walk the Cheapside corridor at street height. Keep the existing
+            // altitude ramp on the river and the other sides of the map.
+            let west = min(max(0, 251 - abs(p.y - 438)) * 3.4, 475)
+            let ramp = max(max(p.x, -p.x - west)-620, max(p.y-780,-p.y-743))
             let outside = ramp * (1 - shoulder*span)
             let floor = max(1.75, min(132, outside * 0.52))
             p.z = max(floor, min(700, p.z))

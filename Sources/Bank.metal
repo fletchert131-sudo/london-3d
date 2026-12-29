@@ -1,4 +1,4 @@
-// Materials 104–170 correspond to bank_forms.py, mansion.py, poultry.py and ned.py. Stone and metal
+// Materials 104–195 correspond to bank_forms.py, mansion.py, poultry.py, ned.py, wren.py and cheapside.py. Stone and metal
 // use real turns for the principal highlights. Fade the finer detail over distance.
 inline Finish bankSurface(float3 p, float3 n, float3 d, int m, uint id, float fp, thread const Day &l) {
     float2 e = float2(.983826,.179123);
@@ -9,6 +9,78 @@ inline Finish bankSurface(float3 p, float3 n, float3 d, int m, uint id, float fp
     float2 tex = float2(p.x+p.y*.68,p.z+p.y*.39);
     float fine = 1.-smoothstep(.014,.12,fp);
     Finish a={float3(.3),float3(0),0.,.5};
+    // The two Wren churches and the Cheapside shopfronts. The warm
+    // floodlights fall away between projecting cornices and pilasters.
+    if (m>=171) {
+        float2 uv=abs(n.z)>.95 ? p.xy : st;
+        float grit=noise(uv*38.)-.5;
+        float rain=noise(uv*float2(5.23,.173));
+        float wear=.949+.064*rain+.106*fine*grit+.065*(noise(uv*1.47)-.5);
+        float3 honey=float3(1.,.708,.411);
+        float night=l.dusk;
+        if(m<175) {
+            bool brick=m==174;
+            float row=uv.y/(brick?.089:.482);
+            float course=uv.x/(brick?.226:1.047)+.5*fmod(floor(row),2.);
+            float joints=max(gridLine(row,brick?.046:.013,fp*(brick?7.1:1.3)),gridLine(course,brick?.022:.007,fp*(brick?3.5:.5)));
+            float part=hash(float2(course,row),31);
+            float3 base=m==171?float3(.598,.556,.485):m==172?float3(.735,.696,.593):m==173?float3(.346,.328,.293):float3(.184,.067,.045);
+            if(brick) base=mix(base*(.67+.55*part),float3(.37,.284,.202),.55*joints);
+            if(m==171) base*=(.957+.086*part)*(1.-.34*joints);
+            float dirt=.33*exp(-.62*abs(p.z-.5))+.108*exp(-.85*abs(p.z-15.9));
+            a.albedo=base*wear*(1.-dirt*rain);
+            float arch=.6+.4*pow(abs(sin(uv.x*.433)),4.);
+            float lamp=.041+.14*exp(-.15*abs(p.z-4.))+.125*exp(-.43*abs(p.z-18.))+.148*exp(-.259*abs(p.z-34.));
+            if(p.z>37.)lamp=.13+.18*exp(-.235*abs(p.z-43.));
+            a.emission=a.albedo*mix(float3(1.,.827,.607),honey,.39*rain)*night*lamp*arch;
+        } else if(m==175 || m==176) {
+            // Oxidised lead with narrow standing seams around the dome.
+            float2 radial=p.xy-float2(-959.,426.);
+            float ribs=atan2(radial.y,radial.x)*10.18592;
+            float plate=hash(float2(ribs,floor(p.z*.51)),71);
+            float seam=gridLine(ribs,.039,fp*.45);
+            a.albedo=(m==176?float3(.246,.261,.262):float3(.244,.247,.243))*(.915+.057*plate+.086*rain)*wear;
+            if(p.z>65. && id==2011)a.albedo*=1.13-.45*seam;
+            a.glass=.117;
+            a.emission=a.albedo*night*float3(.72,.811,1.)*(.105+.18*max(0.,n.z));
+        } else if(m==177) {
+            a.albedo=float3(.89,.505,.097)*wear;
+            a.glass=.24;
+            a.emission=float3(.468,.271,.065)*(.09+.63*night);
+        } else if(m==178) {
+            a.albedo=float3(.013,.017,.019)*wear;a.glass=.053;
+        } else if(m==179) {
+            float2 panes=uv*float2(4.6,3.13);
+            float bead=max(gridLine(panes.x,.032,fp*3.),gridLine(panes.y,.031,fp*2.));
+            float var=.67+.33*hash(panes,33);
+            a.glass=.201*(1.-bead);
+            a.albedo=float3(.043,.067,.08)*var;
+            a.emission=honey*(.084+.065*rain+.055*noise(uv*.5))*var*night*(1.-.727*bead);
+        } else if(m==180 || m==181 || m==182) {
+            a.albedo=(m==180?float3(.141,.059,.024):m==181?float3(.065,.082,.061):float3(.618,.552,.449))*wear;
+            a.glass=m==182?.013:.075;
+            a.emission=a.albedo*.179*night*honey;
+        } else if(m<=190) {
+            float3 base=m==183?float3(.006,.042,.029):m==184?float3(.322,.026,.018):m==185?float3(.013,.037,.076):m==186?float3(.448,.301,.124):m==187?float3(.693,.59,.404):m==188?float3(.072,.17,.203):m==189?float3(.294,.081,.069):float3(.252,.291,.283);
+            a.albedo=base*wear;
+            a.glass=m==188?.414:.054;
+            a.emission=base*honey*night*(m==187?.49:.128);
+        } else if(m==191 || m==192) {
+            a.albedo=m==191?float3(.041,.069,.088):float3(.126,.096,.088);
+            a.glass=m==191?.548:.406;
+            float2 floors=float2(s*.38,p.z*.246);
+            float glow=.068+.19*step(.62,hash(floors,71));
+            a.emission=honey*glow*night*(.27+.73*step(.82,fract(floors.y)));
+        } else if(m==193) {
+            a.albedo=float3(.85,.721,.521);a.emission=honey*(.205+1.92*night);
+        } else if(m==194) {
+            a.albedo=float3(.078,.132,.039)*(.68+.55*rain);
+        } else {
+            a.albedo=float3(.235,.167,.109)*wear;
+            a.emission=a.albedo*honey*(.05+.49*night);
+        }
+        return a;
+    }
     // Portland ashlar, hand-tooled joints, warm hotel windows and roof pool.
     if(m>=161) {
         float2 dv=p.xy-float2(-393.13596,399.55369);
@@ -196,6 +268,10 @@ inline Finish bankSurface(float3 p, float3 n, float3 d, int m, uint id, float fp
             float w=.59+.249*slab+.224*patch+.072*noise(q*12.)+wear*.56;
             a.albedo=base*w*(1.-joint*.59);
             a.glass=(.036+(.051+.16*l.dusk)*puddle)*(.61+.39*slab)*(1.-.94*joint);
+        }
+        if (id==2060) {
+            a.glass*=m==104?.613:.39;
+            if(m!=104)a.albedo*=float3(.76,.81,.87);
         }
         if (m==107 || m==108){
             float paint=smoothstep(.22,.46,.44*patch+.31*noise(p.xy*8.)+.25*grain);
