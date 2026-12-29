@@ -77,6 +77,11 @@ struct CityMesh {
             let n = Int(w[1]), t = Int(w[2])
             guard w[0] == 0x32444E4C, w[3] == 0, n > 0, t > 0,
                 bytes.count == 16 + 12 * n + 16 * t else { throw invalid }
+            // Guard the collision grid before converting world coordinates to integer cells.
+            for i in 4..<(4 + 3 * n) {
+                let x = Float(bitPattern: w[i])
+                guard x.isFinite, abs(x) <= 4096 else { throw invalid }
+            }
             let base = 4 + 3 * n
             for i in base..<(base + 3 * t) where w[i] >= w[1] { throw invalid }
             for i in (base + 3 * t)..<w.count where w[i] >> 24 > 1 { throw invalid }

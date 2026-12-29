@@ -36,6 +36,7 @@ let sites = [
     Site("HMS Belfast", V(91, -227, 27), V(245, -376, 10), 43),
     Site("Walkie Talkie", V(162, -108, 63), V(66, 144, 82), 40),
     Site("One Angel Court", V(-265, 709, 72), V(-186, 593, 62), 44),
+    Site("Bank junction", V(-315.55, 386.077, 2.5), V(-239.437, 397.902, 10), 32),
 ]
 
 final class Renderer {
@@ -85,7 +86,7 @@ final class Renderer {
         let q = d.makeCommandQueue()!
         queue = q
         var code = try String(contentsOf: root.appendingPathComponent("Sources/City.metal"), encoding: .utf8)
-        for source in ["Weather", "Windows"] {
+        for source in ["Weather", "Windows", "Bank"] {
             let sub = try String(
                 contentsOf: root.appendingPathComponent("Sources/\(source).metal"), encoding: .utf8)
             code = code.replacingOccurrences(of: "#include \"\(source).metal\"", with: sub)

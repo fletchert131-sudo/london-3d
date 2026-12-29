@@ -222,6 +222,7 @@ final class CityApp: NSObject, NSApplicationDelegate, NSWindowDelegate {
         }
         switch k {
         case 8: fly(10)
+        case 11: fly(11)
         case 15: play()
         case 46: toggleMap()
         case 4: hud.hiddenAll.toggle()

@@ -18,7 +18,11 @@ pack = struct.Struct("<12f").pack
 
 
 def tri(a, b, c, mat, seed):
-    solid = (mat < 40 or mat >= 50) and mat not in (0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 22, 25, 26, 27, 28, 29)
+    solid = (
+        not 104 <= mat <= 113
+        and (mat < 40 or mat >= 50)
+        and mat not in (0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 22, 25, 26, 27, 28, 29)
+    )
     buf.extend(pack(*a, mat, *b, int(seed) % 65521, *c, float(solid)))
     stats[mat] += 1
 

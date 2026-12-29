@@ -139,6 +139,17 @@ final class LiveCheck {
             let o = a.hud.mapCorner
             click(NSPoint(x: o.x + rect.midX, y: o.y + rect.midY))
             require(a.pilot.anchor == 10 && !a.hud.mapping)
+            key(11, "b")
+            require(a.pilot.anchor == 11)
+        case 11 where elapsed > 42.85 + Double(Tour.seconds):
+            require(length(a.pilot.camera.eye - sites[11].view.eye) < 0.01)
+            key(46, "m")
+            require(a.hud.mapping)
+            capture("bank-map")
+            let rect = a.hud.pinLabel(11)
+            let o = a.hud.mapCorner
+            click(NSPoint(x: o.x + rect.midX, y: o.y + rect.midY))
+            require(a.pilot.anchor == 11 && !a.hud.mapping)
             lock.lock()
             let list = shown.filter { $0 >= begin && $0 < now }.sorted()
             lock.unlock()
@@ -151,7 +162,7 @@ final class LiveCheck {
             let d = a.stage.layer3D.drawableSize
             let report = String(
                 format:
-                    "%@ · %d × %d · %d presented frames in %.2f s\n%.1f fps · median %.2f ms · p95 %.2f ms · max %.2f ms · %d over 33.4 ms\nMap, pin, photo, crown, light changes, bridge descent, keyboard ascent, tour, Belfast, Walkie Talkie and One Angel Court (C and pin) passed.",
+                    "%@ · %d × %d · %d presented frames in %.2f s\n%.1f fps · median %.2f ms · p95 %.2f ms · max %.2f ms · %d over 33.4 ms\nMap, pin, photo, crown, light changes, bridge descent, keyboard ascent, tour, Belfast, Walkie Talkie, One Angel Court (C and pin) and Bank junction (B and pin) passed.",
                 a.r.device.name, Int(d.width), Int(d.height), list.count, list.last! - list.first!, fps,
                 gaps[gaps.count / 2], gaps[gaps.count * 95 / 100], gaps.last!, gaps.filter { $0 > 33.4 }.count)
             print(report)

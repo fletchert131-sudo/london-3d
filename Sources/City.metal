@@ -245,7 +245,9 @@ struct Finish {
     float rough;
 };
 #include "Windows.metal"
+#include "Bank.metal"
 inline Finish building(float3 p, float3 n, float3 d, int m, uint id, float fp, thread const Day &l) {
+    if (m >= 104 && m <= 141) return bankSurface(p,n,d,m,id,fp,l);
     Finish a = {float3(.25), float3(0), 0., .5};
     float v = rand(id);
     float x = abs(n.z) < .99 ? dot(p.xy, normalize(float2(-n.y, n.x))) : p.x;
@@ -1049,6 +1051,11 @@ inline float3 city(float3 eye, float3 d, World world, FaceTable faces, thread co
                 floor(float2(dot(p.xy - float2(66., 144.), float2(.9864, -.16425)) / 1.33, (p.z - 9.54) / 4.01));
             n = normalize(n + .005 * float3(hash(module) - .5, 0., hash(module + 522.) - .5));
         }
+        if (m>=104 && m<=113) {
+            float2 wave=float2(noise(p.xy*2.37),noise(p.yx*2.58+24.))-.5;
+            wave+=.297*(float2(noise(p.xy*39.),noise(p.yx*42.+1.))-.5)*(1.-smoothstep(.02,.14,fp));
+            n=normalize(N+float3(wave*(m==104?.082:.042),0.));
+        }
         bool curvedGlass = m == 96 || m == 97;
         if (curvedGlass) {
             // Use the chord for ray origins and its continuous tangent for highlights.
@@ -1074,6 +1081,12 @@ inline float3 city(float3 eye, float3 d, World world, FaceTable faces, thread co
         float fres = f.glass + (.825 - f.glass) * pow(1. - nv, 4.);
         if (f.glass < .19)
             fres = min(fres, .28);
+        if (m>=104 && m<=113) {
+            // Isolated highlights on dry stone. Damp low spots retain the city at dusk.
+            float wet=smoothstep(.03,.194,f.glass);
+            fres*=mix(.12+.31*wet,.39+.49*wet,l.dusk);
+            if(m==105 || m==106) fres*=.73;
+        }
         c = mix(c, mid * tint, fres) + f.emission * fres;
         if (id == 101 && m == 10) {
             float sheen = smoothstep(.787, .998, dot(ref, normalize(float3(-.97, .31, .20))));
@@ -1082,6 +1095,10 @@ inline float3 city(float3 eye, float3 d, World world, FaceTable faces, thread co
         }
         if (direct > 0)
             c += l.beam * pow(saturate(dot(ref, l.sun)), 1600.) * f.glass * 6.;
+        if (m == 131) {
+            float3 inside=bounce(p + d*.011,d,world,faces,l,fp);
+            c=mix(c,inside*float3(.705,.834,.89),.62*(1.-fres));
+        }
         if (m == 101 && p.z < 3.25 && f.glass > .18) {
             float3 through = bounce(p + d * .009, d, world, faces, l, fp);
             c = mix(c, through * float3(.75,.903,.94), .68*(1.-fres));
