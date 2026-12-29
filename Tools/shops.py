@@ -199,6 +199,9 @@ def storefront(g, w, depth, store, seed):
     block(g, 0.016, 0, 3.518, w, 0.273, 0.958, c)
     for z in (3.458, 4.413, 4.575):
         block(g, -0.172, 0, z, w + 0.137, 0.174, 0.076, BRASS if z == 3.458 and not special else c)
+    # Small painted end stops keep the pale pilaster caps behind the fascia.
+    for side in (-1, 1):
+        block(g, -0.241, side * (w * 0.5 - 0.036), 3.509, 0.099, 0.118, 0.958, c)
     if special:
         books.nameboard(g)
         books.lanterns(g)

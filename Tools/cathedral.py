@@ -122,16 +122,16 @@ def dome():
 
     # The dome swells from a vertical spring. Meridional rolls run to the lantern.
     def profile(i):
-        a = i / 24 * 1.401
+        a = i / 40 * 1.401
         return 65.5 + 19.37 * sin(a), 17.187 * cos(a)
 
-    f.lathe(0, 0, [profile(j) for j in range(25)], LEAD, 128)
+    f.lathe(0, 0, [profile(j) for j in range(41)], LEAD, 192)
     for j, g in enumerate(around(f, 64)):
-        for i in range(24):
+        for i in range(40):
             z, r = profile(i)
             h, u = profile(i + 1)
             g.rail((-r, 0, z), (-u, 0, h), 0.112 if j % 2 else 0.205, EDGE)
-    for i in [4, 9, 14, 19]:
+    for i in [7, 15, 23, 32]:
         z, r = profile(i)
         f.lathe(0, 0, [(z - 0.045, r + 0.068), (z + 0.045, r + 0.052)], EDGE, 96)
     f.lathe(
@@ -253,9 +253,11 @@ def side(g, w, count):
 
 
 def tower(f, clockside):
-    f.block(0, 0, 0.1, 13.88, 13.77, 37.728, ASH)
+    # Carry all four square faces through the clock surround and the cornice.
+    # The octagon above is inset, so it cannot support the outside mouldings.
+    f.block(0, 0, 0.1, 13.88, 13.88, 40.067, ASH)
     for j, g in enumerate(around(f, 4, 6.94)):
-        cornice(g, 0, 0, 39.54, 12.793, 0.63)
+        cornice(g, 0.012, 0, 39.54, 13.88, 0.63)
         g.disk(-0.181, 0, 36.182, 2.664, SHADE, 36)
         if j == 0:
             g.disk(-0.235, 0, 36.182, 2.076, IRON, 36)

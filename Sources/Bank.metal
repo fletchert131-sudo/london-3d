@@ -39,9 +39,9 @@ inline Finish bankSurface(float3 p, float3 n, float3 d, int m, uint id, float fp
             float ribs=atan2(radial.y,radial.x)*10.18592;
             float plate=hash(float2(ribs,floor(p.z*.51)),71);
             float seam=gridLine(ribs,.039,fp*.45);
-            a.albedo=(m==176?float3(.246,.261,.262):float3(.244,.247,.243))*(.915+.057*plate+.086*rain)*wear;
+            a.albedo=(m==176?float3(.246,.261,.262):float3(.244,.247,.243))*(.951+.023*plate+.039*rain)*wear;
             if(p.z>65. && id==2011)a.albedo*=1.13-.45*seam;
-            a.glass=.117;
+            a.glass=(m==175 && id==2011)?.057:.117;
             a.emission=a.albedo*night*float3(.72,.811,1.)*(.105+.18*max(0.,n.z));
         } else if(m==177) {
             a.albedo=float3(.89,.505,.097)*wear;
@@ -63,7 +63,7 @@ inline Finish bankSurface(float3 p, float3 n, float3 d, int m, uint id, float fp
         } else if(m<=190) {
             float3 base=m==183?float3(.006,.042,.029):m==184?float3(.322,.026,.018):m==185?float3(.013,.037,.076):m==186?float3(.448,.301,.124):m==187?float3(.693,.59,.404):m==188?float3(.072,.17,.203):m==189?float3(.294,.081,.069):float3(.252,.291,.283);
             a.albedo=base*wear;
-            a.glass=m==188?.414:.054;
+            a.glass=m==188?.414:(m==186?.065:.008);
             a.emission=base*honey*night*(m==187?.49:.128);
         } else if(m==191 || m==192) {
             a.albedo=m==191?float3(.041,.069,.088):float3(.126,.096,.088);
