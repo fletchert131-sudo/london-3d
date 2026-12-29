@@ -1,3 +1,21 @@
+# Private preview · Ludgate Hill and Fleet Street · 29 December 2026
+
+The preview opens at Ludgate Hill at dusk. The standard build starts at the Shard. The two parts of the indexed mesh total 138,748,900 bytes for 5,552,952 triangles. Their sizes are 49,901,668 and 88,847,232 bytes. Two complete runs produced identical meshes, lighting and leaf masks. A clean archive reproduced the app and the locally signed preview.
+
+- All 1,520 routes between the 20 destinations passed at 30, 60 and 120 Hz and irregular timing. The tests sampled 10,586,248 positions with no instant changes. St Bride’s vane reaches 69.0 m and the camera sphere stops at 70.05 m.
+- The original Churchyard furniture crossed the new carriageway. After aligning it to the kerb boundary the app passed both directions on the bend and at Ludgate Circus. Two continuous street-level tracks of about 1.09 km each passed in both directions at 2 m with 2,183 points per track.
+- Checked the 149 new shop units, 5,563 upper windows and the overlaps at Old Bailey. The model now excludes nested shop footprints. Compared packed faces for the Royal Exchange, Mansion House, No 1 Poultry, The Ned, One Angel Court, Gherkin glass and four buses against 1.5. Those groups matched.
+- A label initially intercepted a map point. After moving it all 20 labels and dots, both new keyboard shortcuts and the original tour passed.
+- Apple M5 Pro · 2200 × 1237 · 7467 presented frames in 125.23 s. 59.6 fps · median 16.67 ms · p95 16.67 ms · max 100.00 ms · 12 over 33.4 ms. These figures cover the recorded presentation interval only.
+
+Dusk GPU pan times at 2200 × 1237 follow. These measure rendering of a short offscreen pan, separate from the full window test.
+
+- Shard · median 8.12 ms · p95 8.22 ms
+- Cheapside · median 13.83 ms · p95 14.63 ms
+- St Paul’s · median 6.68 ms · p95 7.36 ms
+- Ludgate Hill · median 13.28 ms · p95 14.34 ms
+- Fleet Street · median 11.59 ms · p95 12.44 ms
+
 # London 1.5 · Cheapside to St Paul’s · 29 December 2026
 
 The approved preview opened at number 61 Cheapside in dusk light. The public release starts at the Shard. The same scene contains 4,130,013 triangles and all 18 destinations. The checks below ran on one Apple M5 Pro.
