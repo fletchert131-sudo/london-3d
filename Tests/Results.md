@@ -7,7 +7,15 @@ The private app opened at the fork at dusk. Both **O** and the map label returne
 - Apple M5 Pro · 2200 × 1237 · 3573 presented frames in 65.29 s
 - 54.7 fps · median 16.67 ms · p95 33.33 ms · max 66.67 ms · 38 over 33.4 ms
 
-During a separate camera pan at the Poultry pin at dusk, median offscreen render time was 27.68 ms and the 95th percentile was 29.76 ms. Other Macs, lighting and scenes will vary. The earlier results below refer to their own builds.
+Two separate offscreen pans per light at the Poultry pin used the same resolution. **O** keeps the current light. The private preview opens at dusk and the standard build starts at sunset. Each cell gives the median and 95th percentile in milliseconds.
+
+| Light | First run | Repeat |
+| --- | --- | --- |
+| Sunset | 42.36 / 48.18 | 27.09 / 28.34 |
+| Dusk | 27.68 / 29.76 | 26.05 / 34.31 |
+| Night | 33.92 / 49.68 | 27.24 / 28.15 |
+
+These times measure rendering, separate from window presentation. Other Macs, lighting and scenes will vary. The earlier results below refer to their own builds.
 
 # London 1.2 · Mansion House · 29 December 2026
 
