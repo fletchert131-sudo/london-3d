@@ -17,6 +17,25 @@ Offscreen render times during a short camera pan at The Ned use the same resolut
 
 These timings are from one Mac. Other machines and scenes will vary. Earlier results below describe their own builds.
 
+# London 1.3 · No 1 Poultry · 29 December 2026
+
+All 182 ordered pairs of the 14 pins passed at 30, 60 and 120 Hz and with irregular timing. The 728 flights covered 4,083,301 clearance samples with no instant changes. The clock face and mast stop the camera. The separate two-metre route through both portals and the circular court passed. The indexed mesh holds 3,209,581 triangles, 2,750,308 solid faces and 2,474,789 positions in 81,050,780 bytes.
+
+The approved preview opened at the fork at dusk. The public build starts at the Shard. Both **O** and the map label returned to the new view. One local run measured the navigation sequence, including the tour and earlier pins.
+
+- Apple M5 Pro · 2200 × 1237 · 3573 presented frames in 65.29 s
+- 54.7 fps · median 16.67 ms · p95 33.33 ms · max 66.67 ms · 38 over 33.4 ms
+
+Two separate offscreen pans per light at the Poultry pin used the same resolution. **O** keeps the current light. The private preview opens at dusk and the standard build starts at sunset. Each cell gives the median and 95th percentile in milliseconds.
+
+| Light | First run | Repeat |
+| --- | --- | --- |
+| Sunset | 42.36 / 48.18 | 27.09 / 28.34 |
+| Dusk | 27.68 / 29.76 | 26.05 / 34.31 |
+| Night | 33.92 / 49.68 | 27.24 / 28.15 |
+
+These times measure rendering, separate from window presentation. Other Macs, lighting and scenes will vary. The earlier results below refer to their own builds.
+
 # London 1.2 · Mansion House · 29 December 2026
 
 The new pin brings the total to 13. All 156 ordered pairs were tested at 30, 60 and 120 Hz and with irregular timing. The 624 flights passed 3,395,815 clearance checks with no instant changes. The six front shafts, two return shafts and side porch stopped the camera. The new model has 2,936,026 triangles, 2,511,691 solid faces and 2,296,223 unique positions in 74,531,108 bytes.
