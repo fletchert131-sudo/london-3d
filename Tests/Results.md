@@ -8,13 +8,16 @@ The preview opens at Ludgate Hill at dusk. The standard build starts at the Shar
 - A label initially intercepted a map point. After moving it all 20 labels and dots, both new keyboard shortcuts and the original tour passed.
 - Apple M5 Pro · 2200 × 1237 · 7456 presented frames in 125.23 s. 59.5 fps · median 16.67 ms · p95 25.00 ms · max 108.33 ms · 16 over 33.4 ms. These figures cover the recorded presentation interval only.
 
-Dusk GPU pan times at 2200 × 1237 follow. These measure rendering of a short offscreen pan, separate from the full window test.
+GPU times below are median / 95th percentile in milliseconds for 24 measured frames per short offscreen pan at 2200 × 1237. Tests/Bench.swift measures sunset (0), dusk (2) and night (3). A separate pass used the same test with light 1 for daylight. A frame at 60 fps has 16.67 ms. Ludgate Hill exceeds that at the median at sunset and in daylight.
 
-- Shard · median 9.75 ms · p95 11.87 ms
-- Cheapside · median 12.31 ms · p95 13.24 ms
-- St Paul’s · median 6.31 ms · p95 7.01 ms
-- Ludgate Hill · median 13.12 ms · p95 13.79 ms
-- Fleet Street · median 10.98 ms · p95 11.60 ms
+| View | Sunset | Daylight | Dusk | Night |
+|---|---|---|---|---|
+| Shard | 9.27 / 12.15 | 7.31 / 8.05 | 9.75 / 11.87 | 7.47 / 8.17 |
+| The Ned | 16.27 / 17.46 | 16.73 / 17.88 | 12.59 / 13.43 | 13.28 / 13.68 |
+| Cheapside | 16.29 / 17.56 | 16.95 / 18.35 | 12.31 / 13.24 | 13.05 / 14.14 |
+| St Paul’s | 7.79 / 10.45 | 8.60 / 9.24 | 6.31 / 7.01 | 7.02 / 7.14 |
+| Ludgate Hill | 16.82 / 18.64 | 17.98 / 19.29 | 13.12 / 13.79 | 13.25 / 14.02 |
+| Fleet Street | 15.27 / 17.81 | 14.45 / 15.16 | 10.98 / 11.60 | 11.23 / 11.97 |
 
 # London 1.5 · Cheapside to St Paul’s · 29 December 2026
 
