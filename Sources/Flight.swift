@@ -63,6 +63,47 @@ struct Face {
     }
 }
 
+// LND2 begins with a 16-byte header. The CPU and Metal read the same
+// packed xyz positions, UInt32 vertex triples and per-triangle attributes.
+struct CityMesh {
+    let bytes: Data
+    let indexOffset, count: Int
+
+    init(_ bytes: Data) throws {
+        let invalid = CocoaError(.fileReadCorruptFile)
+        guard bytes.count >= 16 && bytes.count < 100 * 1024 * 1024 else { throw invalid }
+        let (offset, triangles) = try bytes.withUnsafeBytes { raw -> (Int, Int) in
+            let w = raw.bindMemory(to: UInt32.self)
+            let n = Int(w[1]), t = Int(w[2])
+            guard w[0] == 0x32444E4C, w[3] == 0, n > 0, t > 0,
+                bytes.count == 16 + 12 * n + 16 * t else { throw invalid }
+            let base = 4 + 3 * n
+            for i in base..<(base + 3 * t) where w[i] >= w[1] { throw invalid }
+            for i in (base + 3 * t)..<w.count where w[i] >> 24 > 1 { throw invalid }
+            return (base * 4, t)
+        }
+        self.bytes = bytes
+        indexOffset = offset
+        count = triangles
+    }
+
+    func eachFace(_ visit: (Face) -> Void) {
+        bytes.withUnsafeBytes { raw in
+            let w = raw.bindMemory(to: UInt32.self)
+            let first = indexOffset / 4
+            func point(_ i: Int, _ tag: UInt32) -> Q {
+                let j = 4 + Int(w[first + i]) * 3
+                return Q(Float(bitPattern: w[j]), Float(bitPattern: w[j+1]), Float(bitPattern: w[j+2]), Float(tag))
+            }
+            for i in 0..<count {
+                let flags = w[first + count * 3 + i]
+                visit(Face(a: point(i*3, flags & 255), b: point(i*3+1, (flags >> 8) & 65535),
+                           c: point(i*3+2, flags >> 24)))
+            }
+        }
+    }
+}
+
 final class Solids {
     let radius: Float = 1.05
     private let invCell: Float = 1 / 15
@@ -72,20 +113,26 @@ final class Solids {
     private func cell(_ t: Float) -> Int { Int(floor(t * invCell)) }
     private func key(_ x: Int, _ y: Int) -> Int { x * 10000 + y }
 
+    init(_ mesh: CityMesh) {
+        faces.reserveCapacity(mesh.count)
+        mesh.eachFace(append)
+    }
+    // The synthetic wall and camera test fixtures are arrays of native Face values.
     init(_ data: Data) {
         precondition(data.count > 0 && data.count % MemoryLayout<Face>.stride == 0)
         data.withUnsafeBytes { raw in
-            for face in raw.bindMemory(to: Face.self) {
-                // Skip flat markings, foliage, the display base and the water surface.
-                if face.c.w < 0.5 { continue }
-                let low = simd_min(face.A, simd_min(face.B, face.C)) - V(repeating: radius + 0.02)
-                let high = simd_max(face.A, simd_max(face.B, face.C)) + V(repeating: radius + 0.02)
-                let i = Int32(faces.count)
-                faces.append(face)
-                for x in cell(low.x)...cell(high.x) {
-                    for y in cell(low.y)...cell(high.y) { grid[key(x, y), default: []].append(i) }
-                }
-            }
+            for face in raw.bindMemory(to: Face.self) { append(face) }
+        }
+    }
+    private func append(_ face: Face) {
+        // Skip flat markings, foliage, the display base and the water surface.
+        if face.c.w < 0.5 { return }
+        let low = simd_min(face.A, simd_min(face.B, face.C)) - V(repeating: radius + 0.02)
+        let high = simd_max(face.A, simd_max(face.B, face.C)) + V(repeating: radius + 0.02)
+        let i = Int32(faces.count)
+        faces.append(face)
+        for x in cell(low.x)...cell(high.x) {
+            for y in cell(low.y)...cell(high.y) { grid[key(x, y), default: []].append(i) }
         }
     }
     private func nearest(_ p: V) -> (Float, V) {

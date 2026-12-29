@@ -6,6 +6,17 @@ typedef primitive_acceleration_structure World;
 struct Face {
     float4 a, b, c;
 };
+struct FaceTable {
+    device const packed_float3 *points;
+    device const uint *indices, *attributes;
+    Face operator[](uint i) const {
+        uint tag = attributes[i];
+        uint j = 3 * i;
+        return {float4(float3(points[indices[j]]), float(tag & 255)),
+                float4(float3(points[indices[j + 1]]), float((tag >> 8) & 65535)),
+                float4(float3(points[indices[j + 2]]), float(tag >> 24))};
+    }
+};
 struct Camera {
     float4 eye, right, up, forward;
 };
@@ -770,7 +781,7 @@ inline float3 leafInfo(Face f, float2 uv, float fp, thread const Day &l) {
     return l.leaves.sample(leaf, (cell + clamp(st, .014, .986)) * .5, level(lod)).rgb;
 }
 inline auto visibleHit(float3 pos, float3 dir, float from, float until, float cone, World world,
-                       device const Face *faces, thread const Day &l) {
+                       FaceTable faces, thread const Day &l) {
     intersector<triangle_data> is;
     is.assume_geometry_type(geometry_type::triangle);
     auto hit = is.intersect(ray(pos, dir, from, until), world);
@@ -802,7 +813,7 @@ inline float3 planeLeaf(Face leaf, float2 uv, float3 p, float fp, thread const D
     return mix(float3(.052, .036, .017), foliage, smoothstep(.09, .28, pigment.y)) * (.69 + .72 * pigment.y);
 }
 
-inline float3 bounce(float3 p, float3 d, World world, device const Face *faces, thread const Day &l, float fp) {
+inline float3 bounce(float3 p, float3 d, World world, FaceTable faces, thread const Day &l, float fp) {
     auto hit = visibleHit(p, d, .025, 4000., .001, world, faces, l);
     if (hit.type == intersection_type::none) {
         if (d.z < -.03 && p.z > 0 && abs((p - d * p.z / d.z).y + 265) < 140)
@@ -824,7 +835,7 @@ inline float3 bounce(float3 p, float3 d, World world, device const Face *faces, 
     return haze(c, hit.distance, d, l);
 }
 
-inline float3 city(float3 eye, float3 d, World world, device const Face *faces, thread const Day &l, float cone,
+inline float3 city(float3 eye, float3 d, World world, FaceTable faces, thread const Day &l, float cone,
                    thread float &t) {
     auto hit = visibleHit(eye, d, .085, 6000., cone, world, faces, l);
     t = hit.type == intersection_type::none ? 14500. : hit.distance;
@@ -1103,7 +1114,7 @@ inline float3 redLights(float3 eye, float3 dir, float depth) {
     }
     return float3(1., .013, .009) * glow;
 }
-inline float3 inspectMesh(float3 eye, float3 d, World world, device const Face *faces,
+inline float3 inspectMesh(float3 eye, float3 d, World world, FaceTable faces,
                           thread const Day &sun, float cone, thread float &t) {
     auto hit = visibleHit(eye, d, .085, 6000., cone, world, faces, sun);
     t = hit.type == intersection_type::none ? 14500. : hit.distance;
@@ -1130,7 +1141,7 @@ inline float3 inspectMesh(float3 eye, float3 d, World world, device const Face *
     return mix(horizon, base + line * ink * (.04 + .96 * weight) * (gherkin ? 1. : .57), fade);
 }
 
-kernel void traceCity(constant Frame &f [[buffer(0)]], device const Face *faces [[buffer(1)]],
+kernel void traceCity(constant Frame &f [[buffer(0)]], device const uint *pack [[buffer(1)]],
                       World world [[buffer(2)]], texture2d<float, access::sample> env [[texture(2)]],
                       texture2d<float> relief [[texture(3)]], texture2d<float> lamps [[texture(4)]],
                       texture2d<float> leaves [[texture(5)]], texture2d<float, access::sample> old [[texture(0)]],
@@ -1139,6 +1150,9 @@ kernel void traceCity(constant Frame &f [[buffer(0)]], device const Face *faces 
     float2 q = (uv + (fract(f.jitter.xy) - .5) / size - .5) * float2(2, -2);
     Camera eye = f.now;
     float3 D = normalize(eye.forward.xyz + q.x * eye.right.xyz * eye.right.w + q.y * eye.up.xyz * eye.up.w);
+    device const uint *indices = pack + 4 + 3 * pack[1];
+    FaceTable faces = {reinterpret_cast<device const packed_float3 *>(pack + 4),
+                       indices, indices + 3 * pack[2]};
     Day sun = lighting(f.options.z, env, relief, lamps, leaves);
     float t;
     bool mesh = f.jitter.z > .5;

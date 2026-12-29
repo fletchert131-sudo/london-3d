@@ -26,6 +26,13 @@ import simd
         print("Thin roof in both directions, grid seams, 2.15 m alley and acute corner passed.")
         let data = try Data(contentsOf: URL(fileURLWithPath: "Model/city.bin"), options: .mappedIfSafe)
         precondition(data.count < 100 * 1024 * 1024)
+        let pack = try CityMesh(data)
+        var fixtureData = Data(data.prefix(32))
+        precondition((try? CityMesh(fixtureData)) == nil)
+        fixtureData = data
+        fixtureData[pack.indexOffset..<pack.indexOffset+4] = Data(repeating: 255, count: 4)
+        precondition((try? CityMesh(fixtureData)) == nil)
+        print("Indexed pack", data.count, "bytes. Truncated data and invalid index rejected.")
         var radius: Float = 0
         var lens: Float = 0
         var glazing = 0
@@ -34,43 +41,41 @@ import simd
         var returns = Set<Int>()
         var leaves = 0
         var branches = 0
-        data.withUnsafeBytes { raw in
-            for f in raw.bindMemory(to: Face.self) {
-                switch f.material {
-                case 16, 72:
-                    precondition(f.c.w == 1)
-                    for point in [f.A, f.B, f.C] {
-                        let r = length(XY(point.x - 289.5, point.y - 503.5))
-                        if f.material == 16 { radius = max(radius, r) } else { lens = max(lens, r) }
-                    }
-                    if f.material == 16 { glazing += 1 }
-                case 96, 97:
-                    precondition(f.c.w == 1)
-                    if f.material == 96 {
-                        courtGlass += 1
-                        if Int(f.b.w) >= 1024 { returns.insert((Int(f.b.w) >> 4) & 63) }
-                    } else {
-                        screen += 1
-                        top = max(top, f.A.z, f.B.z, f.C.z)
-                    }
-                    for point in [f.A, f.B, f.C] {
-                        precondition((-217 ... -176).contains(point.x) && (579...615).contains(point.y))
-                    }
-                case 41:
-                    precondition(f.c.w == 0)
-                    leaves += 1
-                case 69:
-                    precondition(f.c.w == 1)
-                    branches += 1
-                default: break
+        pack.eachFace { f in
+            switch f.material {
+            case 16, 72:
+                precondition(f.c.w == 1)
+                for point in [f.A, f.B, f.C] {
+                    let r = length(XY(point.x - 289.5, point.y - 503.5))
+                    if f.material == 16 { radius = max(radius, r) } else { lens = max(lens, r) }
                 }
+                if f.material == 16 { glazing += 1 }
+            case 96, 97:
+                precondition(f.c.w == 1)
+                if f.material == 96 {
+                    courtGlass += 1
+                    if Int(f.b.w) >= 1024 { returns.insert((Int(f.b.w) >> 4) & 63) }
+                } else {
+                    screen += 1
+                    top = max(top, f.A.z, f.B.z, f.C.z)
+                }
+                for point in [f.A, f.B, f.C] {
+                    precondition((-217 ... -176).contains(point.x) && (579...615).contains(point.y))
+                }
+            case 41:
+                precondition(f.c.w == 0)
+                leaves += 1
+            case 69:
+                precondition(f.c.w == 1)
+                branches += 1
+            default: break
             }
         }
         precondition(abs(2 * radius - 56.15) < 0.02 && abs(2 * lens - 2.4) < 0.01 && glazing == 86 * 144)
         precondition(leaves > 170000 && branches > 150000)
         print("Gherkin glass triangles", glazing, "widest diameter", radius * 2, "lens", lens * 2, "m")
         print("Tree sprays", leaves, "solid trunk and branch triangles", branches)
-        let walls = Solids(data)
+        let walls = Solids(pack)
         precondition(courtGlass == 6400 && screen == 256 && top == 101 && returns.count == 8)
         // Charge the tower at the height of floor 11 from all eight bearings.
         let centre = V(-197, 597, 45)
@@ -89,14 +94,14 @@ import simd
         var roofs = 0
         var halfSpan = Float.infinity
         let across = normalize(XY(120, 290))
-        data.withUnsafeBytes { raw in
-            for face in raw.bindMemory(to: Face.self) where face.b.w == 902 && face.material == 14 {
+        pack.eachFace { face in
+            if face.b.w == 902 && face.material == 14 {
                 for q in [face.A, face.B, face.C] where q.z < -5 {
                     let along = dot(XY(q.x - 575, q.y + 635), across)
                     halfSpan = min(halfSpan, abs(along - 153))
                 }
             }
-            for face in raw.bindMemory(to: Face.self) where [19, 23, 24].contains(face.material) {
+            if [19, 23, 24].contains(face.material) {
                 precondition(face.c.w == 1, "A roof material lacks collision")
                 roofs += 1
             }

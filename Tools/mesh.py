@@ -119,7 +119,7 @@ def save():
     from backdrop import lamps
 
     lamps(out)
-    out.tofile(root / "Model" / "city.bin")
+    write_indexed(out, root / "Model" / "city.bin")
     print(
         "Triangles",
         len(out),
@@ -129,3 +129,25 @@ def save():
         out[:, :, :3].min((0, 1)),
         out[:, :, :3].max((0, 1)),
     )
+
+
+def write_indexed(faces, path):
+    """Lossless LND2. Share equal positions, including across different materials."""
+    xyz = np.ascontiguousarray(faces[:, :, :3], dtype="<f4").reshape(-1, 3)
+    keys = xyz.view("V12").ravel()
+    _, first, ids = np.unique(keys, return_index=True, return_inverse=True)
+    pos = xyz[first]
+    idx = ids.astype("<u4").reshape(-1, 3)
+    flags = faces[:, :, 3].astype("<u4")
+    assert np.array_equal(flags, faces[:, :, 3])
+    m, seed, solid = flags.T
+    assert m.max() < 256 and seed.max() < 65536 and solid.max() < 2
+    meta = m | (seed << 8) | (solid << 24)
+    assert 16 + pos.nbytes + idx.nbytes + meta.nbytes < 100 * 1024**2
+    assert np.array_equal(pos[idx.ravel()].view("V12").ravel(), keys)
+    with open(path, "wb") as stream:
+        stream.write(struct.pack("<4sIII", b"LND2", len(pos), len(idx), 0))
+        pos.tofile(stream)
+        idx.tofile(stream)
+        meta.astype("<u4").tofile(stream)
+    print("Indexed mesh:", len(pos), "positions,", len(idx), "triangles,", path.stat().st_size, "bytes")

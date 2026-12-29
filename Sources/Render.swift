@@ -115,15 +115,20 @@ final class Renderer {
         reduceLights = try d.makeComputePipelineState(function: lib.makeFunction(name: "gatherLights")!)
         blurLights = try d.makeComputePipelineState(function: lib.makeFunction(name: "softenLights")!)
         let data = try Data(contentsOf: root.appendingPathComponent("Model/city.bin"), options: .mappedIfSafe)
+        let pack = try CityMesh(data)
         let buf = data.withUnsafeBytes {
             d.makeBuffer(bytes: $0.baseAddress!, length: data.count, options: .storageModeShared)!
         }
         faces = buf
         let mesh = MTLAccelerationStructureTriangleGeometryDescriptor()
         mesh.vertexBuffer = buf
-        mesh.vertexStride = 16
+        mesh.vertexBufferOffset = 16
+        mesh.vertexStride = 12
+        mesh.indexBuffer = buf
+        mesh.indexType = .uint32
+        mesh.indexBufferOffset = pack.indexOffset
         mesh.vertexFormat = .float3
-        mesh.triangleCount = data.count / 48
+        mesh.triangleCount = pack.count
         mesh.opaque = true
         let desc = MTLPrimitiveAccelerationStructureDescriptor()
         desc.geometryDescriptors = [mesh]
@@ -135,7 +140,7 @@ final class Renderer {
         enc.build(accelerationStructure: geometry, descriptor: desc, scratchBuffer: tmp, scratchBufferOffset: 0)
         enc.endEncoding()
         cb.commit()
-        walls = Solids(data)
+        walls = Solids(pack)
         cb.waitUntilCompleted()
         if let err = cb.error { throw err }
     }
