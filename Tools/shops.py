@@ -219,7 +219,7 @@ def storefront(g, w, depth, store, seed):
         )
     if awning:
         canopy(g, w, c)
-    if seed % 3 == 0 and not special:
+    if seed % 3 == 0 and not special and kind != 7:
         q = g.child(-0.73, -w * 0.428, pi / 2)
         q.block(0, -0.389, 3.526, 0.067, 1.465, 0.071, IRON)
         q.block(0, 0, 2.58, 0.09, 0.883, 0.776, c)
@@ -241,7 +241,26 @@ def storefront(g, w, depth, store, seed):
             g.block(-0.024, y, 0.201, 0.031, 0.027, 3.221, BRASS)
         for j in range(1, int(span / 1.185) + 1):
             g.block(0.061, near + (far - near) * j / (int(span / 1.185) + 1), 0.261, 0.097, 0.044, 3.297, c)
-        if span > 0.912:
+        if kind == 7:
+            # Stained timber, leaded lights and staggered runs of labelled bottles.
+            block(g, 0.045, wy, 0.187, span, 0.167, 0.663, c)
+            for z in (0.282, 0.788, 0.95, 2.471, 3.04):
+                block(g, -0.126, wy, z, span, 0.053, 0.038, BRASS)
+            for v in range(1, 5):
+                block(g, -0.05, near + (far - near) * v * 0.2, 2.514, 0.038, 0.064, 0.562, c)
+            for j in range(2):
+                z = 0.817 + j * 0.618
+                g.block(0.51, wy, z, 0.459, span, 0.077, OAK)
+                n = max(2, int(span / 0.169))
+                for k in range(n):
+                    y = wy + ((k + 0.5) / n - 0.5) * (span - 0.126)
+                    x = 0.417 + 0.038 * (k % 3)
+                    color = [BOTTLE, OAK, GREEN, CLARET][(k // 3 + j) % 4]
+                    g.lathe(x, y, [(z+0.073, 0.058), (z+0.299, 0.056), (z+0.336, 0.026), (z+0.45, 0.024)], color, 7)
+                    block(g, x-0.046, y, z+0.135, 0.084, 0.018, 0.107, CALICO if k%3 else GILT)
+            block(g, 1.18, s * 0.358, 0.223, 0.642, 0.105, 0.628, c)
+            block(g, 1.096, s * 0.358, 2.302, 0.65, 0.113, 0.069, c)
+        elif span > 0.912:
             display(g.child(0.497, wy), min(span - 0.13, 2.235), kind, seed)
             if not special and kind != 0:
                 panel(g, depth - 0.044, wy, 1.312, span * 0.641, 1.413, c)

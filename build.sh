@@ -13,7 +13,7 @@ cp .build/London "$app"/MacOS/
 cp Sources/Info.plist "$app"/
 cp LICENSE "$app"/Resources/
 cp .build/London.icns "$app"/Resources/
-cp Model/{map.json,horizon.json,city.bin,backdrop.bin,lighting.bin,leaves.bin} "$app"/Resources/Model/
+cp Model/{map.json,horizon.json,city.bin,city.faces.bin,fleet.json,backdrop.bin,lighting.bin,leaves.bin} "$app"/Resources/Model/
 cp Sources/*.metal "$app"/Resources/Sources/
 if [[ -f "$app"/Resources/Model/sky.hdr ]]; then rm "$app"/Resources/Model/sky.hdr; fi
 codesign --force --sign - --timestamp=none London.app

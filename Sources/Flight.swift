@@ -69,9 +69,28 @@ struct CityMesh {
     let bytes: Data
     let indexOffset, count: Int
 
+    // Keep each part below 100 MiB. Validate both lengths against the header
+    // before joining the shared positions and triangle records for Metal.
+    static func load(_ root: URL) throws -> CityMesh {
+        let dir = root.appendingPathComponent("Model")
+        let xyz = try Data(contentsOf: dir.appendingPathComponent("city.bin"), options: .mappedIfSafe)
+        let faces = try Data(contentsOf: dir.appendingPathComponent("city.faces.bin"), options: .mappedIfSafe)
+        return try CityMesh(positions: xyz, faces: faces)
+    }
+
+    init(positions: Data, faces: Data) throws {
+        let limit = 100 * 1024 * 1024
+        guard positions.count >= 16, positions.count < limit, faces.count < limit,
+              positions.withUnsafeBytes({ raw in
+                  let w = raw.bindMemory(to: UInt32.self)
+                  return 16 + 12 * Int(w[1]) == positions.count && 16 * Int(w[2]) == faces.count
+              }) else { throw CocoaError(.fileReadCorruptFile) }
+        try self.init(positions + faces)
+    }
+
     init(_ bytes: Data) throws {
         let invalid = CocoaError(.fileReadCorruptFile)
-        guard bytes.count >= 16 && bytes.count < 100 * 1024 * 1024 else { throw invalid }
+        guard bytes.count >= 16 && bytes.count < 200 * 1024 * 1024 else { throw invalid }
         let (offset, triangles) = try bytes.withUnsafeBytes { raw -> (Int, Int) in
             let w = raw.bindMemory(to: UInt32.self)
             let n = Int(w[1]), t = Int(w[2])
@@ -164,7 +183,7 @@ final class Solids {
         let step = delta / Float(n)
         for _ in 0..<n {
             var p = pos + step
-            p.x = max(-1152, min(806, p.x))
+            p.x = max(-1912, min(806, p.x))
             p.y = max(-1050, min(892, p.y))
             let axis = normalize(XY(120,290))
             let loc = XY(p.x-575,p.y+635)
@@ -172,9 +191,9 @@ final class Solids {
             let station = dot(loc,axis)
             let shoulder = max(0, min(1, (32-offset)/22))
             let span = max(0, min(1, (104-abs(station-182))/66))
-            // Walk the Cheapside corridor at street height. Keep the existing
+            // Walk the Cheapside and Fleet Street corridor at street height. Keep the existing
             // altitude ramp on the river and the other sides of the map.
-            let west = min(max(0, 251 - abs(p.y - 438)) * 3.4, 475)
+            let west = min(max(0, 242 - abs(p.y - 435)) * 8.5, 1300)
             let ramp = max(max(p.x, -p.x - west)-620, max(p.y-780,-p.y-743))
             let outside = ramp * (1 - shoulder*span)
             let floor = max(1.75, min(132, outside * 0.52))

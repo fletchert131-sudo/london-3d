@@ -1,4 +1,4 @@
-// Materials 104–195 correspond to bank_forms.py, mansion.py, poultry.py, ned.py, wren.py and cheapside.py. Stone and metal
+// Materials 104–210 correspond to bank_forms.py, mansion.py, poultry.py, ned.py, wren.py cheapside.py and press.py. Stone and metal
 // use real turns for the principal highlights. Fade the finer detail over distance.
 inline Finish bankSurface(float3 p, float3 n, float3 d, int m, uint id, float fp, thread const Day &l) {
     float2 e = float2(.983826,.179123);
@@ -11,6 +11,45 @@ inline Finish bankSurface(float3 p, float3 n, float3 d, int m, uint id, float fp
     Finish a={float3(.3),float3(0),0.,.5};
     // The two Wren churches and the Cheapside shopfronts. The warm
     // floodlights fall away between projecting cornices and pilasters.
+    // Fleet Street. Separate the polished black glass and stainless steel of
+    // the Express from recessed timber sashes on earlier, narrower plots.
+    if(m>=196){
+        float2 uv=abs(n.z)>.92 ? p.xy : float2(s,p.z);
+        float fleck=noise(uv*27.)-.5;
+        float age=.924+.069*noise(uv*float2(4.,.19))+.11*fine*fleck;
+        if (m<=200) {
+            bool stone=m==198;
+            float row=uv.y/(stone?.481:.091);
+            float joint=uv.x/(stone?1.119:.222)+.5*fmod(floor(row),2.);
+            float seams=max(gridLine(row,.035,.5*fp/(stone?.481:.091)),gridLine(joint,.019,.43*fp/(stone?1.119:.222)));
+            float3 base=m==196?float3(.329,.111,.062):m==197?float3(.319,.217,.138):stone?float3(.615,.564,.45):m==199?float3(.42,.183,.128):float3(.221,.161,.128);
+            float bricks=hash(floor(float2(joint,row)),id);
+            a.albedo=mix(base*(.78+.32*bricks),float3(.491,.457,.391),seams*(stone?.37:.48))*age;
+            a.emission=a.albedo*float3(.985,.729,.462)*l.dusk*(.046+.17*exp(-.26*abs(p.z-4.)));
+            a.glass=.011;
+        } else if(m==201 || m==207){
+            float suite=hash(float2(float(id),floor(p.z/4.)),129);
+            float2 slope=float2(dot(d.xy,float2(-n.y,n.x)),d.z)/max(.24,abs(dot(d,n)));
+            float2 back=uv+slope*.96;
+            float curtain=smoothstep(.57,.84,hash(floor(back*float2(.57,.255)),id));
+            float lit=m==207 ? .32*step(.57,hash(floor(p.xy*.21)+floor(p.z/3.8),id)) : smoothstep(.47,.62,hash(float2(float(id),3.),121));
+            float stripe=gridLine(back.y*8.,.134,fp*6.8);
+            float room=.61+.35*noise(back*.714)+.81*exp(-9.*abs(fract(back.y*.291)-.81));
+            a.albedo=float3(.028,.046,.058)+float3(.037,.032,.024)*curtain;
+            a.glass=.321-.148*lit*l.dusk;
+            a.emission=mix(float3(1.,.597,.266),float3(.812,.919,1.),smoothstep(.586,.931,suite)) *
+                      (.013+lit*.397)*room*l.dusk*(1.-curtain*(.32+.31*stripe));
+        } else {
+            a.albedo=m==202?float3(.019,.013,.011):m==203?float3(.694,.646,.542):
+                m==204?float3(.075,.098,.117):m==205?float3(.007,.012,.016):
+                m==206?float3(.562,.575,.591):m==208?float3(.329,.188,.066):
+                m==209?float3(.688,.671,.615):float3(.081,.115,.082);
+            a.albedo*=age;
+            a.glass=m==205?.245:m==206?.507:m==208?.193:.036;
+            a.emission=a.albedo*l.dusk*(m==206?.076:.041);
+        }
+        return a;
+    }
     if (m>=171) {
         float2 uv=abs(n.z)>.95 ? p.xy : st;
         float grit=noise(uv*38.)-.5;
@@ -253,9 +292,14 @@ inline Finish bankSurface(float3 p, float3 n, float3 d, int m, uint id, float fp
         float patch=layers(q*.29), grain=noise(q*41.);
         float wear=noise(q*5.3)*.16 + (grain-.5)*.29*fine;
         float track=pow(abs(cos((q.y+.23*q.x+.23*noise(q*.26))*1.94)),6.);
-        float puddle=smoothstep(.37,.66,patch+wear*.28);
+        bool west=p.x < -808. && p.y > 255. && p.y < 609.;
+        float puddle=west?smoothstep(.602,.79,patch+wear*.19):smoothstep(.37,.66,patch+wear*.28);
         a.albedo = float3(.075,.077,.083)*(.66 + .53*patch + wear - .105*track);
         a.glass=.021+.011*track+(.016+.185*l.dusk)*puddle;
+        if(west && m==104) {
+            a.albedo *= 1.20 + .36 * fine * (grain-.5);
+            a.glass = .012+.006*track+(.084+.061*l.dusk)*puddle;
+        }
         if (m==112) a.albedo*=float3(.68,.70,.75);
         if (m==105 || m==106 || m==111 || m==113) {
             float2 size=m==105?float2(.907,.598):m==111?float2(.238,.138):float2(.846,.292);

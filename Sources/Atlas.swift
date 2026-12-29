@@ -32,7 +32,7 @@ private func symbol(_ name: String, _ x: CGFloat, _ y: CGFloat, _ size: CGFloat 
         respectFlipped: true, hints: nil)
 }
 func mapPoint(_ xy: XY) -> NSPoint {
-    NSPoint(x: 259 + CGFloat(xy.x) * 0.185, y: 230 - CGFloat(xy.y) * 0.185)
+    NSPoint(x: 283 + CGFloat(xy.x) * 0.134, y: 230 - CGFloat(xy.y) * 0.134)
 }
 class Atlas {
     var river = NSBezierPath(), buildings = NSBezierPath(), roads = NSBezierPath()
@@ -47,6 +47,16 @@ class Atlas {
         }
         for item in data["river"] as! [[[[Double]]]] { path(item[0], river) }
         for item in data["buildings"] as! [[Any]] { path((item[1] as! [[[Double]]])[0], buildings) }
+        let streetURL = url.deletingLastPathComponent().appendingPathComponent("fleet.json")
+        let street = try JSONSerialization.jsonObject(with: Data(contentsOf: streetURL)) as! [String: Any]
+        for item in street["buildings"] as! [[Any]] {
+            let ring = (item[1] as! [[[Double]]])[0]
+            if ring.contains(where: { $0[0] < -1390 }) { path(ring, buildings) }
+        }
+        for item in street["roads"] as! [[Any]] {
+            let line = item[1] as! [[Double]]
+            if line.contains(where: { $0[0] < -1390 }) { path(line, roads, closed: false) }
+        }
         // The west end of Cheapside and St Paul's use the adjoining survey tile.
         let outer = url.deletingLastPathComponent().appendingPathComponent("horizon.json")
         let west = try JSONSerialization.jsonObject(with: Data(contentsOf: outer)) as! [String: Any]
@@ -75,14 +85,15 @@ final class Overlay: NSView {
     let pointLocations = [
         XY(-139, -610), XY(87, 485), XY(-255, -729), XY(153, 430), XY(290, 503), XY(-231, -208), XY(634, -493),
         XY(386, -344), XY(220, -377), XY(66, 144), XY(-197, 597), XY(-269, 394), XY(-340, 353), XY(-427, 381),
-        XY(-388, 420), XY(-589, 433), XY(-629, 438), XY(-959, 426),
+        XY(-388, 420), XY(-589, 433), XY(-629, 438), XY(-959, 426), XY(-1212, 451), XY(-1575, 483),
     ]
     let labelOrigins = [
-        XY(138, 306), XY(259, 63), XY(97, 364), XY(320, 143), XY(330, 98), XY(55, 230),
-        XY(292, 368), XY(306, 247), XY(264, 335), XY(311, 191), XY(104, 61), XY(213, 91),
-        XY(174, 213), XY(124, 181), XY(126, 89), XY(13, 181), XY(13, 117), XY(13, 76),
+        XY(145, 302), XY(291, 69), XY(145, 364), XY(324, 166), XY(323, 122), XY(91, 249),
+        XY(302, 366), XY(325, 238), XY(303, 323), XY(309, 199), XY(149, 64), XY(194, 107),
+        XY(179, 218), XY(178, 190), XY(173, 136), XY(68, 189), XY(18, 70), XY(79, 127),
+        XY(13, 100), XY(14, 218),
     ]
-    let shortcut = ["1","2","3","4","5","6","7","8","9","0","C","B","N","O","T","J","K","U"]
+    let shortcut = ["1","2","3","4","5","6","7","8","9","0","C","B","N","O","T","J","K","U","I","V"]
     var mapCorner: NSPoint { NSPoint(x: bounds.width - 457, y: 44) }
     var buttons: [NSRect] {
         [102, 104, 44, 44, 88].enumerated().map { index, width in
@@ -98,7 +109,7 @@ final class Overlay: NSView {
     func pinLabel(_ n: Int) -> NSRect {
         let p = labelOrigins[n]
         return NSRect(
-            x: CGFloat(p.x), y: CGFloat(p.y), width: [93, 106, 98, 98, 96, 114, 110, 94, 108, 113, 125, 111, 121, 106, 80, 101, 123, 84][n], height: 24)
+            x: CGFloat(p.x), y: CGFloat(p.y), width: [93, 106, 98, 98, 96, 114, 110, 94, 108, 113, 125, 111, 121, 106, 80, 101, 123, 84, 108, 110][n], height: 24)
     }
     func pinAt(_ loc: NSPoint) -> Int? {
         let p = NSPoint(x: loc.x - mapCorner.x, y: loc.y - mapCorner.y)
@@ -207,7 +218,7 @@ final class Overlay: NSView {
             let rows = [
                 ("Drag    ↑ ↓ ← →", "Look around"), ("W S     A D", "Fly forward, back or sideways"),
                 ("Q E     Scroll", "Lower, rise or zoom"), ("Shift   Option", "Fast or precise flight"),
-                ("1–0 C B N O T J K U", "Fly to a view"), ("R Space G H L", "Tour, stop, mesh, hide, light"),
+                ("1–0  CBNO TJKU IV", "Fly to a view"), ("R Space G H L", "Tour, stop, mesh, hide, light"),
             ]
             for (i, row) in rows.enumerated() {
                 let y = H - 148 + CGFloat(i) * 19

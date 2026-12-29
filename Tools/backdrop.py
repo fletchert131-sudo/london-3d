@@ -54,12 +54,14 @@ def lamps(mesh):
 
     data = json.loads((root / "Model/map.json").read_text())
     size = 1600
+    width = 2240
+    cx = 1440
     grid = 1.5
 
     def position(p):
-        return (round(800 + p[0] / grid), round(800 - p[1] / grid))
+        return (round(cx + p[0] / grid), round(800 - p[1] / grid))
 
-    planes = np.zeros((size, size, 3), np.float32)
+    planes = np.zeros((size, width, 3), np.float32)
     lights = mesh[np.isin(mesh[:, 0, 3], [26, 61, 76, 123])]
     centres = np.unique(
         np.round(lights[:, :, :3].mean(axis=1) * [1 / grid, 1 / grid, 0.24]).astype(int), axis=0
@@ -68,17 +70,17 @@ def lamps(mesh):
     rr = (xx * xx + yy * yy) * grid * grid
 
     def add(i, j, kind, patch):
-        if 25 < i < size - 25 and 25 < j < size - 25:
+        if 25 < i < width - 25 and 25 < j < size - 25:
             planes[j - 24 : j + 25, i - 24 : i + 25, kind] += patch
 
     for x, y, z in centres:
         if z > 3:
             continue
         spread = 2.03 if z <= 1 else 3.26
-        add(800 + x, 800 - y, 0, np.exp(-rr / (2 * spread**2)) * 0.71 + np.exp(-rr / 126.0) * 0.067)
-        add(800 + x, 800 - y, 1, np.exp(-rr / 281.0) * 0.244)
+        add(cx + x, 800 - y, 0, np.exp(-rr / (2 * spread**2)) * 0.71 + np.exp(-rr / 126.0) * 0.067)
+        add(cx + x, 800 - y, 1, np.exp(-rr / 281.0) * 0.244)
     portals = np.exp(-rr / 23.0) * 0.44 + np.exp(-rr / 198.0) * 0.064
-    height = Image.new("L", (size, size))
+    height = Image.new("L", (width, size))
     draw = ImageDraw.Draw(height)
     rng = np.random.default_rng(128)
     for i, r, h, k, n, source, m in data["buildings"]:
@@ -107,7 +109,7 @@ def lamps(mesh):
         / 255
     )
     planes[:, :, 1] = planes[:, :, 1] * 0.54 + bounce * 0.55 + cover * 0.096
-    contact = Image.new("L", (size, size))
+    contact = Image.new("L", (width, size))
     contactDraw = ImageDraw.Draw(contact)
     for x, y in data["trees"]:
         i, j = position((x, y))

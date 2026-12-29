@@ -24,9 +24,10 @@ import simd
         let corner = test.moved(V(120, 40, 11), by: V(0, -110, 0))
         precondition(corner.y > -23 && corner.y < -18 && test.clear(corner))
         print("Thin roof in both directions, grid seams, 2.15 m alley and acute corner passed.")
-        let data = try Data(contentsOf: URL(fileURLWithPath: "Model/city.bin"), options: .mappedIfSafe)
-        precondition(data.count < 100 * 1024 * 1024)
-        let pack = try CityMesh(data)
+        let pack = try CityMesh.load(URL(fileURLWithPath: FileManager.default.currentDirectoryPath))
+        let data = pack.bytes
+        precondition((try? CityMesh(positions: data.prefix(16), faces: Data())) == nil)
+        precondition((try? CityMesh(positions: data.prefix(pack.indexOffset), faces: data.suffix(32))) == nil)
         var fixtureData = Data(data.prefix(32))
         precondition((try? CityMesh(fixtureData)) == nil)
         fixtureData = data
@@ -202,6 +203,13 @@ import simd
         precondition(length(walls.moved(seamEast, by: seamWest - seamEast) - seamWest) < 0.04)
         precondition(length(walls.moved(seamWest, by: seamEast - seamWest) - seamEast) < 0.04)
         print("Cheapside across the map boundary passed.")
+        let brideTop = walls.moved(V(-1474.073, 426.615, 74), by: V(0, 0, -10))
+        print("St Bride’s vane", brideTop.z)
+        precondition((69.8...70.4).contains(brideTop.z) && walls.clear(brideTop))
+        let hill = V(-1367, 469, 2), fleet = V(-1401, 469, 2)
+        precondition(length(walls.moved(hill, by: fleet - hill) - fleet) < 0.04)
+        precondition(length(walls.moved(fleet, by: hill - fleet) - hill) < 0.04)
+        print("Ludgate Circus across the map boundary passed.")
         let pilot = Pilot(walls)
         var roofs = 0
         var halfSpan = Float.infinity
@@ -272,7 +280,7 @@ import simd
                 }
             }
         }
-        precondition(sites.count == 18 && flights == 1224 && instant == 0)
+        precondition(sites.count == 20 && flights == 1520 && instant == 0)
         print(flights, "routes checked,", samples, "clearance samples,", instant, "instant changes")
         precondition(instant == 0)
         pilot.camera = sites[0].view
