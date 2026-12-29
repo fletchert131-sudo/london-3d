@@ -2,6 +2,13 @@
 
 All 182 ordered pairs of the 14 pins passed at 30, 60 and 120 Hz and with irregular timing. The 728 flights covered 4,083,301 clearance samples with no instant changes. The clock face and mast stop the camera. The separate two-metre route through both portals and the circular court passed. The indexed mesh holds 3,209,581 triangles, 2,750,308 solid faces and 2,474,789 positions in 81,050,780 bytes.
 
+The private app opened at the fork at dusk. Both **O** and the map label returned to the new view. One local run measured the navigation sequence, including the tour and earlier pins.
+
+- Apple M5 Pro · 2200 × 1237 · 3573 presented frames in 65.29 s
+- 54.7 fps · median 16.67 ms · p95 33.33 ms · max 66.67 ms · 38 over 33.4 ms
+
+During a separate camera pan at the Poultry pin at dusk, median offscreen render time was 27.68 ms and the 95th percentile was 29.76 ms. Other Macs, lighting and scenes will vary. The earlier results below refer to their own builds.
+
 # London 1.2 · Mansion House · 29 December 2026
 
 The new pin brings the total to 13. All 156 ordered pairs were tested at 30, 60 and 120 Hz and with irregular timing. The 624 flights passed 3,395,815 clearance checks with no instant changes. The six front shafts, two return shafts and side porch stopped the camera. The new model has 2,936,026 triangles, 2,511,691 solid faces and 2,296,223 unique positions in 74,531,108 bytes.
