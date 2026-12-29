@@ -142,8 +142,8 @@ def planter(f):
                 0.174,
                 0.249 + 0.072 * sin(i),
                 MOSS if i % 3 else LAWN,
-                7,
-                4,
+                11,
+                6,
             )
 
 

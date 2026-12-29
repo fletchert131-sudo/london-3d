@@ -9,6 +9,7 @@ from shapely import Point, Polygon, LineString
 from bank_forms import Frame, BRONZE, BLACK, TRIM, IVORY, SLATE, RECESS, ENAMEL
 from mesh import cap, shell, pieces, tri
 from lettering import letters
+import poultry_opposite
 
 site = Frame(-387.36, 380.78, atan2(-0.598, -10), key=1880)
 BANDS, BUFF, GRIT, MOSS, BAY, SHOP, COPPER, DIAL, SCARLET, TILE, LIME, LAWN, TERRA, WINDOW, BRASS = range(
@@ -213,7 +214,7 @@ def tower():
         BANDS,
         88,
     )
-    f.lathe(x, 0, [(30.429, 3.277), (30.59, 3.319), (33.607, 3.319), (33.753, 3.38)], BUFF, 88)
+    f.lathe(x, 0, [(30.429, 3.277), (30.59, 3.319), (33.607, 3.319), (33.753, 3.38)], BANDS, 88)
     for z in (27.483, 30.524, 33.69):
         f.lathe(x, 0, [(z, 3.332), (z + 0.069, 3.358)], GRIT, 88)
     f.lathe(x, 0, [(33.74, 3.37), (33.913, 3.486), (34.083, 3.452)], COPPER, 88)
@@ -374,11 +375,11 @@ def gate(g, span, north):
             ]
 
         lo = ends(0.133, 4.381, span / 2)
-        hi = ends(9.07, 2.552, span / 2)
+        hi = ends(9.07, 1.763, span / 2)
         shell(lo, hi, BANDS, g.key)
         cap([hi], BANDS, g.key)
         g.block(-0.693, s * (span * 0.25 + 2.017), 0.167, 0.261, span / 2 - 3.964, 0.51, GRIT)
-        g.rail((-0.781, s * 4.381, 0.209), (-0.781, s * 2.552, 9.121), 0.152, GRIT)
+        g.rail((-0.781, s * 4.381, 0.209), (-0.781, s * 1.763, 9.121), 0.152, GRIT)
         g.block(2.867, s * 4.231, 0.127, 1.68, 0.419, 9.266, GRIT)
         if north:
             letters(g, "1", -0.766, s * 4.767, 5.691, 0.663, 1.47, BRASS, weight=0.174)
@@ -503,6 +504,7 @@ def draw():
     courtyard()
     garden()
     west_end()
+    poultry_opposite.draw(site)
 
 
 def courtyard():
@@ -625,12 +627,23 @@ def west_end():
         g = f.child(x, y, atan2(v - y, u - x) + pi / 2)
         w = hypot(u - x, v - y)
         n = int(w / 2.73)
-        for j in range(n):
-            t = -(j + 0.5) * w / n
-            for z in [11.893, 15.593, 19.287, 22.228]:
-                g.block(-0.107, t, z, 0.263, 0.979, 0.711, GRIT)
-                g.block(-0.261, t, z + 0.09, 0.053, 0.778, 0.555, WINDOW)
-                g.block(-0.297, t, z + 0.091, 0.037, 0.035, 0.559, COPPER)
+        # Lay each course around slim recessed lights on the service elevation.
+        sill = 9.041
+        for z in [11.893, 15.593, 19.287, 22.228]:
+            mat = BUFF if z > 19 and i >= 6 else BANDS
+            g.block(-0.081, -w / 2, sill, 0.199, w + 0.029, z - sill, mat)
+            if n == 0:
+                g.block(-0.083, -w / 2, z, 0.199, w + 0.025, 0.617, mat)
+            for j in range(n):
+                t = -(j + 0.5) * w / n
+                half = w / (2 * n)
+                for sign in (-1, 1):
+                    g.block(-0.079, t + sign * (half + 0.467) * 0.5, z, 0.199, half - 0.461, 0.616, mat)
+                g.block(-0.012, t, z, 0.05, 0.946, 0.617, RECESS)
+                g.block(-0.034, t, z + 0.039, 0.029, 0.843, 0.523, WINDOW)
+                g.block(-0.114, t, z - 0.038, 0.286, 1.029, 0.073, GRIT)
+            sill = z + 0.616
+        g.block(-0.081, -w / 2, sill, 0.199, w + 0.029, 26.444 - sill, BUFF)
         g.block(-0.094, -w / 2, 7.457, 0.326, w + 0.092, 1.602, GRIT)
         g.block(-0.227, -w / 2, 7.423, 0.151, w + 0.106, 0.124, COPPER)
         g.block(-0.05, -w / 2, 0.103, 0.143, w + 0.051, 0.482, GRIT)

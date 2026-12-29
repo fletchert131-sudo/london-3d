@@ -1,13 +1,6 @@
 # No 1 Poultry · private preview · 29 December 2026
 
-All 182 ordered pairs of the 14 pins passed at 30, 60 and 120 Hz and with irregular timing. The 728 flights covered 4,083,301 clearance samples with no instant changes. The clock face and mast stop the camera. The separate two-metre route through both portals and the circular court passed. The indexed mesh holds 3,134,237 triangles, 2,674,964 solid faces and 2,427,441 positions in 79,277,100 bytes.
-
-The private app opened at the fork at dusk. Both **O** and the map label returned to the new view. One local run measured the whole navigation sequence, including the tour and the earlier pins.
-
-- Apple M5 Pro · 2200 × 1237 · 4255 presented frames in 73.25 s
-- 58.1 fps · median 16.67 ms · p95 16.67 ms · max 66.67 ms · 2 over 33.4 ms
-
-Other Macs and scenes will vary. The earlier results below refer to their own builds.
+All 182 ordered pairs of the 14 pins passed at 30, 60 and 120 Hz and with irregular timing. The 728 flights covered 4,083,301 clearance samples with no instant changes. The clock face and mast stop the camera. The separate two-metre route through both portals and the circular court passed. The indexed mesh holds 3,209,581 triangles, 2,750,308 solid faces and 2,474,789 positions in 81,050,780 bytes.
 
 # London 1.2 · Mansion House · 29 December 2026
 

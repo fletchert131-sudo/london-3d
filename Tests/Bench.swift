@@ -5,7 +5,7 @@ import Metal
     static func main() throws {
         let r = try Renderer(root: URL(fileURLWithPath: FileManager.default.currentDirectoryPath))
         let out = r.texture(2200, 1237)
-        for light: Float in [0, 3] {
+        for light: Float in [0, 2, 3] {
             r.light = light
             for (name, view) in zip(
                 ["Shard", "City", "Gherkin", "Bridge", "Tower", "Ship", "Tree", "North bank", "Angel Court", "Bank junction", "Mansion House", "No 1 Poultry"],

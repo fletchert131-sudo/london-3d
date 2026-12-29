@@ -36,7 +36,7 @@ inline Finish bankSurface(float3 p, float3 n, float3 d, int m, uint id, float fp
             float patina=(.16+.29*drip)*exp(-sill*1.22)+.43*exp(-1.56*max(0.,p.z-.22));
             if(m==148)stone*=1.231;
             a.albedo=stone*wear*(.874+.195*salt)*(1.-.63*rim)*(1.-patina);
-            a.glass=m==148?.151:.008;
+            a.glass=m==148?.016:.008;
             float front=1.-smoothstep(5.,21.,site.x);
             float pool=.11+.7*exp(-abs(p.z-1.95)*.568)+.36*exp(-abs(p.z-11.)*.384);
             float glow=.055+.106*front+.27*pool*(.43+.57*pow(abs(cos(uv.x*.716)),3.));
