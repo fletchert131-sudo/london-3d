@@ -32,7 +32,7 @@ private func symbol(_ name: String, _ x: CGFloat, _ y: CGFloat, _ size: CGFloat 
         respectFlipped: true, hints: nil)
 }
 func mapPoint(_ xy: XY) -> NSPoint {
-    NSPoint(x: 159 + CGFloat(xy.x) * 0.185, y: 230 - CGFloat(xy.y) * 0.185)
+    NSPoint(x: 259 + CGFloat(xy.x) * 0.185, y: 230 - CGFloat(xy.y) * 0.185)
 }
 class Atlas {
     var river = NSBezierPath(), buildings = NSBezierPath(), roads = NSBezierPath()
@@ -47,6 +47,17 @@ class Atlas {
         }
         for item in data["river"] as! [[[[Double]]]] { path(item[0], river) }
         for item in data["buildings"] as! [[Any]] { path((item[1] as! [[[Double]]])[0], buildings) }
+        // The west end of Cheapside and St Paul's use the adjoining survey tile.
+        let outer = url.deletingLastPathComponent().appendingPathComponent("horizon.json")
+        let west = try JSONSerialization.jsonObject(with: Data(contentsOf: outer)) as! [String: Any]
+        for item in west["buildings"] as! [[Any]] {
+            let ring = (item[1] as! [[[Double]]])[0]
+            if let v = ring.first, v[0] <= -739.9 { path(ring, buildings) }
+        }
+        for item in west["roads"] as! [[[[Double]]]] {
+            if let v = item[0].first, v[0] <= -739.9 { path(item[0], roads) }
+        }
+        for item in west["water"] as! [[[[Double]]]] { path(item[0], river) }
         for item in data["roads"] as! [[Any]] {
             if ["primary", "secondary", "tertiary", "trunk"].contains(item[2] as? String ?? "") {
                 path(item[1] as! [[Double]], roads, closed: false)
@@ -64,13 +75,15 @@ final class Overlay: NSView {
     let pointLocations = [
         XY(-139, -610), XY(87, 485), XY(-255, -729), XY(153, 430), XY(290, 503), XY(-231, -208), XY(634, -493),
         XY(386, -344), XY(220, -377), XY(66, 144), XY(-197, 597), XY(-269, 394), XY(-340, 353), XY(-427, 381),
-        XY(-388, 420),
+        XY(-388, 420), XY(-589, 433), XY(-629, 438), XY(-959, 426),
     ]
     let labelOrigins = [
-        XY(38, 306), XY(159, 63), XY(36, 360), XY(196, 143), XY(211, 98), XY(29, 225), XY(185, 368), XY(193, 247),
-        XY(186, 312), XY(188, 178), XY(20, 63), XY(97, 91), XY(15, 183), XY(6, 121), XY(9, 91),
+        XY(138, 306), XY(259, 63), XY(97, 364), XY(320, 143), XY(330, 98), XY(55, 230),
+        XY(292, 368), XY(306, 247), XY(264, 335), XY(311, 191), XY(104, 61), XY(213, 91),
+        XY(174, 213), XY(124, 181), XY(126, 89), XY(13, 181), XY(13, 117), XY(13, 76),
     ]
-    var mapCorner: NSPoint { NSPoint(x: bounds.width - 342, y: 44) }
+    let shortcut = ["1","2","3","4","5","6","7","8","9","0","C","B","N","O","T","J","K","U"]
+    var mapCorner: NSPoint { NSPoint(x: bounds.width - 457, y: 44) }
     var buttons: [NSRect] {
         [102, 104, 44, 44, 88].enumerated().map { index, width in
             NSRect(
@@ -78,22 +91,27 @@ final class Overlay: NSView {
                 height: 42)
         }
     }
-    var mapRect: NSRect { NSRect(origin: mapCorner, size: NSSize(width: 318, height: 426)) }
+    var mapRect: NSRect { NSRect(origin: mapCorner, size: NSSize(width: 433, height: 426)) }
     override var isFlipped: Bool { true }
     override var isOpaque: Bool { false }
     override func hitTest(_ point: NSPoint) -> NSView? { nil }
     func pinLabel(_ n: Int) -> NSRect {
         let p = labelOrigins[n]
         return NSRect(
-            x: CGFloat(p.x), y: CGFloat(p.y), width: [93, 106, 98, 98, 96, 114, 110, 94, 108, 113, 125, 111, 121, 106, 80][n], height: 24)
+            x: CGFloat(p.x), y: CGFloat(p.y), width: [93, 106, 98, 98, 96, 114, 110, 94, 108, 113, 125, 111, 121, 106, 80, 101, 123, 84][n], height: 24)
     }
     func pinAt(_ loc: NSPoint) -> Int? {
         let p = NSPoint(x: loc.x - mapCorner.x, y: loc.y - mapCorner.y)
+        if let i = sites.indices.first(where: { pinLabel($0).contains(p) }) { return i }
+        // The two Cheapside destinations are less than eight pixels apart.
+        var best: Int?
+        var distance: CGFloat = 8
         for i in sites.indices {
             let dot = mapPoint(pointLocations[i])
-            if pinLabel(i).contains(p) || hypot(dot.x - p.x, dot.y - p.y) < 8 { return i }
+            let gap = hypot(dot.x - p.x, dot.y - p.y)
+            if gap < distance { best = i; distance = gap }
         }
-        return nil
+        return best
     }
     func drawMap() {
         NSGraphicsContext.saveGraphicsState()
@@ -101,11 +119,11 @@ final class Overlay: NSView {
         let tr = NSAffineTransform()
         tr.translateX(by: mapCorner.x, yBy: mapCorner.y)
         tr.concat()
-        card(NSRect(x: 0, y: 0, width: 318, height: 426), radius: 19, color: ink.withAlphaComponent(0.97))
+        card(NSRect(x: 0, y: 0, width: 433, height: 426), radius: 19, color: ink.withAlphaComponent(0.97))
         label("Choose a view", 20, 16, 17, .white, .semibold)
-        symbol("xmark", 281, 20, 14)
+        symbol("xmark", 396, 20, 14)
         let clip = NSBezierPath(
-            roundedRect: NSRect(x: 14, y: 53, width: 290, height: 346), xRadius: 12, yRadius: 12)
+            roundedRect: NSRect(x: 14, y: 53, width: 405, height: 346), xRadius: 12, yRadius: 12)
         NSColor(white: 1, alpha: 0.035).setFill()
         clip.fill()
         NSGraphicsContext.saveGraphicsState()
@@ -137,28 +155,23 @@ final class Overlay: NSView {
             let color: NSColor = current ? amber : .white
             let line = NSBezierPath()
             line.move(to: p)
-            if i == 14 {
-                // Keep The Ned's leader in the gutter around No 1 Poultry.
-                let o = pinLabel(13)
-                let x = o.maxX + 3
-                line.line(to: NSPoint(x: x, y: o.maxY + 3))
-                line.line(to: NSPoint(x: x, y: o.minY - 3))
-                line.line(to: NSPoint(x: r.maxX - 6, y: o.minY - 3))
-                line.line(to: NSPoint(x: r.maxX - 11, y: r.maxY))
-            } else {
-                line.line(to: NSPoint(x: r.midX, y: r.midY))
-            }
+            line.line(to: NSPoint(x: r.midX, y: r.midY))
             color.setStroke()
             color.setFill()
             line.lineWidth = 1
             line.stroke()
             NSBezierPath(ovalIn: NSRect(x: p.x - 3, y: p.y - 3, width: 6, height: 6)).fill()
+        }
+        // Keep all leaders behind the labels, including on the tightly spaced Bank pins.
+        for i in sites.indices {
+            let r = pinLabel(i)
+            let current = app.pilot.anchor == i || hover == i
             card(r, radius: 7, color: current ? amber : ink.withAlphaComponent(0.96))
-            let key = i == 14 ? "T" : i == 13 ? "O" : i == 12 ? "N" : i == 11 ? "B" : i == 10 ? "C" : String((i + 1) % 10)
+            let key = shortcut[i]
             label(key, r.minX + 8, r.minY + 5, 11, current ? ink : amber, .semibold, mono: true)
             label(sites[i].name, r.minX + 23, r.minY + 4.5, 11.5, current ? ink : .white, .medium)
         }
-        let pin = NSPoint(x: min(295, max(23, here.x)), y: min(394, max(59, here.y)))
+        let pin = NSPoint(x: min(410, max(23, here.x)), y: min(394, max(59, here.y)))
         let marker = NSBezierPath()
         for (i, a) in [0.0, 2.44, -2.44].enumerated() {
             let pt = NSPoint(x: pin.x + sin(heading + a) * 8, y: pin.y - cos(heading + a) * 8)
@@ -194,12 +207,12 @@ final class Overlay: NSView {
             let rows = [
                 ("Drag    ↑ ↓ ← →", "Look around"), ("W S     A D", "Fly forward, back or sideways"),
                 ("Q E     Scroll", "Lower, rise or zoom"), ("Shift   Option", "Fast or precise flight"),
-                ("1–0 C B N O T H L", "Views, hide controls or light"), ("R   Space   G", "Tour, stop or show mesh"),
+                ("1–0 C B N O T J K U", "Fly to a view"), ("R Space G H L", "Tour, stop, mesh, hide, light"),
             ]
             for (i, row) in rows.enumerated() {
                 let y = H - 148 + CGFloat(i) * 19
                 label(row.0, 40, y, 12, amber, .medium, mono: true)
-                label(row.1, 163, y, 12.5, .white, .regular)
+                label(row.1, 182, y, 12.5, .white, .regular)
             }
         } else {
             let name = app.pilot.anchor.map { sites[$0].name } ?? "Free flight"

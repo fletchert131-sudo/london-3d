@@ -116,6 +116,8 @@ def pavement(roads, river):
     placed = []
 
     def install(x, y, theta, kind):
+        from cheapside import contains
+        if contains(x,y):return
         if any((a - x) ** 2 + (b - y) ** 2 < 10 for a, b in placed):
             return
         if forbidden.intersects(Point(x, y).buffer(0.49 if kind == "lamp" else 1.65, quad_segs=4)):

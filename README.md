@@ -1,12 +1,12 @@
 # London · The Shard and the City
 
-**New in London 1.4** · Press **T** to fly to The Ned from Bank. From the opening sunset, press **L** twice for dusk.
+**New in London 1.5** · Press **J** for Cheapside, **K** for St Mary-le-Bow or **U** for St Paul’s. Press **L** twice from sunset for dusk. **T** returns to The Ned.
 
 Hover beside the Shard, circle its open crown and drop down to the pavement on London Bridge. Every view is rendered locally on the Mac, including the skyline reflected in the glass. The map covers 1.48 × 1.77 km across the Thames.
 
 [![The Shard in evening light, looking north across the river](Gallery/Shard.png)](Gallery/Flight.mp4)
 
-**[Download London 1.4 for Mac](../../releases/latest/download/London.zip)** · [Build it yourself](#run-it) · [Watch the original 1.0 flight](Gallery/Flight.mp4) · [See the performance and collision checks](Tests/Results.md)
+**[Download London 1.5 for Mac](../../releases/latest/download/London.zip)** · [Build it yourself](#run-it) · [Watch the original 1.0 flight](Gallery/Flight.mp4) · [See the performance and collision checks](Tests/Results.md)
 
 | | |
 |---|---|
@@ -17,6 +17,20 @@ Hover beside the Shard, circle its open crown and drop down to the pavement on L
 | ![The Gherkin from the square](Gallery/Plaza.jpg) | ![The square lit from below](Gallery/StMaryAxe.jpg) |
 | ![Fittings and rigging on HMS Belfast](Gallery/OnDeck.jpg) | ![Shielded lamps on the cruiser](Gallery/DeckLights.jpg) |
 | ![Stone and glass on the north bank](Gallery/CustomHouse.jpg) | ![The Gherkin spiral after dark](Gallery/Spiral.jpg) |
+
+## Cheapside to St Paul’s
+
+![Cheapside outside Daunt Books at dusk](Gallery/Cheapside.jpg)
+
+![St Mary-le-Bow and the City](Gallery/Bow.jpg)
+
+![St Paul’s from the west](Gallery/Pauls.jpg)
+
+Start at the [green frontage of Daunt Books](https://dauntbooks.co.uk/shops/cheapside/) at 61 Cheapside. Look through the shop window for the individual books and hanging paper lamps. Along [the street](Tools/cheapside.py), six crossings break the double yellow lines. Look for the cycle stands, drainage grilles and the cut corners of the paving at the side roads. There are 68 [shopfronts](Tools/shops.py). The trades, displays and upper floors are interpretations. The glazed frontage at One New Change takes its cues from [the ground floor plan](https://content.landsec.com/media/uncg0e44/onc-ground-floor-plan-sept-2026.pdf).
+
+The [St Mary-le-Bow model](Tools/bow.py) follows [Historic England’s description](https://historicengland.org.uk/listing/the-list/list-entry/1064696) and the [City’s Bow Lane study](https://www.cityoflondon.gov.uk/assets/Services-Environment/bow-lane-conservation-area-character-summary-management-strategy.pdf#page=15). Fly up past the two faces of the clock and between the open stages of the steeple to the gilded dragon.
+
+At [St Paul’s](Tools/cathedral.py), follow the west steps up to the paired columns, then turn towards the south transept to see the whole profile of the dome. The [listing](https://historicengland.org.uk/listing/the-list/list-entry/1079157?section=official-list-entry) and the [City’s heights study](https://www.cityoflondon.gov.uk/assets/Services-Environment/planning-protected-views-tall-buildings-st-pauls-heights-study-part-1-2015.pdf#page=9) guided the proportions. The cross reaches 111.6 m in the scene. Both churches are exterior models. The figures and reliefs are simplified and the surrounding buildings still use mapped outlines.
 
 ## The Ned
 
@@ -59,7 +73,7 @@ The [junction](Tools/bank_street.py) follows the mapped approaches, informed by 
 
 ## One Angel Court
 
-Press **C** to visit One Angel Court near Bank. Press **L** to see the office grid after dark. The ten number keys and the tour keep their existing routes. The map boundary is unchanged.
+Press **C** to visit One Angel Court near Bank. Press **L** to see the office grid after dark. The ten number keys and the tour keep their existing routes. The western flight area now extends to the cathedral.
 
 The [tower model](Tools/angel_court.py) uses the mapped 101 m part above the original lower footprint. Its curved glass returns, entrance taper, perforated roof screen and two terraced wings follow [Focchi’s photographs and details](https://www.focchi.it/downloads/4948/66/Angel_Court_brochure.pdf). The 2.75 m corner radius, door hardware, roof equipment, plants, garden layout, floor heights and office interiors are interpretations. In the triangle pack, glass and screen faces 96 and 97 encode the bay, subdivision and turn in the seed lane for smooth reflections.
 
@@ -67,10 +81,10 @@ The [tower model](Tools/angel_court.py) uses the mapped 101 m part above the ori
 
 **Free to fly.** You don’t need a GitHub account or AI tokens. The app runs offline on an Apple silicon Mac with macOS 26 or later and Metal ray tracing. M3 or newer recommended.
 
-1. [Download London.zip](https://github.com/fletchert131-sudo/london-3d/releases/download/v1.4/London.zip), unzip it and open **London**.
+1. [Download London.zip](https://github.com/fletchert131-sudo/london-3d/releases/download/v1.5/London.zip), unzip it and open **London**.
 2. Press **R** for a tour or **7** to fly to Tower Bridge. Drag to look around and hold **W** to move forward.
 
-**Want to reuse it?** [Download the project](https://github.com/fletchert131-sudo/london-3d/archive/refs/tags/v1.4.zip) with the [model](Model/) and [source code](Sources/). The code uses the [MIT licence](LICENSE). The [map data has separate terms and credits](#map).
+**Want to reuse it?** [Download the project](https://github.com/fletchert131-sudo/london-3d/archive/refs/tags/v1.5.zip) with the [model](Model/) and [source code](Sources/). The code uses the [MIT licence](LICENSE). The [map data has separate terms and credits](#map).
 
 The app is signed locally and has no Apple notarisation. If macOS blocks it, review the source or [Apple’s guidance on opening an app from an unidentified developer](https://support.apple.com/guide/mac-help/open-a-mac-app-from-an-unidentified-developer-mh40616/mac). Only open software you trust.
 
@@ -103,6 +117,9 @@ Try **Tour** for nine camera moves in the selected light. The film above follows
 | N | Mansion House steps from Bank |
 | O | No 1 Poultry clock from Bank |
 | T | The Ned from Bank |
+| J | Cheapside outside Daunt Books |
+| K | St Mary-le-Bow from above the street |
+| U | St Paul’s from the west |
 | C | One Angel Court |
 | M or 1–9 and 0 | Choose a view on the map or fly to it directly. 7 is Tower Bridge, 9 is HMS Belfast and 0 is the Walkie Talkie |
 | R | Start or stop the tour |
@@ -116,7 +133,7 @@ Try **Tour** for nine camera moves in the selected light. The film above follows
 
 ## Inside the model
 
-The scene packs 3,387,493 triangles into an indexed mesh. Python builds the geometry. Swift loads the packed data and Metal traces rays through the scene. At Tower Bridge you can follow the road through both arches. The height limit near the edge of the map eases over the bridge, while the stonework still blocks the camera.
+The scene packs 4,130,013 triangles into an indexed mesh. Python builds the geometry. Swift loads the packed data and Metal traces rays through the scene. At Tower Bridge you can follow the road through both arches. The height limit near the edge of the map eases over the bridge, while the stonework still blocks the camera.
 
 * [The landmarks](Tools/landmarks.py) include the Shard’s overlapping blades, the Gherkin’s staggered triangular glazing and six dark spirals, the braces on the Leadenhall Building, the sky garden at 20 Fenchurch Street and the Scalpel's angled roof. [Stepped towers](Tools/centre.py) combine several surveyed outlines. The [station and river](Tools/detail.py) use custom geometry.
 * [Tower Bridge](Tools/bridge.py) has octagonal turrets, separate suspension chords, two high walkways and open road arches. [HMS Belfast](Tools/belfast.py) has a hull built from cross sections, lattice masts, four main gun turrets, deck lighting, two funnels and a gangway to the south bank. She stays moored. Reference photographs from [Tower Bridge](https://www.towerbridge.org.uk/stories/top-facts-of-tower-bridge), [Rafael Viñoly Architects](https://www.rvapc.com/works/20-fenchurch-street/) and [Imperial War Museums](https://www.iwm.org.uk/visits/hms-belfast) informed the forms.

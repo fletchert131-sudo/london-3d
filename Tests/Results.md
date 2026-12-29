@@ -1,3 +1,26 @@
+# London 1.5 · Cheapside to St Paul’s · 29 December 2026
+
+The approved preview opened at number 61 Cheapside in dusk light. The public release starts at the Shard. The same scene contains 4,130,013 triangles and all 18 destinations. The checks below ran on one Apple M5 Pro.
+
+- 1,224 journeys between all ordered pairs at 30, 60 and 120 Hz and irregular timing passed. They covered 7,674,957 clearance samples with no jumps. The 9 tour shots and a manual interrupt also passed.
+- Checked the approach to the bookshop, both directions across the old map boundary at street height, Bow’s dragon, the cathedral dome and the cross. The packed geometry puts the dragon at 68.02 m and the cross at 111.6 m. The flight log reports the camera centre when its 1.05 m collision sphere stops against each surface, at 68.88 m and 112.65 m respectively.
+- The first map test found a label over the Tower Bridge pin. After moving the labels, centre and dot selection passed for every pin. The window test also exercised J, K, U and their map labels.
+- The approved preview ran on an Apple M5 Pro · 2200 × 1237 · 3317 presented frames in 55.27 s. 60.0 fps · median 16.67 ms · p95 16.67 ms · max 25.00 ms · 0 over 33.4 ms.
+- Verified the eight upper corners of the square tower masonry and the ends of the two gilt stays supporting Bow’s clock in the packed file.
+- Two full generations matched for the city, foliage and lighting. A clean source archive reproduced the standard and locally signed preview bundles. The test across the previous release also found unchanged geometry for The Ned, No 1 Poultry, Mansion House, the Royal Exchange, the four buses, One Angel Court and the glass of the Gherkin.
+
+### Packaged London 1.5
+
+The 1,224 routes passed again. The first window run returned no display timestamps. On the same M5 Pro at 2200 × 1237 the next run averaged 51.7 fps over 111.62 s, including one unexplained 15.06-second gap. A repeat averaged 59.7 fps over 111.63 s, with a 91.67 ms maximum and seven intervals over 33.4 ms. The longer gap did not recur in that run. These are individual samples on one Mac.
+
+Dusk render times in the approved preview during a short offscreen pan at 2200 × 1237 were as follows.
+
+| View | Median | 95th percentile |
+| --- | --- | --- |
+| Cheapside | 12.38 ms | 13.17 ms |
+| St Mary-le-Bow | 6.50 ms | 6.55 ms |
+| St Paul’s | 6.00 ms | 6.31 ms |
+
 # London 1.4 · The Ned · 29 December 2026
 
 The 15 pins give 210 ordered pairs. All 840 flights passed at 30, 60 and 120 Hz and with irregular frame timing. They covered 4,821,837 clearance samples with no instant jumps. Separate checks covered both columns, the recessed entrance, both hanging signs, both gate panels, mast finial, pool surface and cab roof. The mesh contains 3,387,493 triangles, including 2,925,694 solid faces, and 2,591,167 positions in 85,293,908 bytes.

@@ -1,12 +1,14 @@
 """One square mile across the river. Layered roofs, streets, quays and major buildings."""
 
 from mesh import *
+from mesh import prism
 from landmarks import towers
 from bridge import tower_bridge
 from angel_court import angel_court
 import bank
 import mansion
 import poultry
+import cheapside
 from frontage import frontage, relief, rooftop
 from detail import watercraft, station
 
@@ -71,11 +73,14 @@ def structures():
             continue
         p = poly(r)
         c = p.centroid
-        if i in bank.replaced:
+        if i in bank.replaced or i == 90244113:
             continue
         if i == 958434668:
             tower_plan, height, _ = parts[164593125]
             angel_court(p, tower_plan, height)
+            continue
+        if i in cheapside.retail:
+            prism(p, 5.13, h, 31 if h < 24 else 32, i, 19)
             continue
         if i in groups:
             prism(p, 0, 24 if i != 166431059 else 15, 11, i)
@@ -244,7 +249,7 @@ def streets():
                     for sg in (-1, 1):
                         sx = a.x + sg * dy * (w * 0.49 + 0.5)
                         sy = a.y - sg * dx * (w * 0.49 + 0.5)
-                        if river.contains(Point(sx, sy)) or bank.in_patch(sx, sy):
+                        if river.contains(Point(sx, sy)) or bank.in_patch(sx, sy) or cheapside.contains(sx,sy):
                             continue
                         box(sx, sy, 0, 0.145, 0.145, 6.15, 14, i)
                         box(sx, sy, 0, 0.27, 0.27, 0.94, 14, i)
@@ -395,6 +400,10 @@ def run():
     import ned
 
     ned.draw()
+    import bow, cathedral
+    bow.draw()
+    cathedral.draw()
+    cheapside.draw()
     save()
 
 

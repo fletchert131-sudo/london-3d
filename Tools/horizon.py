@@ -136,6 +136,7 @@ def prepare():
 def draw():
     from mesh import poly, prism, beam, box, loft, ring, plan, cap
 
+    import cheapside
     data = json.loads(filename.read_bytes())
     for r in data["land"]:
         prism(poly(r), -7, 0, 18, 6, 1)
@@ -158,13 +159,15 @@ def draw():
     for i, r, h, brick in data["buildings"]:
         p = poly(r)
         material = 30 if brick else (31, 32, 33, 34, 35, 36 if h > 27 else 33)[i % 6]
-        prism(p, 0, h, material, i, [19, 23, 24][i % 3])
+        if i in (369161987,160621947):continue
+        prism(p, 5.13 if i in cheapside.retail else 0, h, material, i, [19, 23, 24][i % 3])
         if p.area > 340:
             x, y = p.representative_point().coords[0]
             w = min(11, p.boundary.distance(Point(x, y)) * 1.18)
             if w > 2:
                 box(x, y, h, w, w * 0.81, 0.88 + 0.45 * (i % 6), 18, i)
     for i, (x, y) in enumerate(data["trees"]):
+        if -1095<x<-824 and 349<y<502:continue
         h = 5.3 + (i * 31 % 14) * 0.46
         loft([ring(x, y, 1.6, 1, 5), ring(x, y, h * 0.64, h * 0.33, 5), ring(x, y, h, 0.76, 5)], 5, i)
 

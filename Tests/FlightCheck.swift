@@ -187,6 +187,21 @@ import simd
         precondition(walls.clear(pole) && (43.28...43.61).contains(pole.z))
         precondition(walls.clear(pool) && (34.56...34.72).contains(pool.z))
         precondition(walls.clear(cab) && (2.90...3.12).contains(cab.z))
+        let bowTop = walls.moved(V(-629.677, 438.348, 75), by: V(0, 0, -10))
+        let cross = walls.moved(V(-959, 426, 118), by: V(0, 0, -10))
+        let dome = walls.moved(V(-947, 426, 97), by: V(0, 0, -25))
+        let books = V(-590.612, 436.09, 1.466)
+        let window = walls.moved(books, by: V(-0.512, -3.967, 0))
+        print("Bow dragon", bowTop.z, "St Paul’s cross", cross.z, "dome", dome.z,
+              "Daunt Books approach", length(window - books))
+        precondition(bowTop.z > 68 && bowTop.z < 71)
+        precondition(cross.z > 111 && cross.z < 114 && dome.z > 74.5 && dome.z < 87)
+        precondition(length(window - books) > 1 && length(window - books) < 3.2)
+        // Cross the original map boundary at pedestrian height in both directions.
+        let seamEast = V(-725, 478.4, 2), seamWest = V(-763, 488.7, 2)
+        precondition(length(walls.moved(seamEast, by: seamWest - seamEast) - seamWest) < 0.04)
+        precondition(length(walls.moved(seamWest, by: seamEast - seamWest) - seamEast) < 0.04)
+        print("Cheapside across the map boundary passed.")
         let pilot = Pilot(walls)
         var roofs = 0
         var halfSpan = Float.infinity
@@ -257,7 +272,7 @@ import simd
                 }
             }
         }
-        precondition(flights == 840 && instant == 0)
+        precondition(sites.count == 18 && flights == 1224 && instant == 0)
         print(flights, "routes checked,", samples, "clearance samples,", instant, "instant changes")
         precondition(instant == 0)
         pilot.camera = sites[0].view
