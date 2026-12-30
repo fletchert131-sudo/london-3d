@@ -1,6 +1,8 @@
-# London · Western towers and streets
+# London 1.15 · Western towers and streets
 
-This working preview follows London 1.14. The public downloads below contain the approved Knightsbridge edition.
+[London 1.15 for Mac](https://github.com/fletchert131-sudo/london-3d/releases/download/v1.15/London.zip) · [Full project](https://github.com/fletchert131-sudo/london-3d/archive/refs/tags/v1.15.zip) · [System requirements](#run-it)
+
+![The Brunel Building at dusk](Gallery/Brunel.jpg)
 
 ## Paddington to Victoria
 
@@ -8,7 +10,11 @@ Use **Shift Tab** from Leadenhall Market to reach the new street views. Look up 
 
 Around the towers, look for the kerb details, lane separators and turn arrows. Across London, the paving shows individual repairs, iron covers and worn joints. [Architectural references, assumptions and scenery tests](Tests/Scenery.md) describe what the model represents.
 
-[London 1.14 for Mac](https://github.com/fletchert131-sudo/london-3d/releases/download/v1.14/London.zip) · [Full project](https://github.com/fletchert131-sudo/london-3d/archive/refs/tags/v1.14.zip) · [System requirements](#run-it)
+![Curved bays of Westmark](Gallery/Westmark.jpg)
+
+![Portland House in Victoria](Gallery/Portland-House.jpg)
+
+![Turn arrows on Sussex Gardens](Gallery/Sussex-Gardens.jpg)
 
 ![Harrods on Brompton Road at dusk](Gallery/Harrods.jpg)
 
@@ -66,7 +72,7 @@ The [Adelphi](https://historicengland.org.uk/listing/the-list/list-entry/1264304
 
 ## Tower lights
 
-**London 1.14** includes the full model from the Shard to Parliament and BT Tower. Start at the Shard, press **apostrophe** to fly to the tower and press **L** twice for dusk.
+**London 1.15** includes the full model from the Shard to Parliament and BT Tower. Start at the Shard, press **apostrophe** to fly to the tower and press **L** twice for dusk.
 
 ![BT Tower after dark](Gallery/Tower-Lights.jpg)
 
@@ -239,7 +245,7 @@ The [tower model](Tools/angel_court.py) uses the mapped 101 m part above the ori
 
 **Free to fly.** You don’t need a GitHub account or AI tokens. The app runs offline on an Apple silicon Mac with macOS 26 or later and Metal ray tracing. M3 or newer recommended.
 
-1. [Download London.zip](https://github.com/fletchert131-sudo/london-3d/releases/download/v1.14/London.zip), unzip it and open **London**.
+1. [Download London.zip](https://github.com/fletchert131-sudo/london-3d/releases/download/v1.15/London.zip), unzip it and open **London**.
 2. Press **R** for a tour or **7** to fly to Tower Bridge. Drag to look around and hold **W** to move forward.
 
 **Want to reuse it?** See the [model](Model/) and [source code](Sources/). The code uses the [MIT licence](LICENSE). The [map data has separate terms and credits](#map).

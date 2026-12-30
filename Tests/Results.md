@@ -1,4 +1,10 @@
-# London 1.14 · Knightsbridge
+# London 1.15 · Western towers and streets
+
+The model contains 24,885,561 triangles. All 6,560 flight tests passed across 41 destinations, along with 107 street cameras and nine tour shots. The [scenery checks](Scenery.md) sample 13 areas. The packed paint tests found no overlap between the new lane dividers or arrows and the tested crossing and yellow markings. All 456 tested bollards, 234 planters and 147 lamps meet the paving.
+
+On an M5 Pro the approved preview rendered 2,610 offscreen GPU samples during turns in the 15 new views, in daylight and dusk. Median GPU time was 5.876 ms, p95 was 11.470 ms and the longest sample took 39.721 ms. 83 samples exceeded 16.67 ms. This measures GPU work only. Display intervals and input latency may vary.
+
+## London 1.14 · Knightsbridge
 
 The city contains 24,352,980 triangles within the same bounds. Tests cover 41 map destinations, 92 street views and nine tour shots. All 6,560 directed flight tests passed at 30, 60 and 120 Hz and variable timing. None required an instant change of position. The previous 407 crossings remain in place.
 
