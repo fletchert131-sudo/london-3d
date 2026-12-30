@@ -1,10 +1,16 @@
-# London · Fitzrovia preview
+# London · Fitzrovia
 
-This private build extends London 1.9 north to **BT Tower**. The [public download](https://github.com/fletchert131-sudo/london-3d/releases/tag/v1.9) still contains the approved 1.9 model.
+**London 1.10** extends the full city north to **BT Tower**. Start at the Shard, press **apostrophe** to fly to the tower and press **L** twice for dusk.
 
-Press **apostrophe** to approach the tower in the current light. From there **Tab** starts a walk from Charing Cross Road to Howland Street, followed by a climb to the aerial galleries. **M** opens the map with 31 destinations. In a standard build you start at the Shard. The local review copy starts at BT Tower at dusk.
+![BT Tower and the London skyline at dusk](Gallery/BT-Tower.jpg)
+
+[London 1.10 for Mac](https://github.com/fletchert131-sudo/london-3d/releases/download/v1.10/London.zip) · [Full project](https://github.com/fletchert131-sudo/london-3d/archive/refs/tags/v1.10.zip) · [System requirements](#run-it)
+
+From BT Tower, **Tab** starts a walk from Charing Cross Road to Howland Street, followed by a climb to the aerial galleries. **M** opens the map with 31 destinations. The apostrophe shortcut keeps your current light setting.
 
 ## From the bookshop to the tower
+
+![Foyles and the bus stop on Charing Cross Road](Gallery/Foyles.jpg)
 
 Start outside [Foyles](https://www.foyles.co.uk/shops/london-charing-cross-road), then look up through the concrete lattice of [Centre Point](https://historicengland.org.uk/listing/the-list/list-entry/1113172). Follow [Tottenham Court Road](https://www3.camden.gov.uk/westendproject/the-project/) past the [24](https://tfl.gov.uk/bus/timetable/24), turn off for the Fitzroy Tavern and return to the oxblood station arches at [Goodge Street](https://foi.tfl.gov.uk/FOI-1003-2425/Goodge%20Street%20Report%20290823_Redacted.pdf). Beyond Heal’s, turn towards the [BT Tower](https://historicengland.org.uk/listing/the-list/list-entry/1350342). Its [upper galleries](https://www.bt.com/bt-plc/assets/documents/about-bt/our-history/bt-archives/information-sheets-and-timelines/bt-tower.pdf) are shown without the old microwave dishes.
 
@@ -12,11 +18,13 @@ The street pass treats 342 mapped plots with 413 elevations and 8,815 upper wind
 
 Manual flight accelerates and stops more quickly. With a 120 Hz display and a steady stream of slower drag events, the renderer can show one input over two frames. Initial movements and reversals are immediate in the simulation. The second half of a repeated turn may arrive one frame later on screen.
 
-![Looking up through the crossing of Leadenhall Market](Gallery/Market.jpg)
+![The Fitzroy Tavern at dusk](Gallery/Fitzroy-Tavern.jpg)
 
-[London 1.9 for Mac](https://github.com/fletchert131-sudo/london-3d/releases/download/v1.9/London.zip) · [London 1.9 project](https://github.com/fletchert131-sudo/london-3d/archive/refs/tags/v1.9.zip) · [System requirements](#run-it)
+![The oxblood arches of Goodge Street station](Gallery/Goodge-Street.jpg)
 
 ## London streets
+
+![Looking up through the crossing of Leadenhall Market](Gallery/Market.jpg)
 
 Press **Tab** to step through 22 views. **Shift Tab** takes you back. Drag, turn and fly from any of them. From a fresh start at the Shard, the first stop is Leadenhall Market.
 
@@ -151,14 +159,14 @@ The [tower model](Tools/angel_court.py) uses the mapped 101 m part above the ori
 
 **Free to fly.** You don’t need a GitHub account or AI tokens. The app runs offline on an Apple silicon Mac with macOS 26 or later and Metal ray tracing. M3 or newer recommended.
 
-1. Open the review copy or [build the preview](#rebuild) from this checkout.
+1. [Download London.zip](https://github.com/fletchert131-sudo/london-3d/releases/download/v1.10/London.zip), unzip it and open **London**.
 2. Press **R** for a tour or **7** to fly to Tower Bridge. Drag to look around and hold **W** to move forward.
 
 **Want to reuse it?** See the [model](Model/) and [source code](Sources/). The code uses the [MIT licence](LICENSE). The [map data has separate terms and credits](#map).
 
 The app is signed locally and has no Apple notarisation. If macOS blocks it, review the source or [Apple’s guidance on opening an app from an unidentified developer](https://support.apple.com/guide/mac-help/open-a-mac-app-from-an-unidentified-developer-mh40616/mac). Only open software you trust.
 
-**Build the preview** from the root of this checkout with Xcode 26 or the corresponding command line tools.
+**Build from source** from the root of this checkout with Xcode 26 or the corresponding command line tools.
 
 ```sh
 ./run.sh

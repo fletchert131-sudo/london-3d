@@ -1,6 +1,6 @@
-# Fitzrovia · private preview · 30 December 2026
+# London 1.10 · Fitzrovia · 30 December 2026
 
-The model has 14,025,866 triangles. Five mesh parts total 352,413,624 bytes. A fresh extract reproduced north.json. Regeneration reproduced the five parts, leaf atlas and lighting byte for byte. All four prior input files and all tagged Shard and Gherkin triangle positions and flags matched 1.9.
+These measurements use the approved Fitzrovia preview. The public build opens at the Shard. The model has 14,025,866 triangles. Five mesh parts total 352,413,624 bytes. A fresh extract reproduced north.json. Regeneration reproduced the five parts, leaf atlas and lighting byte for byte. All four prior input files and all tagged Shard and Gherkin triangle positions and flags matched 1.9.
 
 The full check passed 3,720 flight checks across 930 directed routes and four timing schedules with 42,480,845 clearance samples. All 22 street cameras passed, including 31 road segments in both directions between Charing Cross Road and Howland Street. The installed window exercised the BT Tower map pin, apostrophe shortcut, all 22 Tab views, prior controls and tour. Its 191.23 seconds covered 19,157 displayed frames at 2200 × 1237 on an M5 Pro. The median interval was 8.33 ms, p95 was 16.67 ms, ten exceeded 33.4 ms and the maximum was 41.67 ms.
 
