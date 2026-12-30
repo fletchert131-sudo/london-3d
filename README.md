@@ -1,12 +1,12 @@
 # London · From the City to Westminster
 
-**Street preview** · The public downloads below are London 1.8. Build this checkout locally to see the new streets. Start at the Shard and press **M** for all 30 views. Press **comma** to fly to Parliament, then **L** twice for dusk. Use **semicolon** to see Big Ben up close.
+**London 1.9** · Press **Tab** to visit Leadenhall Market. Start at the Shard and press **M** for all 30 views. Press **comma** to fly to Parliament, then **L** twice for dusk. Use **semicolon** to see Big Ben up close.
 
-![St Paul’s Cathedral from the west at dusk](Gallery/WestFront.jpg)
+![Looking up through the crossing of Leadenhall Market](Gallery/Market.jpg)
 
-[Download for Mac](https://github.com/fletchert131-sudo/london-3d/releases/download/v1.8/London.zip) · [Full project](https://github.com/fletchert131-sudo/london-3d/archive/refs/tags/v1.8.zip) · [System requirements](#run-it)
+[Download for Mac](https://github.com/fletchert131-sudo/london-3d/releases/download/v1.9/London.zip) · [Full project](https://github.com/fletchert131-sudo/london-3d/archive/refs/tags/v1.9.zip) · [System requirements](#run-it)
 
-## Street preview
+## London streets
 
 Press **Tab** to step through eleven street views. **Shift Tab** takes you back. Drag, turn and fly from any of them. The thirty existing map pins still work.
 
@@ -16,7 +16,13 @@ On Fenchurch Street look for the [East India Arms](https://www.eastindiaarms.co.
 
 The new fronts are interpretations built on mapped plots. The relief, display windows, interiors and traffic markings are illustrative. This is a visual model. It does not establish current shop occupancy or road restrictions.
 
+![West entrance of Leadenhall Market](Gallery/Gracechurch.jpg)
+
+![Looking along Tooley Street](Gallery/Tooley.jpg)
+
 ## London in detail
+
+![St Paul’s Cathedral from the west at dusk](Gallery/WestFront.jpg)
 
 Press **U** to approach the west steps of St Paul’s. Look up at the carved Conversion above the portico, then fly past the drum to inspect the leadwork. At Parliament look for the terrace, the tracery of the central spire and the blue and gold clock surrounds.
 
@@ -135,10 +141,10 @@ The [tower model](Tools/angel_court.py) uses the mapped 101 m part above the ori
 
 **Free to fly.** You don’t need a GitHub account or AI tokens. The app runs offline on an Apple silicon Mac with macOS 26 or later and Metal ray tracing. M3 or newer recommended.
 
-1. [Download London.zip](https://github.com/fletchert131-sudo/london-3d/releases/download/v1.8/London.zip), unzip it and open **London**.
+1. [Download London.zip](https://github.com/fletchert131-sudo/london-3d/releases/download/v1.9/London.zip), unzip it and open **London**.
 2. Press **R** for a tour or **7** to fly to Tower Bridge. Drag to look around and hold **W** to move forward.
 
-**Want to reuse it?** [Download the project](https://github.com/fletchert131-sudo/london-3d/archive/refs/tags/v1.8.zip) with the [model](Model/) and [source code](Sources/). The code uses the [MIT licence](LICENSE). The [map data has separate terms and credits](#map).
+**Want to reuse it?** [Download the project](https://github.com/fletchert131-sudo/london-3d/archive/refs/tags/v1.9.zip) with the [model](Model/) and [source code](Sources/). The code uses the [MIT licence](LICENSE). The [map data has separate terms and credits](#map).
 
 The app is signed locally and has no Apple notarisation. If macOS blocks it, review the source or [Apple’s guidance on opening an app from an unidentified developer](https://support.apple.com/guide/mac-help/open-a-mac-app-from-an-unidentified-developer-mh40616/mac). Only open software you trust.
 
