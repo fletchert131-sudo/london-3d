@@ -1,8 +1,8 @@
-# London · Streets and gardens
+# London 1.13 · Streets and gardens
 
-[London 1.12 for Mac](https://github.com/fletchert131-sudo/london-3d/releases/download/v1.12/London.zip) · [Full project](https://github.com/fletchert131-sudo/london-3d/archive/refs/tags/v1.12.zip) · [System requirements](#run-it)
+[London 1.13 for Mac](https://github.com/fletchert131-sudo/london-3d/releases/download/v1.13/London.zip) · [Full project](https://github.com/fletchert131-sudo/london-3d/archive/refs/tags/v1.13.zip) · [System requirements](#run-it)
 
-The downloads above are the published 1.12 city. This branch builds the next preview within the same map boundary.
+![Mount Street at dusk](Gallery/Mount-Street.jpg)
 
 ## A walk through the West End
 
@@ -11,6 +11,12 @@ A standard build opens at the Shard. Press **Option 0** for the Tower of London,
 The route starts at the restaurant terraces and shop windows of Mayfair, then crosses Marylebone and Knightsbridge. Look up at the balconies, brick bays and chimney pots. The new work includes 615 detailed street elevations, secondary roof and cornice details on 1,539 further sections and 62 shop signs associated with nearby mapped businesses. The roads include dropped kerbs, studs, traffic lights and drainage channels. The [crossing markings](https://assets.publishing.service.gov.uk/media/5df0e29fed915d15f42c4820/dft-traffic-signs-manual-chapter-6.pdf#page=115) shorten at bends and side roads. The signs reflect the map snapshot. Tenants, architecture, heights, vehicle positions and markings are approximations.
 
 The final stops take in the [Italian Gardens](https://www.royalparks.org.uk/visit/parks/kensington-gardens/italian-gardens), the Serpentine and St James’s Park. The [Blue Bridge](https://historicengland.org.uk/listing/the-list/list-entry/1492792?section=overview) spans the lake on two ribs. The path is open in both directions. Look west towards Buckingham Palace from the centre. The planting uses 3,656 mapped tree positions, 628 mapped benches and additional designed planting. The [Memorial Gardens](https://www.royalparks.org.uk/visit/parks/st-jamess-park/buckingham-palace-flower-beds) follow the curve of the forecourt.
+
+![The crossing on Brompton Road](Gallery/Brompton-Road.jpg)
+
+![Fountains in the Italian Gardens](Gallery/Italian-Gardens.jpg)
+
+![The Blue Bridge in St James’s Park](Gallery/Blue-Bridge.jpg)
 
 ## Royal London
 
@@ -36,7 +42,7 @@ The [Adelphi](https://historicengland.org.uk/listing/the-list/list-entry/1264304
 
 ## Tower lights
 
-**London 1.12** includes the full model from the Shard to Parliament and BT Tower. Start at the Shard, press **apostrophe** to fly to the tower and press **L** twice for dusk.
+**London 1.13** includes the full model from the Shard to Parliament and BT Tower. Start at the Shard, press **apostrophe** to fly to the tower and press **L** twice for dusk.
 
 ![BT Tower after dark](Gallery/Tower-Lights.jpg)
 
@@ -209,7 +215,7 @@ The [tower model](Tools/angel_court.py) uses the mapped 101 m part above the ori
 
 **Free to fly.** You don’t need a GitHub account or AI tokens. The app runs offline on an Apple silicon Mac with macOS 26 or later and Metal ray tracing. M3 or newer recommended.
 
-1. [Download London.zip](https://github.com/fletchert131-sudo/london-3d/releases/download/v1.12/London.zip), unzip it and open **London**.
+1. [Download London.zip](https://github.com/fletchert131-sudo/london-3d/releases/download/v1.13/London.zip), unzip it and open **London**.
 2. Press **R** for a tour or **7** to fly to Tower Bridge. Drag to look around and hold **W** to move forward.
 
 **Want to reuse it?** See the [model](Model/) and [source code](Sources/). The code uses the [MIT licence](LICENSE). The [map data has separate terms and credits](#map).

@@ -1,4 +1,12 @@
-# London 1.12 · Royal London
+# London 1.13 · Streets and gardens
+
+The same 41 map destinations now share a model of 21,546,619 triangles. All 75 street cameras, nine tour shots and 6,560 flights passed. Each directed flight was tested at 30, 60 and 120 Hz and with variable timing. None used an instant replacement.
+
+On an M5 Pro with a 2,200 × 1,500 render target, scripted turns and forward flight across street and landmark routes averaged 89.10 frames per second in the detail preview, up from 86.77 in 1.12. Gaps over 25.1 ms fell from 13 to seven. Four intervals exceeded 33.4 ms, up from zero. The seven long gaps occurred during pauses. The median age of the most recent drag event at presentation rose from 29.97 ms to 33.25 ms. Its 95th percentile fell from 36.81 ms to 35 ms.
+
+The final change pauses new still refinements for up to 180 ms between a press and the first movement or release. In a separate test of 60 starts per version against the preceding preview (6b3308c), the median delay to the first displayed turn fell from 28.64 to 26.78 ms and the 95th percentile from 45.47 to 34.47 ms. The worst start still took 50.74 ms. These are synthetic inputs in an instrumented window, excluding hardware input delay. Timing depends on view, display and load.
+
+## London 1.12 · Royal London
 
 The model contains 17,146,988 triangles. The 41 destinations give 1,640 directed flights, each tested at 30, 60 and 120 Hz and with variable timing. All 6,560 flights passed with no instant replacements. All 61 street cameras and the nine tour shots passed.
 
