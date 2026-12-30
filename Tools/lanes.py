@@ -400,20 +400,24 @@ def detail(lines, street, pavement, plots, points, clearways):
             "Bressenden Place",
             "Edgware Road",
             "Praed Street",
+            "Sussex Gardens",
+            "Kensington Road",
             "Victoria Street",
         }:
             for d in range(14, int(c.length - 5), 28):
                 f = station(c, d)
                 s = 1 if d % 56 == 14 else -1
-                t = f.child(0, s * (w + 0.84), 0, 0.221, key=44245 + d)
+                t = f.child(0, s * (w + 0.84), 0, 0.213, key=44245 + d if n in quiet else 60619)
                 if fit(t, 0.44):
                     lamp(t)
+                    if n not in quiet:
+                        counts["approach lamps"] += 1
     # The park generator only visits trees inside the park boundary.
     # Reinstate mapped street trees here with pavement grilles and guards.
     centres = [(-6471, 1008), (-6085, 1197), (-3954, -1391)]
 
     def approach(x, y):
-        return min(hypot(x - a, y - b) for a, b in centres) < 249
+        return min(hypot(x - a, y - b) for a, b in centres) < 249 or hypot(x + 5833, y - 834) < 88
 
     for i, (x, y) in enumerate(points["trees"]):
         if not approach(x, y):
@@ -439,7 +443,7 @@ def detail(lines, street, pavement, plots, points, clearways):
             if not approach(f.x, f.y) or gaps.intersects(rect(f, 0, 0, 8, 2 * w + 1)):
                 continue
             for side in (-1, 1):
-                g = f.child(0, side * (w + 0.99), 0, 0.228, key=60616)
+                g = f.child(0, side * (w + 0.99), 0, 0.213, key=60616)
                 if not pavement.contains(rect(g, 0, 0, 1.02, 1.02)) or street.intersects(
                     rect(g, 0, 0, 1.02, 1.02)
                 ):
@@ -447,10 +451,12 @@ def detail(lines, street, pavement, plots, points, clearways):
                 if not fit(g, 0.87):
                     continue
                 if (k // 16 + side + int(c.length)) % 3 == 0:
-                    planter(g)
+                    planter(g.child(0, 0, key=60617))
                     counts["planters"] += 1
                 else:
-                    bollard(g, 0, 0)
+                    # This casting has a 90 mm offset in its local profile.
+                    # Seat it slightly below the lower of the two paving layers.
+                    bollard(g.child(0, 0, z=-0.09), 0, 0)
                     counts["bollards"] += 1
             entry = mapped.get((n, w, c.coords[0], c.coords[-1]))
             if not entry or k < 16 or k > c.length - 14 or n not in MAIN:

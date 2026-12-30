@@ -86,3 +86,31 @@ for first, second, label in [
     areas = sh.area(sh.intersection(first[i], second[j]))
     print(label, len(i), "pairs", round(areas.sum(), 6), "square metres overlap")
     assert areas.sum() < 0.001
+
+# Intersect the packed bases with the actual two levels of western pavement.
+# Each post has one decagonal foot, each planter has four square feet, and
+# each lamp has one square plinth. Check every bottom triangle against the
+# uppermost paving layer under its centre, including the depth of the socket.
+paving, _ = paint(mat == 105, [0.219, 0.228])
+ground = pos[indices[mat == 105]]
+heights = ground[np.isin(ground[:, :, 2], np.array([0.219, 0.228], dtype="f4")).all(axis=1), 0, 2]
+tree = sh.STRtree(paving)
+for tag, label, triangles_per_item, minimum in [
+    (60616, "bollards", 8, 400),
+    (60617, "planters", 8, 200),
+    (60619, "lamps", 2, 30),
+]:
+    walls = pos[indices[(mat == 124) & (seed == tag)]]
+    bases = walls[(walls[:, :, 2] < 0.219).all(axis=1) & (np.ptp(walls[:, :, 2], axis=1) < 0.0001)]
+    count, remainder = divmod(len(bases), triangles_per_item)
+    if label == "bollards":
+        collars = int(np.count_nonzero((mat == 129) & (seed == tag)))
+        assert collars == 36 * count, f"{collars // 36} red collars but only {count} grounded posts"
+    assert not remainder and count >= minimum, (label, count, remainder)
+    centres = bases.mean(axis=1)
+    i, j = tree.query(sh.points(centres[:, :2]), predicate="intersects")
+    tops = np.full(len(bases), -np.inf)
+    np.maximum.at(tops, i, heights[j])
+    depth = tops - centres[:, 2]
+    print(label, count, "socket range (mm)", np.round([depth.min() * 1000, depth.max() * 1000], 2))
+    assert np.all((depth > 0) & (depth < 0.03)), label

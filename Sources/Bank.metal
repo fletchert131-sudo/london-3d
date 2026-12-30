@@ -798,16 +798,19 @@ inline Finish bankSurface(float3 p, float3 n, float3 d, int m, uint id, float fp
             // ceremonial red surface intact. A subpixel seal fades to grey.
             if (id!=59200u) {
                 float2 span=float2(aligned || strandBlock || towerBlock ? 8.8 : 4.31, 3.27);
-                float2 g=q/span, cell=floor(g);
+                // Stagger adjacent reinstatements and soften tar edges.
+                float2 g=q/span;
+                g.x+=hash(float2(0.,floor(g.y)),40);
+                float2 cell=floor(g);
                 float pick=hash(cell,41);
                 float2 u=(fract(g)-.5)*span;
-                float2 offset=float2(.48,.57)*(hash(cell,42)-.5);
+                float2 offset=float2(.48,.57)*(float2(hash(cell,42),hash(cell,46))-.5);
                 float2 edge=abs(u-offset)-float2(span.x*(.21+.19*hash(cell,43)),.24+.93*hash(cell,47));
-                float sd=max(edge.x,edge.y);
+                float sd=max(edge.x,edge.y)+.046*(noise(q*3.17)-.5);
                 float fill=1.-smoothstep(-w,w,sd);
                 float seal=(1.-smoothstep(.019,.019+w,abs(sd)))*min(1.,.038/w);
-                float mark=(1.-smoothstep(.055,.23,w))*step(.696,pick);
-                a.albedo*=1.+mark*(fill*(pick>.90?.14:-.185)-.39*seal);
+                float mark=(1.-smoothstep(.055,.23,w))*step(.814,pick);
+                a.albedo*=1.+mark*(fill*(pick>.95?.107:-.138)-.29*seal);
                 if(w<.032) {
                     float cut=abs(noise(q*.89)+.31*(noise(q*5.6)-.5)-.5);
                     float fissure=(1.-smoothstep(.006,.006+w,cut))*min(1.,.006/w);

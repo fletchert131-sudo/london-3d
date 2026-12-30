@@ -4,7 +4,7 @@ Run `./check.sh` with the same model that will be packaged. FlightCheck reads th
 
 - Thirteen geographic samples measure asphalt, paving, white paint and yellow paint by the projected area of matching triangles. The reference is the model through Knightsbridge, with margins for small edits. Samples overlap. Face areas can overlap too, so their sums do not measure the length or extent of the street network.
 - Six landmark envelopes must retain their roof heights, vertical distribution and material variety. Compare the Shard, Gherkin and 20 Fenchurch Street against the previous release before judging the new towers.
-- Divider and arrow marks have dedicated surface identifiers. Run `python Tests/Paint.py` after installing the geometry dependencies. This reads the seven packed sections, checks extents and tests the new paint against the existing western crossing and kerb paint. It also checks arrow heads against lane separators.
+- Divider and arrow marks have dedicated surface identifiers. Run `python Tests/Paint.py` after installing the geometry dependencies. This reads the seven packed sections, checks extents and tests the new paint against the existing western crossing and kerb paint. It also checks arrowheads against lane separators and measures the ground contact of new lamp bases, planters and bollards against the paving below them.
 
 These checks catch missing layers and overlaps. They cannot tell which direction a real lane runs, whether an entrance matches the street or whether a façade resembles its reference. Inspect the daylight, dusk and night views before accepting changes. When correcting a street, check the next junction at both ends.
 
