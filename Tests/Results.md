@@ -1,6 +1,6 @@
-# London · Tower lights · private preview · 30 December 2026
+# London 1.11 · Tower lights · 30 December 2026
 
-The 31 pins and city bounds match 1.10. The model has 14,216,211 triangles. All seven outputs of the geometry generator matched a clean rebuild. The separate backdrop matches 1.10. All 28 street cameras and 3,720 journeys passed, with 42,480,845 clearance samples. The new checks cover the eight local materials, the gallery luminaires, the first movement after rest, a sustained overload and its recovery.
+Measurements use the approved tower preview. The public build opens at the Shard. The 31 pins and city bounds match 1.10. The model has 14,216,211 triangles. All seven outputs of the geometry generator matched a clean rebuild. The separate backdrop matches 1.10. All 28 street cameras and 3,720 journeys passed, with 42,480,845 clearance samples. The new checks cover the eight local materials, the gallery luminaires, the first movement after rest, a sustained overload and its recovery.
 
 ## Resuming a turn
 
@@ -11,7 +11,7 @@ The M5 Pro ran both builds in a 2200 × 1237 window. A temporary harness deliver
 | 1.10 | 29.12 ms | 39.59 ms | 47.91 ms |
 | Tower preview | 22.65 ms | 40.21 ms | 40.28 ms |
 
-In a separate 36-second run, a 60 Hz synthetic drag stream, reversals and short forward taps produced 92.62 distinct displayed frames and 72.51 changes in heading per second. The longest interval was 31.88 ms. Two earlier 1.10 runs ranged from 111.12 to 119.33 frames per second. There is no demonstrated continuous-flight speedup. Screen cadence and system load varied. Tail latency and sustained turns remain open issues.
+In a separate 36-second run, a 60 Hz synthetic drag stream, reversals and short forward taps produced 92.62 distinct displayed frames and 72.51 changes in heading per second. The longest interval was 31.88 ms. Two earlier 1.10 runs ranged from 111.12 to 119.33 frames per second. A subsequent back-to-back repeat delivered 119.86 and 119.89 frames per second for 1.10 and this version respectively, with 116.13 and 116.35 changes in heading per second. There is no demonstrated continuous-flight speedup. Screen cadence and system load varied. Tail latency and sustained turns remain open issues.
 
 The app prepares one drawable ahead, samples the camera at draw time and can restart quickly after 12 settled frames. The remaining full-size refinement samples run at most once per 32 ms during normal use. Moving resolution can fall briefly to 1,100 pixels across on this display under severe load. Stills, mesh mode and photos continue to use their full requested resolution.
 

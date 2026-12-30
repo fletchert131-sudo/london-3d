@@ -1,18 +1,26 @@
-# London · Tower lights · private preview
+# London · Tower lights
 
-This branch keeps the full London 1.10 boundary. From **BT Tower**, press **Shift Tab** to visit the lights, the Carpenters Arms, Cleveland Street, Maple Street, the Howland crossing and Fitzroy Street in turn. The local review app opens at the tower at dusk. A source build opens at the Shard.
+**London 1.11** includes the full model from the Shard to Parliament and BT Tower. Start at the Shard, press **apostrophe** to fly to the tower and press **L** twice for dusk.
+
+![BT Tower after dark](Gallery/Tower-Lights.jpg)
+
+[London 1.11 for Mac](https://github.com/fletchert131-sudo/london-3d/releases/download/v1.11/London.zip) · [Full project](https://github.com/fletchert131-sudo/london-3d/archive/refs/tags/v1.11.zip) · [System requirements](#run-it)
+
+**Explore the neighbourhood.** From **BT Tower**, press **Shift Tab** to visit the lights, the Carpenters Arms, Cleveland Street, Maple Street, the Howland crossing and Fitzroy Street in turn.
 
 The [wraparound screen](https://www.kronman.com/bt-tower-infoband) carries an original static light pattern. The rooms, lamps and service floors are an interpretation. Look down to compare the [Fitzroy Street offices](https://squireandpartners.com/architecture/workspace/fitzroy-street/), the [Charlotte Street block](https://www.brick.org.uk/brick-bulletin/fantastic-fitzrovia) and [the tiled pub](https://londonpubsgroup.camra.org.uk/viewnode.php?id=223320). The new street detail covers 31 mapped plots. Crossings and street furniture use the same extract as the northern tile.
 
 The app prepares one display surface in advance, picks up resumed turns earlier and briefly reduces the internal image size under load. Stopping restores full resolution. See [the timing tests](Tests/Results.md).
 
-## Public release
+![The Carpenters Arms from Howland Street](Gallery/Carpenters-Arms.jpg)
 
-**London 1.10** extends the full city north to **BT Tower**. Start at the Shard, press **apostrophe** to fly to the tower and press **L** twice for dusk.
+![Cleveland Street shopfronts](Gallery/Cleveland-Street.jpg)
+
+![Howland Street crossing](Gallery/Howland-Crossing.jpg)
+
+## Fitzrovia
 
 ![BT Tower and the London skyline at dusk](Gallery/BT-Tower.jpg)
-
-[London 1.10 for Mac](https://github.com/fletchert131-sudo/london-3d/releases/download/v1.10/London.zip) · [Full project](https://github.com/fletchert131-sudo/london-3d/archive/refs/tags/v1.10.zip) · [System requirements](#run-it)
 
 From BT Tower, **Tab** starts a walk from Charing Cross Road to Howland Street, followed by a climb to the aerial galleries. **M** opens the map with 31 destinations. The apostrophe shortcut keeps your current light setting.
 
@@ -167,7 +175,7 @@ The [tower model](Tools/angel_court.py) uses the mapped 101 m part above the ori
 
 **Free to fly.** You don’t need a GitHub account or AI tokens. The app runs offline on an Apple silicon Mac with macOS 26 or later and Metal ray tracing. M3 or newer recommended.
 
-1. [Download London.zip](https://github.com/fletchert131-sudo/london-3d/releases/download/v1.10/London.zip), unzip it and open **London**.
+1. [Download London.zip](https://github.com/fletchert131-sudo/london-3d/releases/download/v1.11/London.zip), unzip it and open **London**.
 2. Press **R** for a tour or **7** to fly to Tower Bridge. Drag to look around and hold **W** to move forward.
 
 **Want to reuse it?** See the [model](Model/) and [source code](Sources/). The code uses the [MIT licence](LICENSE). The [map data has separate terms and credits](#map).
