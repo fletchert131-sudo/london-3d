@@ -1,4 +1,12 @@
-# London · Fitzrovia
+# London · Tower lights · private preview
+
+This branch keeps the full London 1.10 boundary. From **BT Tower**, press **Shift Tab** to visit the lights, the Carpenters Arms, Cleveland Street, Maple Street, the Howland crossing and Fitzroy Street in turn. The local review app opens at the tower at dusk. A source build opens at the Shard.
+
+The [wraparound screen](https://www.kronman.com/bt-tower-infoband) carries an original static light pattern. The rooms, lamps and service floors are an interpretation. Look down to compare the [Fitzroy Street offices](https://squireandpartners.com/architecture/workspace/fitzroy-street/), the [Charlotte Street block](https://www.brick.org.uk/brick-bulletin/fantastic-fitzrovia) and [the tiled pub](https://londonpubsgroup.camra.org.uk/viewnode.php?id=223320). The new street detail covers 31 mapped plots. Crossings and street furniture use the same extract as the northern tile.
+
+The app prepares one display surface in advance, picks up resumed turns earlier and briefly reduces the internal image size under load. Stopping restores full resolution. See [the timing tests](Tests/Results.md).
+
+## Public release
 
 **London 1.10** extends the full city north to **BT Tower**. Start at the Shard, press **apostrophe** to fly to the tower and press **L** twice for dusk.
 
@@ -14,7 +22,7 @@ From BT Tower, **Tab** starts a walk from Charing Cross Road to Howland Street, 
 
 Start outside [Foyles](https://www.foyles.co.uk/shops/london-charing-cross-road), then look up through the concrete lattice of [Centre Point](https://historicengland.org.uk/listing/the-list/list-entry/1113172). Follow [Tottenham Court Road](https://www3.camden.gov.uk/westendproject/the-project/) past the [24](https://tfl.gov.uk/bus/timetable/24), turn off for the Fitzroy Tavern and return to the oxblood station arches at [Goodge Street](https://foi.tfl.gov.uk/FOI-1003-2425/Goodge%20Street%20Report%20290823_Redacted.pdf). Beyond Heal’s, turn towards the [BT Tower](https://historicengland.org.uk/listing/the-list/list-entry/1350342). Its [upper galleries](https://www.bt.com/bt-plc/assets/documents/about-bt/our-history/bt-archives/information-sheets-and-timelines/bt-tower.pdf) are shown without the old microwave dishes.
 
-The street pass treats 342 mapped plots with 413 elevations and 8,815 upper window bays. The window divisions, roof equipment, shop displays, traffic, weather, road paint and many façades are reconstructions. Dates vary. The model cannot establish a current tenant, exact floor count or permitted traffic movement.
+The street pass treats 342 mapped plots with 420 elevations and 9,290 upper window bays. The window divisions, roof equipment, shop displays, traffic, weather, road paint and many façades are reconstructions. Dates vary. The model cannot establish a current tenant, exact floor count or permitted traffic movement.
 
 Manual flight accelerates and stops more quickly. With a 120 Hz display and a steady stream of slower drag events, the renderer can show one input over two frames. Initial movements and reversals are immediate in the simulation. The second half of a repeated turn may arrive one frame later on screen.
 
@@ -26,7 +34,7 @@ Manual flight accelerates and stops more quickly. With a 120 Hz display and a st
 
 ![Looking up through the crossing of Leadenhall Market](Gallery/Market.jpg)
 
-Press **Tab** to step through 22 views. **Shift Tab** takes you back. Drag, turn and fly from any of them. From a fresh start at the Shard, the first stop is Leadenhall Market.
+Press **Tab** to step through 28 views. **Shift Tab** takes you back. Drag, turn and fly from any of them. From a fresh start at the Shard, the first stop is Leadenhall Market.
 
 Fly under the [Gracechurch Street entrance](https://historicengland.org.uk/listing/the-list/list-entry/1286182) into Leadenhall Market. Follow the painted iron columns to the central clock faces and look up at the [octagonal crossing](https://programme.openhouse.org.uk/listings/3348). The church fronts on Cornhill belong to [St Peter’s](https://www.londonparishclerks.com/Parishes-Churches/Individual-Parish-Info/St-Peter-upon-Cornhill) and [St Michael’s](https://historicengland.org.uk/listing/the-list/list-entry/1286688).
 
@@ -223,7 +231,7 @@ Try **Tour** for nine camera moves in the selected light. The film above follows
 
 ## Inside the model
 
-The scene packs 14,025,866 triangles into an indexed mesh. Python builds the geometry. Swift loads the packed data and Metal traces rays through the scene. At Tower Bridge you can follow the road through both arches. The height limit near the edge of the map eases over the bridge, while the stonework still blocks the camera.
+The scene packs 14,216,211 triangles into an indexed mesh. Python builds the geometry. Swift loads the packed data and Metal traces rays through the scene. At Tower Bridge you can follow the road through both arches. The height limit near the edge of the map eases over the bridge, while the stonework still blocks the camera.
 
 * [The landmarks](Tools/landmarks.py) include the Shard’s overlapping blades, the Gherkin’s staggered triangular glazing and six dark spirals, the braces on the Leadenhall Building, the sky garden at 20 Fenchurch Street and the Scalpel's angled roof. [Stepped towers](Tools/centre.py) combine several surveyed outlines. The [station and river](Tools/detail.py) use custom geometry.
 * [Tower Bridge](Tools/bridge.py) has octagonal turrets, separate suspension chords, two high walkways and open road arches. [HMS Belfast](Tools/belfast.py) has a hull built from cross sections, lattice masts, four main gun turrets, deck lighting, two funnels and a gangway to the south bank. She stays moored. Reference photographs from [Tower Bridge](https://www.towerbridge.org.uk/stories/top-facts-of-tower-bridge), [Rafael Viñoly Architects](https://www.rvapc.com/works/20-fenchurch-street/) and [Imperial War Museums](https://www.iwm.org.uk/visits/hms-belfast) informed the forms.
@@ -258,4 +266,4 @@ The map data is in Model/map.json, Model/horizon.json, Model/fleet.json, Model/w
 
 © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/). Map database offered under ODbL 1.0. [Greater London extract](https://download.geofabrik.de/europe/united-kingdom/england/greater-london.html) from Geofabrik, retrieved 27 December 2026 for the original tiles and 29 December 2026 for Fleet Street and the extension to Westminster. The northern strip uses the 30 December 2026 extract. Contains Environment Agency information © Environment Agency and/or database right. [DSM](https://www.data.gov.uk/dataset/cf3f1137-c12b-44a1-a835-e80fe4a60b92/lidar-composite-dsm-2022-1m) and [DTM](https://www.data.gov.uk/dataset/01b3ee39-da3f-47b6-83da-dc98e73a461f/lidar-composite-dtm-1m), 2022 composites under [Open Government Licence v3.0](https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/). Credit sources in any viewer.
 
-To regenerate, use an isolated Python 3.9 environment with Tools/requirements.txt. In a scratch directory with the extract as london.osm.pbf run Tools/ways.py, Tools/areas.py, Tools/surfaces.py and Tools/prepare.py in that order via absolute paths. To also regenerate the surrounding scenery, copy the resulting survey.json and areas.json into a second empty scratch directory. In that directory run Tools/surfaces.py with `--backdrop`, then Tools/backdrop.py and Tools/horizon.py, all by absolute path. The two elevation grids in this directory cover a larger region. With the surrounding scenery ready, run Tools/fleet_map.py by absolute path from a directory containing the Fleet Street extract named london.osm.pbf. Run Tools/west_map.py from a folder containing the 28 December 2026 Greater London extract named london.osm.pbf to recreate the extension. Run Tools/north_map.py with the 30 December 2026 extract named london.osm.pbf for Fitzrovia. Run Tools/centre.py before building. Refreshing the extract can change results.
+To regenerate, use an isolated Python 3.9 environment with Tools/requirements.txt. In a scratch directory with the extract as london.osm.pbf run Tools/ways.py, Tools/areas.py, Tools/surfaces.py and Tools/prepare.py in that order via absolute paths. To also regenerate the surrounding scenery, copy the resulting survey.json and areas.json into a second empty scratch directory. In that directory run Tools/surfaces.py with `--backdrop`, then Tools/backdrop.py and Tools/horizon.py, all by absolute path. The two elevation grids in this directory cover a larger region. With the surrounding scenery ready, run Tools/fleet_map.py by absolute path from a directory containing the Fleet Street extract named london.osm.pbf. Run Tools/west_map.py from a folder containing the 28 December 2026 Greater London extract named london.osm.pbf to recreate the extension. Run Tools/north_map.py and Tools/howland_map.py by absolute path with the 30 December 2026 extract named london.osm.pbf for Fitzrovia. Run Tools/centre.py before building. Refreshing the extract can change results.

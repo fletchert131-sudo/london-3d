@@ -24,7 +24,19 @@ import QuartzCore
         precondition(budget.level == 1)
         for _ in 0..<48 { budget.add(3, hz: 120) }
         precondition(budget.level == 0)
-        print("60/120 Hz budgeting and hysteresis passed")
+        budget.startStroke()
+        precondition(budget.level == 2)
+        for _ in 0..<9 { budget.add(4.7, hz: 120) }
+        precondition(budget.level == 2)
+        budget.add(4.7, hz: 120)
+        precondition(budget.level == 1)
+        for _ in 0..<10 { budget.add(4, hz: 120) }
+        precondition(budget.level == 0)
+        for _ in 0..<9 { budget.add(11, hz: 120) }
+        precondition(budget.level == 3)
+        for _ in 0..<48 { budget.add(5, hz: 120) }
+        precondition(budget.level == 2)
+        print("60/120 Hz budgeting, first stroke, overload and recovery passed")
         p.toggleTour()
         var clock: Float = 0
         while clock < Tour.seconds + 0.05 && p.touring != nil {

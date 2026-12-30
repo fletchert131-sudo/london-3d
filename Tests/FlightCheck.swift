@@ -43,6 +43,7 @@ import simd
         var courtGlass = 0, screen = 0
         var top: Float = 0
         var returns = Set<Int>()
+        var localSurfaces = Set<Int>(), towerLights = 0
         var leaves = 0
         var branches = 0
         var taxiGlass = 0, westBusGlass = 0, westCabGlass = 0
@@ -82,6 +83,13 @@ import simd
                     else { buses.insert(Int(f.b.w)) }
                 }
                 if f.b.w == 1610 { exchange.insert(Int(f.material)) }
+            case 248...255:
+                localSurfaces.insert(Int(f.material))
+                precondition((-3920 ... -3540).contains(f.A.x) && (1170...1400).contains(f.A.y))
+                if f.material == 253 && f.b.w == 3117 {
+                    precondition(length(XY(f.A.x + 3769.82, f.A.y - 1278.65)) < 5)
+                    towerLights += 1
+                }
             case 41:
                 precondition(f.c.w == 0)
                 leaves += 1
@@ -92,6 +100,8 @@ import simd
             }
         }
         precondition(abs(2 * radius - 56.15) < 0.02 && abs(2 * lens - 2.4) < 0.01 && glazing == 86 * 144)
+        precondition(localSurfaces == Set(248...255) && towerLights >= 12)
+        print(towerLights, "BT Tower luminaire faces and eight local materials passed")
         precondition(leaves > 170000 && branches > 150000)
         print("Gherkin glass triangles", glazing, "widest diameter", radius * 2, "lens", lens * 2, "m")
         print("Tree sprays", leaves, "solid trunk and branch triangles", branches)

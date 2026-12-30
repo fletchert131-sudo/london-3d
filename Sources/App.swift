@@ -68,6 +68,7 @@ final class CityApp: NSObject, NSApplicationDelegate, NSWindowDelegate {
     let atlas: Atlas
     var window: NSWindow!
     var link: CADisplayLink!
+    private var lastDraw = 0.0
     var start = 0.0, last = 0.0, nextHUD = 0.0, lastReport = 0.0, noticeUntil = 0.0
     var frames = 0
     var pendingPhoto = false
@@ -75,6 +76,23 @@ final class CityApp: NSObject, NSApplicationDelegate, NSWindowDelegate {
     // Leave the main thread free to collect input. Never queue another
     // outdated camera move behind a frame that is still rendering.
     let semaphore = DispatchSemaphore(value: 1)
+    // Acquire one empty surface ahead on a worker. A congested compositor
+    // must not hold up the main event queue. Camera state is read only at draw.
+    private let surfaces = DispatchQueue(label: "London.drawable", qos: .userInteractive)
+    private var fetching = false
+    private var available: CAMetalDrawable?
+    private func prepareSurface() {
+        guard !fetching, available == nil else { return }
+        fetching = true
+        let layer = stage.layer3D
+        surfaces.async { [weak self] in
+            let drawable = layer.nextDrawable()
+            DispatchQueue.main.async { [weak self] in
+                self?.available = drawable
+                self?.fetching = false
+            }
+        }
+    }
     var check: LiveCheck?
     private(set) var streetIndex: Int?
     var streetName: String? {
@@ -156,6 +174,9 @@ final class CityApp: NSObject, NSApplicationDelegate, NSWindowDelegate {
         if let i = args.firstIndex(of: "--live-check") {
             check = LiveCheck(args[i + 1])
             window.ignoresMouseEvents = true
+            // Keep the automated timing window visible when another app has focus.
+            window.level = .floating
+            window.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .stationary]
             window.orderFrontRegardless()
         } else {
             window.makeKeyAndOrderFront(nil)
@@ -372,7 +393,7 @@ final class CityApp: NSObject, NSApplicationDelegate, NSWindowDelegate {
     // The display link can slow down when nothing has moved for a while.
     // Submit the first camera change without waiting an extra display interval.
     func wakeForInput() {
-        if check == nil && r.settledFrames >= 48 && link != nil {
+        if check == nil && r.settledFrames >= 12 && link != nil {
             tick(link)
         }
     }
@@ -404,11 +425,25 @@ final class CityApp: NSObject, NSApplicationDelegate, NSWindowDelegate {
             lastReport = t
             return
         }
-        guard semaphore.wait(timeout: .now()) == .success else { return }
-        guard let draw = stage.layer3D.nextDrawable() else {
-            semaphore.signal()
+        // Keep the GPU free between the last full-size refinement samples.
+        // A new pose, resize, light change, photo or metrics request bypasses this.
+        if check == nil && r.settledFrames >= 12 && !hud.metrics && !pendingPhoto &&
+            !r.reset && t - lastDraw < 0.032 && r.matches(pilot.camera) {
             return
         }
+        guard let draw = available else {
+            prepareSurface()
+            return
+        }
+        let size = stage.layer3D.drawableSize
+        guard draw.texture.width == Int(size.width), draw.texture.height == Int(size.height) else {
+            available = nil
+            prepareSurface()
+            return
+        }
+        guard semaphore.wait(timeout: .now()) == .success else { return }
+        available = nil
+        lastDraw = t
         frames += 1
         if t - lastReport >= 0.55 {
             hud.fps = Int(round(Double(frames) / (t - lastReport)))
@@ -424,9 +459,13 @@ final class CityApp: NSObject, NSApplicationDelegate, NSWindowDelegate {
             photo()
         }
         let s = semaphore
-        if let test = check { draw.addPresentedHandler { d in test.present(d.presentedTime) } }
+        if let test = check {
+            let visible = window.occlusionState.contains(.visible), step = test.stage
+            draw.addPresentedHandler { d in test.present(d.presentedTime, t, visible, step) }
+        }
         let view = pilot.cadence.view(pilot.camera, at: t)
         r.render(view, draw.texture, drawable: draw) { _ in s.signal() }
+        prepareSurface()
         check?.step(self, t)
     }
 }

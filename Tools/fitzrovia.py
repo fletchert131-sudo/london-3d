@@ -6,6 +6,8 @@ The older land mesh ends on a straight seam, but the streets cross it.
 
 import json
 import north_fronts as fronts
+import howland
+import howland_roads as local
 from math import pi, atan2, hypot, cos, sin
 import shapely as sh
 from shapely.geometry.polygon import orient
@@ -34,7 +36,19 @@ avenues = {
 }
 d = json.loads((root / "Model/north.json").read_text())
 paths = [(i, n, r, one, sh.LineString(p)) for i, n, r, one, p in d["roads"]]
-spine = sh.union_all([p for i, n, r, o, p in paths if n in avenues and r > 1])
+
+
+def selected(n, line):
+    return n in avenues or (n == "Whitfield Street" and local.district.intersects(line))
+
+
+spine = sh.union_all(
+    [
+        p if n in avenues else p.intersection(local.district)
+        for i, n, r, o, p in paths
+        if selected(n, p) and r > 1
+    ]
+)
 zone = spine.buffer(42, quad_segs=3)
 plots = d["plots"] + [
     a for a in json.loads((root / "Model/west.json").read_text())["plots"] if zone.intersects(poly(a[1]))
@@ -89,6 +103,12 @@ def frontage(i, q, h, levels):
     brick = i % 6 not in (2, 4)
     for a, b in zip(sides, list(sides)[1:]):
         w = hypot(a[0] - b[0], a[1] - b[1])
+        if i == howland.PUB and 1.5 < w < 1.8:
+            f = Frame((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, atan2(b[0] - a[0], a[1] - b[1]), key=i % 65521)
+            howland.corner(f, w, h)
+            windows += 2
+            count += 1
+            continue
         if not 3.2 < w < 80 or abs(a[1] - 784) < 0.01 and abs(b[1] - 784) < 0.01:
             continue
         f = Frame((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, atan2(b[0] - a[0], a[1] - b[1]), key=i % 65521)
@@ -98,6 +118,20 @@ def frontage(i, q, h, levels):
             tree.query(rect(f, -0.625, 0, 0.68, w * 0.88), predicate="intersects")
         ):
             continue
+        if i in howland.OFFICES or i in howland.CLEVELAND or i in howland.MAPLE or i == howland.PUB:
+            street = next(
+                (
+                    name
+                    for _, name, r, _, way in paths
+                    if selected(name, way) and r > 1 and ray.intersects(way)
+                ),
+                "",
+            )
+            bays = howland.draw(f, w, i, h, levels, street)
+            if bays is not None:
+                windows += bays
+                count += 1
+                continue
         if i in fronts.HEALS:
             windows += fronts.heal(f, w, i, h)
         elif i == fronts.FOYLES:
@@ -162,7 +196,11 @@ def edgepaint(roads, mask):
     for q in pieces(broad):
         if q.area < 1:
             continue
-        for depth, wd, z, m in ((0, 0.186, 0.155, 113), (0.265, 0.086, 0.16, 108), (0.48, 0.086, 0.16, 108)):
+        for depth, wd, z, m in (
+            (0, 0.186, 0.155, 113),
+            (0.265, 0.086, 0.16, 108),
+            (0.48, 0.086, 0.16, 108),
+        ):
             a = q.buffer(-depth, quad_segs=2)
             if not a.is_empty:
                 face(a.difference(q.buffer(-depth - wd, quad_segs=2)), z, m)
@@ -199,8 +237,12 @@ def public_realm():
         .buffer(-0.37, quad_segs=2)
         .simplify(0.061)
     )
-    greens = sh.union_all([poly(a).buffer(0) for a in d["parks"]]).difference(roads.buffer(0.6, quad_segs=2))
-    foot = roads.buffer(5.9, quad_segs=2).intersection(land.union(lower)).difference(roads).difference(greens)
+    greens = sh.union_all([poly(a).buffer(0) for a in d["parks"]]).difference(
+        roads.buffer(0.6, quad_segs=2)
+    )
+    foot = (
+        roads.buffer(5.9, quad_segs=2).intersection(land.union(lower)).difference(roads).difference(greens)
+    )
     face(roads, 0.152, 104)
     face(foot, 0.231, 105)
     face(greens, 0.119, 2)
@@ -222,12 +264,15 @@ def public_realm():
         items.append(pt)
         return True
 
-    lines = [w for w in paths if w[1] in avenues and w[2] > 1]
+    streets = [
+        (i, n, r, o, line if n in avenues else line.intersection(local.district))
+        for i, n, r, o, line in paths
+        if selected(n, line)
+    ]
+    lines = [w for w in streets if w[2] > 1]
     idx = sh.STRtree([w[-1] for w in lines])
     marks = lighting = canopy = stops = 0
-    for i, n, r, o, line in paths:
-        if not n or n not in avenues:
-            continue
+    for i, n, r, o, line in streets:
         if r < 1:
             for j in range(6, int(line.length) - 1, 27):
                 bike(trace(line, j, i))
@@ -290,8 +335,28 @@ def public_realm():
                     face(rect(station, k, r - 1.53, 0.123, 2.76), 0.183, 108)
                 for off, word in ((2.35, "BUS"), (-1.9, "STOP")):
                     letters(
-                        station, word, off, r - 0.02 - 1.46, 0.185, 1.99, 2.84, 108, road=True, weight=0.12
+                        station,
+                        word,
+                        off,
+                        r - 0.02 - 1.46,
+                        0.185,
+                        1.99,
+                        2.84,
+                        108,
+                        road=True,
+                        weight=0.12,
                     )
+        if (
+            kind == "crossing"
+            and i in local.cross_types
+            and dist < 1.62
+            and local.cross_types[i] != "traffic_signals"
+        ):
+            if all(pt.distance(o) > 3.8 for o in crossed):
+                local.crossing(g, r, local.cross_types[i], roads, foot, fit)
+                crossed.append(pt)
+                marks += 1
+            continue
         if kind == "crossing" and dist < 1.07 and not any(pt.distance(a) < 11.6 for a in crossed):
             if not roads.contains(rect(g, 0, 0, 3.7, 2 * r - 0.64)):
                 continue
@@ -304,7 +369,16 @@ def public_realm():
                 for sign in (-1, 1):
                     facing = g.child(0, 0, 0 if sign > 0 else pi)
                     letters(
-                        facing, "LOOK RIGHT", 0.5, r + 2.026, 0.264, 2.56, 0.286, 107, road=True, weight=0.121
+                        facing,
+                        "LOOK RIGHT",
+                        0.5,
+                        r + 2.026,
+                        0.264,
+                        2.56,
+                        0.286,
+                        107,
+                        road=True,
+                        weight=0.121,
                     )
                     face(rect(facing, -1.22, r + 1.892, 0.458, 0.048), 0.265, 107)
             for s in (-1, 1):
@@ -324,6 +398,7 @@ def public_realm():
         if kind == "tree" and dist < 25 and fit(pt, 1.14, 4.9):
             plane(x, y, i % 65521)
             canopy += 1
+    local.dress(lines, idx, foot, roads, fit, trace)
     # Fill only gaps without mapped furniture.
     for i, n, r, one, line in lines:
         for j in range(9, int(line.length), 29):
@@ -333,7 +408,7 @@ def public_realm():
             if fit(sh.Point(g.p(0, s * a)[:2]), 0.4, 6.3):
                 lamp(g, 0, s * a)
                 lighting += 1
-    traffic(lines, roads, foot, fit, crossed)
+    traffic([l for l in lines if l[1] in avenues], roads, foot, fit, crossed)
     print("Crossings, lights, trees and stops", marks, lighting, canopy, stops)
 
 

@@ -274,7 +274,7 @@ struct Finish {
 __attribute__((noinline)) Finish building(float3 p, float3 n, float3 d, int m, uint id, float fp, thread const Day &l) {
     // Reflected hits also need the City road mapping.
     if (m == 3 || m == 4 || m == 8) m = m==3 ? 104 : m==4 ? 107 : 108;
-    if (m >= 104 && m <= 247) return bankSurface(p,n,d,m,id,fp,l);
+    if (m >= 104) return bankSurface(p,n,d,m,id,fp,l);
     Finish a = {float3(.25), float3(0), 0., .5};
     float v = rand(id);
     float x = abs(n.z) < .99 ? dot(p.xy, normalize(float2(-n.y, n.x))) : p.x;
@@ -1148,10 +1148,11 @@ constant float3 obstructionLights[] = {
     float3(152., 458.5, 219.1),   float3(129., 445., 224.67),  float3(176.8, 445.8, 224.67),
     float3(124.6, 510.6, 278.67), float3(77., 472.7, 278.67),  float3(63., 476.7, 278.67),
     float3(106.9, 445., 205.42),  float3(50.2, 445.6, 205.42), float3(233., 694., 230.5),
-    float3(48., 580., 191.25),    float3(71., 148., 162.7),    float3(69.5, 339.7, 159.28)};
+    float3(48., 580., 191.25),    float3(71., 148., 162.7),    float3(69.5, 339.7, 159.28),
+    float3(-3769.82, 1278.65, 188.85)};
 inline float3 redLights(float3 eye, float3 dir, float depth) {
     float glow = 0.;
-    for (int j = 0; j < 15; j++) {
+    for (int j = 0; j < 16; j++) {
         float3 v = obstructionLights[j] - eye;
         float t = dot(dir, v);
         if (t < .15 || t > depth + .65)

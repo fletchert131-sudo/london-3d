@@ -49,6 +49,12 @@ let streets = [
     Site("Howland Street", V(-3667, 1299, 2.2), V(-3742, 1243, 5.6), 60),
     Site("The aerial galleries", V(-3809, 1294, 133), V(-3769.82, 1278.65, 123), 41),
     Site("Above Fitzrovia", V(-3904, 1356, 166), V(-3769, 1278, 136), 43),
+    Site("Fitzroy Street", V(-3713, 1296, 2.2), V(-3727, 1306, 6), 68),
+    Site("The Howland crossing", V(-3706, 1272, 1.58), V(-3696, 1262, 1.58), 67),
+    Site("Maple Street", V(-3819, 1318, 2), V(-3840, 1319, 4.3), 69),
+    Site("Cleveland Street", V(-3872, 1316, 2.1), V(-3862, 1319, 3.4), 69),
+    Site("The Carpenters Arms", V(-3626, 1325, 2), V(-3615, 1320, 4), 73),
+    Site("Tower lights", V(-3818, 1317, 163), V(-3769.82, 1278.65, 159.4), 42),
 ]
 let sites = [
     Site("The Shard", V(66, -1035, 236), V(-39, -366, 159), 33.6),
@@ -89,16 +95,31 @@ let sites = [
 struct MotionBudget {
     private(set) var level = 0
     private var slow = 0, fast = 0
+    private var waking = false
+
+    mutating func startStroke() {
+        // The first few frames arrive while the GPU is still at idle clocks.
+        // Recover after a short sequence of inexpensive frames.
+        if level == 0 {
+            level = 2
+            waking = true
+            fast = 0
+            slow = 0
+        }
+    }
     mutating func add(_ ms: Double, hz: Double) {
         guard ms.isFinite, ms > 0 else { return }
         let slot = 1000 / min(max(60, hz), 120)
         slow = ms > slot * 0.81 ? slow + 1 : max(0, slow - 1)
-        fast = ms < slot * (level == 2 ? 0.51 : 0.48) ? fast + 1 : 0
-        if slow >= 3 && level < 2 {
+        let threshold = level == 3 ? 0.64 : (waking ? 0.58 : (level == 2 ? 0.51 : 0.48))
+        fast = ms < slot * threshold ? fast + 1 : 0
+        if slow >= 3 && level < (ms > slot * 1.16 ? 3 : 2) {
             level += 1
-        } else if fast >= 48 && level > 0 {
+        } else if fast >= (waking ? 10 : 48) && level > 0 {
             level -= 1
+            if waking && level > 0 { fast = 0; slow = 0; return }
         } else { return }
+        waking = false
         slow = 0
         fast = 0
     }
@@ -116,8 +137,9 @@ final class Renderer {
     let walls: Solids
     private var radiance = [MTLTexture]()
     private var history = [MTLTexture]()
-    // Bound the cache to three sets, one for each common size. Rebuilding
-    // full resolution textures on every stop used to interrupt short drags.
+    // One native size and up to four in-motion sizes, including overload.
+    // Never evict the native history during a burst of resolution changes.
+    private var outputSize = SIMD2<Int>.zero
     private var spares: [([MTLTexture], [MTLTexture])] = []
     var motionScale: Float = 0.73
     private var graceFrames = 0
@@ -255,19 +277,29 @@ final class Renderer {
         else if graceFrames > 0 { graceFrames -= 1 }
         let moving = graceFrames > 0
         if !moving && settledFrames == 12 { budget = MotionBudget() }
+        if moving && drawable != nil && settledFrames >= 12 && motionScale < 1 && refreshHz > 85 {
+            budget.startStroke()
+        }
         let level = moving && drawable != nil && motionScale < 1 ? budget.level : 0
-        let scale = level == 0 ? motionScale : min(motionScale, level == 1 ? 0.65 : 0.58)
-        let factor = moving ? min(1, max(scale, 1280 / Float(dst.width))) : 1
+        let scale = level == 0 ? motionScale : min(motionScale, level == 1 ? 0.65 : (level == 2 ? 0.58 : 0.50))
+        let factor = moving ? min(1, max(scale, (level == 3 ? 1100 : 1280) / Float(dst.width))) : 1
         let w = Int((Float(dst.width) * factor).rounded())
         let h = Int((Float(dst.height) * factor).rounded())
         traceWidth = w
+        let output = SIMD2(dst.width, dst.height)
+        if outputSize != output {
+            outputSize = output
+            spares.removeAll()
+            history.removeAll()
+            radiance.removeAll()
+        }
         if history.first?.width != w || history.first?.height != h {
             let hit = spares.firstIndex { $0.0[0].width == w && $0.0[0].height == h }
             if !history.isEmpty { spares.append((history, radiance)) }
             if let index = hit {
                 (history, radiance) = spares.remove(at: index)
             } else {
-                if spares.count > 2 { spares.removeFirst() }
+                if spares.count > 4 { spares.removeFirst() }
                 history = [texture(w, h, .rgba16Float), texture(w, h, .rgba16Float)]
                 radiance = (0..<2).map { _ in texture((w + 3) / 4, (h + 3) / 4, .rgba16Float) }
             }

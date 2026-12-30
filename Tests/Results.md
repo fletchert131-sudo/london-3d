@@ -1,3 +1,22 @@
+# London · Tower lights · private preview · 30 December 2026
+
+The 31 pins and city bounds match 1.10. The model has 14,216,211 triangles. All seven outputs of the geometry generator matched a clean rebuild. The separate backdrop matches 1.10. All 28 street cameras and 3,720 journeys passed, with 42,480,845 clearance samples. The new checks cover the eight local materials, the gallery luminaires, the first movement after rest, a sustained overload and its recovery.
+
+## Resuming a turn
+
+The M5 Pro ran both builds in a 2200 × 1237 window. A temporary harness delivered 30 isolated synthetic drags to the app’s mouse handler across six viewpoints. Each event arrived 42–70 ms after the eighteenth settled frame. It timed the first positive presentation callback for a frame submitted after the event. The test measures software and display timing from that handler. Physical trackpad delay is outside this test. Since the preview spreads out refinement samples, the eighteenth frame arrives later in wall time. This compares equivalent sample counts.
+
+| Build | Median | 95th percentile | Maximum |
+|---|---:|---:|---:|
+| 1.10 | 29.12 ms | 39.59 ms | 47.91 ms |
+| Tower preview | 22.65 ms | 40.21 ms | 40.28 ms |
+
+In a separate 36-second run, a 60 Hz synthetic drag stream, reversals and short forward taps produced 92.62 distinct displayed frames and 72.51 changes in heading per second. The longest interval was 31.88 ms. Two earlier 1.10 runs ranged from 111.12 to 119.33 frames per second. There is no demonstrated continuous-flight speedup. Screen cadence and system load varied. Tail latency and sustained turns remain open issues.
+
+The app prepares one drawable ahead, samples the camera at draw time and can restart quickly after 12 settled frames. The remaining full-size refinement samples run at most once per 32 ms during normal use. Moving resolution can fall briefly to 1,100 pixels across on this display under severe load. Stills, mesh mode and photos continue to use their full requested resolution.
+
+## Previous release measurements
+
 # London 1.10 · Fitzrovia · 30 December 2026
 
 These measurements use the approved Fitzrovia preview. The public build opens at the Shard. The model has 14,025,866 triangles. Five mesh parts total 352,413,624 bytes. A fresh extract reproduced north.json. Regeneration reproduced the five parts, leaf atlas and lighting byte for byte. All four prior input files and all tagged Shard and Gherkin triangle positions and flags matched 1.9.

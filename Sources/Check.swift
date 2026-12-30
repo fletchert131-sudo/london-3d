@@ -7,16 +7,16 @@ final class LiveCheck {
     let folder: URL
     let lock = NSLock()
     let captures = DispatchQueue(label: "London.window-captures", qos: .utility)
-    var shown = [Double]()
+    private var timings = [(Double, Double, Bool, Int)]()
     var stage = 0
     var firstLegOffset = 0.0
     var begin = 0.0
     var eye = V.zero
     init(_ path: String) { folder = URL(fileURLWithPath: path) }
-    func present(_ t: Double) {
+    func present(_ t: Double, _ draw: Double, _ visible: Bool, _ step: Int) {
         lock.lock()
         defer { lock.unlock() }
-        if t > 0 { shown.append(t) }
+        timings.append((draw, t, visible, step))
     }
     func step(_ a: CityApp, _ now: Double) {
         let elapsed = now - a.start - (stage >= 3 ? firstLegOffset : 0)
@@ -251,8 +251,13 @@ final class LiveCheck {
                 return
             }
             lock.lock()
-            let list = Set(shown.filter { $0 >= begin && $0 < now }).sorted()
+            let snapshot = timings
             lock.unlock()
+            let list = Set(snapshot.map { $0.1 }.filter { $0 >= begin && $0 < now }).sorted()
+            let rows = snapshot.filter { $0.0 >= begin && $0.0 < now }
+                .map { "\($0.0),\($0.1),\($0.2 ? 1 : 0),\($0.3)" }
+            try! rows.joined(separator: "\n").write(
+                to: folder.appendingPathComponent("timestamps.csv"), atomically: true, encoding: .utf8)
             guard list.count > 2 else {
                 print("No display timestamps")
                 exit(2)

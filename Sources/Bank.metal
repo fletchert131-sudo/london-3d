@@ -1,6 +1,211 @@
+// Design contribution, Claude Opus 5.6
+// BT Tower finish: static LED ribbon, parallax restaurant interiors, reflected architectural light.
+inline Finish btTower(float3 p, float3 n, float3 d, int m, uint id, float fp, thread const Day &l) {
+    Finish a = {float3(.3), float3(0), 0., .5};
+    const float twoPi = 6.2831853;
+    float2 q = p.xy - float2(-3769.82, 1278.65);
+    float R = max(length(q), .01), th = atan2(q.y, q.x), u = th / twoPi + .5;
+    float2 rad = q / R;
+    float run = length(d.xy), facing = clamp(-dot(n, d), 0., 1.);
+    // Footprint stretched by curvature (fx) and by looking up from the street (fz).
+    float fx = fp / clamp(-dot(rad, d.xy) / max(run, .05), .15, 1.), fz = fp / max(run, .15);
+    // Shared suite layout: two sociable floors, the rest mostly dark.
+    bool rest = p.z > 145. && p.z < 166.;
+    float zf = p.z - 145., fl = clamp(floor(zf / 3.5), 0., 5.), h = zf - fl * 3.5;
+    float bay = min(floor(u * 36.), 35.), grp = floor(fmod(bay + fl * 5., 36.) / 3.);
+    float occ = fl == 3. ? .88 : (fl == 4. ? .46 : (fl == 1. ? .45 : .136));
+    float suite = step(hash(float2(grp, fl + 3.), 245u), occ) * step(.16, hash(float2(bay, fl + 17.), 245u));
+    float level = .55 + .45 * hash(float2(grp + 40., fl), 245u);
+    float3 warm = mix(float3(1., .53, .21), float3(1., .71, .41), hash(float2(grp, fl + 80.), 245u));
+
+    if (m == 244) { // Wrap, pixel grid filtered to the sample footprint
+        a.albedo = float3(.012, .012, .018); a.glass = .25; a.rough = .32;
+        if (p.z > 166.65 && p.z < 170.85 && dot(n.xy, rad) > .5) {
+            const float H = 4.2, pitch = .032;
+            float v = (p.z - 166.65) / H, fm = max(fx, fz), blur = smoothstep(.25, .7, fm / pitch);
+            float2 g = float2(u * 1476., v * 120.);
+            // Artwork snaps to emitters up close and becomes continuous at distance.
+            float2 uv = mix((floor(g) + .5) / float2(1476., 120.), float2(u, v), blur);
+            float t = (uv.x - .5) * twoPi, y = uv.y, e = max(fz, pitch) / H * .7;
+            // Two integer-harmonic edges cross to make one seamless twisting ribbon.
+            float A = .5 + .30 * sin(3. * t + .4) + .05 * sin(2. * t);
+            float B = .5 + .30 * sin(3. * t + 1.5 + .8 * sin(t)) + .05 * sin(2. * t);
+            float lo = min(A, B), hi = max(A, B), gap = hi - lo, away = max(lo - y, y - hi);
+            float body = 1. - smoothstep(-e, e, away - .012), front = smoothstep(-.04, .04, B - A);
+            float s = clamp((y - lo) / max(gap, .02), 0., 1.); s = mix(1. - s, s, front);
+            float fil = .5 + .5 * cos(twoPi * 7. * s);
+            fil = mix(.4, fil * fil, 1. - smoothstep(.2, .5, 7. * e / max(gap, .02)));
+            float3 blue = float3(.045, .22, 1.), violet = float3(.32, .06, 1.), magenta = float3(1., .04, .46);
+            float3 silk = mix(mix(violet, magenta, s * s * .7), mix(blue, violet, s), front);
+            silk *= (.24 + .72 * fil) * (.7 + .3 * (1. - smoothstep(0., .25, gap)));
+            // Indigo negative space, a close halo and one quiet ribbon behind.
+            float3 col = float3(.006, .004, .024) + float3(.012, .018, .12) * exp(-max(away, 0.) * 11.);
+            float C = .5 + .33 * sin(2. * t + 2.4) - .07 * sin(5. * t), w = .03 + .02 * sin(3. * t + 1.);
+            col += float3(.045, .018, .24) * (1. - smoothstep(w - e, w + e, abs(y - C)));
+            col = mix(col, silk, body);
+            // Magenta catches selected folds; tracers taper from cyan to pink-white.
+            float k = .5 + .5 * cos(2. * t - .7), ph = fract(3. * uv.x + .2);
+            col += magenta * .7 * k * k * k * (1. - smoothstep(0., .014 + e, abs(y - B)));
+            float comet = smoothstep(.35, .97, ph) * (1. - smoothstep(.985, 1., ph));
+            float tr = comet * (1. - smoothstep(.004, .012 + e * 1.2, abs(y - mix(A, B, .3))));
+            col = mix(col, mix(float3(.12, .75, 1.1), float3(1.2, 1.02, 1.16), ph * ph * ph), tr);
+            // Emitter discs fade to their mean; panel joints fade by coverage.
+            float aa = clamp(fm / pitch * .5, .04, .5);
+            float led = 1. - smoothstep(.36 - aa, .36 + aa, length(fract(g) - .5));
+            float2 pm = (.5 - abs(fract(float2(u * 36., v * 3.)) - .5)) * float2(R * twoPi / 36., 1.4);
+            float seam = max((1. - smoothstep(.005, .005 + fx, pm.x)) * .014 / (.014 + fx),
+                             (1. - smoothstep(.005, .005 + fz, pm.y)) * .014 / (.014 + fz));
+            col *= mix(mix(.42, 1.5, led), .87, blur) * (1. - .7 * seam);
+            col *= .96 + .08 * hash(float2(min(floor(u * 36.), 35.), floor(v * 3.)), 244u);
+            a.emission = min(col*1.63, float3(1.7)) * mix(.75, 1., facing) * mix(.22, 1., l.dusk) * mix(1., .88, l.night);
+        }
+    } else if (m == 245) { // Restaurant glass: ray meets the ceiling, floor or inner core
+        a.albedo = float3(.018, .023, .028); a.glass = .48; a.rough = .05;
+        if (rest && h > 1. && h < 3.35) {
+            float dd = max(run * run, 1e-4), b = min(dot(q, d.xy), -1e-3), rc = max(R - 3.4, .5);
+            float disc = b * b - dd * (R * R - rc * rc);
+            float tw = disc > 0. ? (-b - sqrt(disc)) / dd : -2. * b / dd;
+            float tc = max(d.z > 0. ? (3.25 - h) / max(d.z, 1e-4) : (h - .1) / max(-d.z, 1e-4), 0.);
+            float hit = min(tw, tc), ih = h + d.z * hit;
+            float2 iq = q + d.xy * hit;
+            float dep = R - length(iq), ia = fract((atan2(iq.y, iq.x) / twoPi + .5) * 36.) - .5;
+            float room = mix(.05, .24, smoothstep(.2, 2.9, ih)) * (.72 + .28 * cos(ia * twoPi)); // core wall
+            if (tc < tw) room = d.z > 0. ? .09 + .22 * exp(-((dep - 1.6) * (dep - 1.6) * 6. + ia * ia * 22.))
+                                         : .04 + .06 * exp(-max(dep, 0.));
+            // Pendants hang 1.2 m behind the glass in some occupied suites.
+            float tp = 1.2 / max(-dot(rad, d.xy), .12), ps = max(fp * .6, .02);
+            float2 pq = q + d.xy * tp;
+            float px = (fract((atan2(pq.y, pq.x) / twoPi + .5) * 36.) - .5) * R * twoPi / 36.;
+            float pr = length(float2(px, (h + d.z * tp - 2.3) * 1.3));
+            float hung = step(.45, hash(float2(grp, fl + 60.), 245u)) * (tp < hit ? 1. : 0.);
+            float lamp = hung * (.55 * (1. - smoothstep(.12 - ps, .12 + ps, pr)) + .07 * exp(-pr * pr * 7.));
+            float3 inside = suite * level * warm * (room * 1.53 + 1.61*lamp);
+            inside += (1. - suite) * float3(.35, .56, .88) * room * .14; // cool, unoccupied floors
+            a.emission = inside * (1. - .8 * pow(1. - facing, 5.)) * mix(.07, 1., l.dusk);
+        }
+    } else if (m == 246) { // Aviation lamp
+        a.albedo = float3(.32, .018, .012); a.glass = .5; a.rough = .2;
+        a.emission = float3(1.2, .03, .012) * (.45 + .55 * facing) * mix(.2, 1., l.dusk);
+    } else if (m == 239) { // Equipment glass
+        a.albedo = float3(.022, .027, .033); a.glass = .54; a.rough = .12;
+        // Pairs of cabinet doors behind the drum, with isolated service corridors.
+        float story = floor((p.z-35.) / 4.5625);
+        float sill = p.z - 35. - story*4.5625;
+        float g = u*48.+dot(d.xy,float2(rad.y,-rad.x))*1.37;
+        float seed = hash(float2(floor(g*.5),story),239u);
+        float screen = smoothstep(.04,.11,fract(g))*(1.-smoothstep(.89,.96,fract(g)));
+        float vent = mix(1.,.57,step(.65,fract(sill*7.5))*(1.-smoothstep(.018,.14,fp)));
+        float corridor = smoothstep(1.6,1.96,sill) * (1.-smoothstep(3.48,4.26,sill));
+        float3 source = mix(float3(.41,.72,1.),float3(1.,.677,.394),step(.84,seed));
+        a.emission = l.dusk * (float3(.004,.007,.012) +
+            source * smoothstep(.679,.971,seed) * (.036+.165*corridor)*screen*vent);
+        a.glass = .46;
+    } else if (m >= 240 && m <= 243) { // Fascia, structure and concrete
+        a.albedo = m == 240 ? float3(.68, .66, .60) : (m == 241 ? float3(.34, .35, .36) :
+                  (m == 242 ? float3(.10, .11, .12) : float3(.43, .42, .39)));
+        a.rough = m == 240 ? .62 : (m == 241 ? .48 : (m == 242 ? .38 : .9));
+        a.albedo *= .97 + .05 * hash(float2(bay, floor(p.z / 3.5)), id) + .015 * sin(th * 9. + p.z * .13);
+        // Pearl cove below the screen, faint LED spill above it, warm bounce on occupied eaves.
+        float cove = smoothstep(163.8, 166.5, p.z) * (1. - smoothstep(166.62, 166.8, p.z));
+        float3 lit = float3(.72, .87, 1.) * .17 * cove * (.55 + .45 * clamp(-n.z, 0., 1.));
+        if (p.z > 170.8) lit += float3(.035, .045, .17) * exp(-(p.z - 170.8) * 1.8);
+        if (rest && n.z < -.5) lit += warm * suite * level * .10;
+        a.emission = a.albedo * lit * l.dusk;
+        if (p.z > 108. && p.z < 144.) { // Open gallery: cool fill and two service lamps per level
+            // Two hooded fixtures bolted to each ring at opposing azimuths.
+            float cell = clamp(floor((p.z-109.45)/5.1),0.,6.);
+            float dz = p.z - (111.92+cell*5.1);
+            float angle = th - (cell*.39269908 + .78539816);
+            float across = R*sin(angle);
+            float side = abs(R*cos(angle))-4.26;
+            float pool = exp(-.76*across*across-.19*side*side-abs(dz)*(dz>0. ? 1.42 : .67));
+            a.emission += (a.albedo*.47+.146)*l.dusk*
+                (float3(.039,.065,.104) + float3(1.,.67,.319)*.89*pool);
+        } else if (p.z>34. && p.z<108.) {
+            float lip = exp(-3.71*abs(fmod(p.z-30.4375,4.5625)-1.45));
+            a.emission += a.albedo*l.dusk*float3(.014,.030,.063)*(.28+lip);
+        } else if (rest) {
+            float rim = exp(-6.*abs(h-.98));
+            a.emission += float3(.067,.103,.153)*l.dusk*rim;
+        } else if (p.z > 171.) {
+            a.emission += a.albedo*l.dusk*float3(.025,.045,.096);
+        }
+    }
+    return a;
+}
+
+// Tile, stock brick and pub glass on Whitfield and Cleveland Streets.
+inline Finish fitzroviaFinish(float3 p, float3 n, float3 d, int m, uint id, float fp, thread const Day &l) {
+    Finish a = {float3(.66,.63,.57),float3(0.),0.,.43};
+    float2 tangent = abs(n.z) < .94 ? normalize(float2(n.y,-n.x)) : float2(1.,0.);
+    float2 st = float2(dot(p.xy,tangent),p.z);
+    float fine = 1.-smoothstep(.021,.19,fp);
+    if (m <= 250) {
+        bool brick = m==250;
+        float2 unit = brick ? float2(.224,.076) : float2(.205,.136);
+        float2 uv = st/unit;
+        if (brick) uv.x += .5*fmod(floor(uv.y),2.);
+        float2 edge = min(fract(uv),1.-fract(uv))*unit;
+        float grout = (1.-smoothstep(.002,.005+fp*.55,min(edge.x,edge.y))) * fine;
+        float variation = hash(floor(uv),id);
+        float3 clay = mix(float3(.234,.115,.057),float3(.504,.335,.18),variation);
+        float3 ceramic = (m==248 ? float3(.012,.105,.075) : float3(.71,.61,.417))*(.8+.24*variation);
+        float3 tile = brick ? clay : ceramic;
+        float3 joint = brick ? float3(.36,.296,.234) : float3(.125,.123,.096);
+        a.albedo = mix(tile,joint,.68*grout) * (.85+.2*noise(st*.6)) * (.62+.38*smoothstep(.22,.71,p.z));
+        a.glass = brick ? 0. : .155*(1.-grout);
+        a.rough = brick ? .82 : .19;
+        if (!brick && p.z>2.94 && p.z<4.2)
+            a.emission = tile * float3(.51,.325,.172)*l.dusk*smoothstep(2.94,3.74,p.z);
+    } else if (m==251) {
+        a.albedo = float3(.009,.059,.043); a.glass=.066;
+    } else if (m==252) {
+        float depth = 2.2/max(.27,abs(dot(n,d)));
+        float u = st.x+depth*dot(d.xy,tangent), v = p.z+depth*d.z;
+        if (id != 31912u) { // Keep the back-bar display at the Carpenters Arms.
+            float x=fract(u*.316 + hash(float2(id,0.),id))-.5;
+            float light=1.-smoothstep(.093,.142,length(float2(x*2.8,v-2.31)));
+            float cord=step(2.31,v)*(1.-smoothstep(.006,.013,abs(x)));
+            float counter=smoothstep(.65,.72,v)*(1.-smoothstep(1.09,1.11,v));
+            float board=step(abs(x+.21),.125)*step(abs(v-1.78),.32);
+            float chalk=board*gridLine(v*9.,.094,fp*6.)*step(abs(x+.22),.079);
+            float tile=max(gridLine(u*5.1,.018,fp*2.),gridLine(v*8.3,.022,fp*4.));
+            float glow=.157+.172*smoothstep(.8,2.26,v);
+            float wall=glow*(1.-.29*tile)*(1.-.95*board)*(1.-cord);
+            float led=1.-smoothstep(.024,.046,abs(v-1.097));
+            float3 tint=(id==16949u) ? float3(1.,.463,.134) : float3(1.,.69,.394);
+            a.albedo=float3(.081,.047,.03);
+            a.emission=(wall*(1.-counter*.89)+chalk*.43+led*.57+light*1.54)*tint*(.36+.83*l.dusk);
+            a.glass=.207; a.rough=.091;
+            return a;
+        }
+        float cell = fract(u*6.25), row = fract(v*2.51);
+        float shade = hash(floor(float2(u*6.25,v*2.51)),id);
+        float glass = smoothstep(.13,.22,cell)*smoothstep(.18,.3,row)*(1.-smoothstep(.83,.95,cell));
+        float bottles = smoothstep(.17,.2,row)*(1.-smoothstep(.58,.69,row))+.32*step(.36,cell)*step(cell,.63)*step(row,.84);
+        float shelf = step(.13,row) * (.19+.38*(1.-bottles*glass)*shade);
+        float bar = (1.-smoothstep(.66,1.04,abs(v-1.97)))*shelf;
+        float pendant = length(float2(fract(u*.525)-.5,(v-2.62)*.75));
+        float bulb = 1.-smoothstep(.052,.119,pendant);
+        a.albedo = float3(.079,.041,.015);
+        a.emission = (.08+bar+bulb*1.1)*float3(1.,.459,.122)*(.37+.76*l.dusk);
+        a.glass=.233; a.rough=.079;
+    } else if (m==253) {
+        a.albedo=float3(.79,.7,.54);
+        a.emission=(id==3117u ? float3(1.1,.835,.551) : float3(1.,.63,.246))*(.24+1.67*l.dusk);
+    } else if (m==254) {
+        a.albedo=float3(.66,.357,.079); a.glass=.272; a.rough=.216;
+        a.emission=a.albedo*.218*l.dusk;
+    } else {
+        a.albedo=float3(.841,.782,.633); a.emission=a.albedo*.081*l.dusk;
+    }
+    return a;
+}
+
 // Materials 104–247 correspond to bank_forms.py, mansion.py, poultry.py, ned.py, wren.py cheapside.py and press.py. Stone and metal
 // use real turns for the principal highlights. Fade the finer detail over distance.
 inline Finish bankSurface(float3 p, float3 n, float3 d, int m, uint id, float fp, thread const Day &l) {
+    if (m>=248) return fitzroviaFinish(p,n,d,m,id,fp,l);
     float2 e = float2(.983826,.179123);
     float2 v = p.xy - float2(-227.81,401.035);
     float2 q = float2(dot(v,e),dot(v,float2(-e.y,e.x)));
@@ -16,6 +221,8 @@ inline Finish bankSurface(float3 p, float3 n, float3 d, int m, uint id, float fp
     // Westminster. Ashlar blocks, patinated copperwork, dials and painted iron.
     // The equipment drum, restaurant and Centre Point have very different
     // glazing. Expose one room at a time behind the actual moulded frames.
+    if (m >= 239 && m != 247 && id >= 3080 && id < 3200 && abs(p.x + 3769.82) < 11. && abs(p.y - 1278.65) < 11.)
+        return btTower(p,n,d,m,id,fp,l);
     if (m >= 239) {
         if (m == 239 || m == 245) {
             bool diner = m == 245;
@@ -34,14 +241,6 @@ inline Finish bankSurface(float3 p, float3 n, float3 d, int m, uint id, float fp
             a.emission = mix(float3(1.,.60,.286),float3(.46,.74,1.),diner ? .04 : bay)*glow*l.dusk;
             a.glass = (diner ? .37:.52) * (1.-.55*l.dusk*glow);
             a.rough = .09;
-        } else if (m == 244) {
-            float2 q = p.xy - float2(-3769.82,1278.65);
-            float u = atan2(q.y,q.x);
-            float lamp = .64+.29*cos(6.*u-1.1*p.z);
-            float dots = (1.-smoothstep(.24,.52,length(fract(float2(u*136.,p.z*14.))-.5)));
-            a.albedo = float3(.032,.022,.066);
-            a.emission = mix(float3(.026,.016,.091),float3(.115,.026,.155),lamp)*
-                (.34+.45*l.dusk)*mix(.71,dots,fine);
         } else if (m == 246 || m == 247) {
             a.albedo = m==246 ? float3(.46,.013,.006):float3(.81,.786,.68);
             a.emission = m==246 ? float3(2.94,.015,.003):float3(1.41,1.27,1.04)*l.dusk;
@@ -155,6 +354,18 @@ inline Finish bankSurface(float3 p, float3 n, float3 d, int m, uint id, float fp
             a.albedo=float3(.048,.092,.117) * (.73+.38*glass);
             a.emission = float3(1.,.717,.428)*(.081+.085*noise(float2(back,interior))+.496*strip)
                 * (.334+.69*l.dusk)*glass;
+            if (p.x > -3900. && p.x < -3580. && p.y > 1198. && p.y < 1381.) {
+                // Occupied and dark office bays, ceiling rails and lobby partitions.
+                float seed=hash(float2(floor(s*.139),floor(p.z*.313)),id/3u);
+                float screen=gridLine(back*.382,.019,fp*.43);
+                float3 mixLight=mix(float3(1.,.858,.72),float3(.491,1.,1.81),seed);
+                a.emission*=mixLight*(1.-.83*screen)*mix(.22,1.24,smoothstep(.13,.46,seed));
+                if(p.z < 4.) {
+                    float louvers=gridLine(back*4.1,.226,fp*2.3);
+                    float timber=step(.632,seed)*smoothstep(.23,.65,interior);
+                    a.emission=mix(a.emission,float3(.204,.08,.017)*(.29+.8*l.dusk)*(.29+.71*louvers),timber);
+                }
+            }
             a.glass=.241*glass;
         } else if (m == 236) {
             float2 tile=float2(s*4.59,p.z*7.22);
@@ -541,6 +752,12 @@ inline Finish bankSurface(float3 p, float3 n, float3 d, int m, uint id, float fp
         return a;
     }
     if(m<=113) {
+        // Align the local slab courses and repair cuts with Howland Street.
+        bool towerBlock = p.x > -3900. && p.x < -3580. && p.y > 1198. && p.y < 1381.;
+        if (towerBlock) {
+            float2 delta = p.xy-float2(-3698.32,1276.63);
+            q = float2(dot(delta,float2(.830,.558)),dot(delta,float2(-.558,.830)));
+        }
         float patch=layers(q*.29), grain=noise(q*41.);
         float wear=noise(q*5.3)*.16 + (grain-.5)*.29*fine;
         float track=pow(abs(cos((q.y+.23*q.x+.23*noise(q*.26))*1.94)),6.);
@@ -554,7 +771,7 @@ inline Finish bankSurface(float3 p, float3 n, float3 d, int m, uint id, float fp
         }
         if (m==104 && fp<.23) {
             // Repairs sit within the aggregate and fade out before they alias.
-            float2 slab = p.xy*float2(.339,.267);
+            float2 slab = (towerBlock ? q : p.xy)*float2(.339,.267);
             float patchwork = hash(floor(slab),17);
             float edge = max(gridLine(slab.x,.006,fp*.22),gridLine(slab.y,.006,fp*.188));
             float mark = (1.-smoothstep(.055,.23,fp))*smoothstep(.869,.888,patchwork);
@@ -568,6 +785,12 @@ inline Finish bankSurface(float3 p, float3 n, float3 d, int m, uint id, float fp
         if (p.x < -1912. && m==104) {
             float repair=smoothstep(.61,.655,noise(floor(p.xy*float2(.67,.38))*.117));
             a.albedo*=.891+.172*repair+.081*noise(p.xy*2.12);
+        }
+        if (towerBlock && m==104) {
+            float dark = smoothstep(.56,.753,patch+wear*.211);
+            a.albedo *= 1.23-.259*dark+.162*fine*(grain-.5);
+            a.emission = a.albedo*l.dusk*float3(.067,.071,.088);
+            a.glass = .011 + (.041+.105*l.dusk)*dark;
         }
         if (m==104 && id==65518) {
             a.albedo *= .651+.13*noise(p.xy*7.);
@@ -589,6 +812,10 @@ inline Finish bankSurface(float3 p, float3 n, float3 d, int m, uint id, float fp
         if (p.x < -1912. && m==106) {
             float soot=noise(p.xy*float2(3.11,2.3));
             a.albedo*=.711+.262*soot+.137*grain;
+        }
+        if (towerBlock && (m==105 || m==106 || m==111 || m==113)) {
+            a.glass *= .279+.257*smoothstep(.55,.7,patch);
+            a.emission = a.albedo*l.dusk*float3(.036,.039,.054);
         }
         if (id==2060) {
             a.glass*=m==104?.613:.39;

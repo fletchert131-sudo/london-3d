@@ -49,7 +49,11 @@ def draw(x, y):
             r = 5.35 - z / 34.0
             band(r - 0.1, r + 0.035, z, z + 0.12, CONC, 3081)
         # low collar
-        lathe([(4.5, 23.5), (6.45, 24.1), (6.65, 24.3), (6.65, 26.2), (6.45, 26.4), (4.4, 26.75)], GREY, 3082)
+        lathe(
+            [(4.5, 23.5), (6.45, 24.1), (6.65, 24.3), (6.65, 26.2), (6.45, 26.4), (4.4, 26.75)],
+            GREY,
+            3082,
+        )
         spokes(24, 6.67, 24.35, 6.67, 26.15, 0.1, WHITE, 3083)
         spokes(12, 4.65, 22.4, 6.3, 23.98, 0.16, STEEL, 3084)
         # flared underside of the equipment drum
@@ -80,6 +84,14 @@ def draw(x, y):
         rise = 5.1
         for i, r in enumerate(radii):
             z, s, off = 110.6 + i * rise, 3108 + i, i * pi / 8
+            # Hood, diffuser, bracket and cable conduit are paired with
+            # the two maintenance pools calculated in btTower.
+            for angle in (off + pi / 4, off + 5 * pi / 4):
+                x0, y0, _ = p(4.26, angle, z)
+                beam(p(4.26, angle, z + 0.1), p(4.26, angle, z + 1.51), 0.055, STEEL, 3117)
+                box(x0, y0, z + 1.41, 0.32, 0.62, 0.09, STEEL, 3117, angle)
+                box(x0, y0, z + 1.26, 0.23, 0.49, 0.15, 253, 3117, angle)
+                beam(p(3.55, angle, z + 0.32), p(4.26, angle, z + 0.32), 0.038, STEEL, 3117)
             # walkway at the core, open slot, then four split decks
             band(3.5, 4.5, z, z + 0.14, STEEL, s, closed=True)
             for j in range(4):
@@ -96,7 +108,16 @@ def draw(x, y):
             if i < 6:
                 spokes(8, 6.35, z + 0.1, 6.35, z + rise + 0.06, 0.13, STEEL, s, pi / 8)
                 spokes(
-                    8, 6.35, z + 0.15, 6.35, z + rise, 0.06, STEEL, s, pi / 8, pi / 4 if i % 2 else -pi / 4
+                    8,
+                    6.35,
+                    z + 0.15,
+                    6.35,
+                    z + rise,
+                    0.06,
+                    STEEL,
+                    s,
+                    pi / 8,
+                    pi / 4 if i % 2 else -pi / 4,
                 )
             # the few small aerials left after the dishes were removed
             for j in range(3):
