@@ -1,18 +1,26 @@
 # London · From the City to Westminster
 
-**London 1.7** · Start at the Shard and press **M** for all 30 views. Press **comma** to fly to Parliament, then **L** twice for dusk. Use **semicolon** to see Big Ben up close.
+**London 1.8** · Start at the Shard and press **M** for all 30 views. Press **comma** to fly to Parliament, then **L** twice for dusk. Use **semicolon** to see Big Ben up close.
 
-![The Palace of Westminster from Westminster Bridge at dusk](Gallery/Parliament.jpg)
+![St Paul’s Cathedral from the west at dusk](Gallery/WestFront.jpg)
 
-[Download for Mac](https://github.com/fletchert131-sudo/london-3d/releases/download/v1.7/London.zip) · [Full project](https://github.com/fletchert131-sudo/london-3d/archive/refs/tags/v1.7.zip) · [System requirements](#run-it)
+[Download for Mac](https://github.com/fletchert131-sudo/london-3d/releases/download/v1.8/London.zip) · [Full project](https://github.com/fletchert131-sudo/london-3d/archive/refs/tags/v1.8.zip) · [System requirements](#run-it)
 
-## Detail preview
+## London in detail
 
-The comparison baseline is the 1.7 release above. On this branch **U** approaches the west steps of St Paul’s. Look up at the carved Conversion above the portico, then fly past the drum to inspect the leadwork. At Parliament look for the terrace, the tracery of the central spire and the blue and gold clock surrounds.
+Press **U** to approach the west steps of St Paul’s. Look up at the carved Conversion above the portico, then fly past the drum to inspect the leadwork. At Parliament look for the terrace, the tracery of the central spire and the blue and gold clock surrounds.
 
 The City keeps its existing building outlines. Look for the twin gables of St Helen’s, the south-west tower of St Andrew Undershaft and the coloured [entrance canopies at 22 Bishopsgate](https://www.sedak.com/en/references/glass-roofs/bishopsgate-22-london-uk/). The carving, printed glass, street markings, many façades and shop names are artistic interpretations. The model uses mixed survey dates.
 
+![Carved pediment above the west portico](Gallery/Conversion.jpg)
+
+![Printed canopy over the entrance to 22 Bishopsgate](Gallery/Bishopsgate.jpg)
+
+Drag to turn, then use **W** to fly down to the pavement. The camera accelerates and brakes sooner. The renderer follows high-refresh displays up to 120 Hz. Actual frame rates vary with the scene and system load.
+
 ## The Strand to the Palace
+
+![The Palace of Westminster from Westminster Bridge at dusk](Gallery/Parliament.jpg)
 
 ![Shops on the Strand](Gallery/Strand.jpg)
 
@@ -22,7 +30,7 @@ At [Trafalgar Square](Tools/trafalgar.py), look up at the [cast lions and relief
 
 Walk onto [Westminster Bridge](Tools/thames.py) for the [clock faces](Tools/elizabeth.py), then rise above the Thames to see [the three towers of Parliament](Tools/palace.py), [the Abbey](Tools/abbey.py), County Hall and the London Eye. Use **L** to change the light. The clock, fountains, flags, vehicles and wheel are fixed, and the architecture and street layout are interpretations.
 
-![Elizabeth Tower clock dials](Gallery/ClockDetail.jpg)
+![Elizabeth Tower clock face](Gallery/BlueDial.jpg)
 
 Hover beside the Shard, circle its open crown and drop down to the pavement on London Bridge. Every view is rendered locally on the Mac, including the skyline reflected in the glass. The original 1.48 × 1.77 km study now continues through the West End to Westminster.
 
@@ -117,10 +125,10 @@ The [tower model](Tools/angel_court.py) uses the mapped 101 m part above the ori
 
 **Free to fly.** You don’t need a GitHub account or AI tokens. The app runs offline on an Apple silicon Mac with macOS 26 or later and Metal ray tracing. M3 or newer recommended.
 
-1. [Download London.zip](https://github.com/fletchert131-sudo/london-3d/releases/download/v1.7/London.zip), unzip it and open **London**.
+1. [Download London.zip](https://github.com/fletchert131-sudo/london-3d/releases/download/v1.8/London.zip), unzip it and open **London**.
 2. Press **R** for a tour or **7** to fly to Tower Bridge. Drag to look around and hold **W** to move forward.
 
-**Want to reuse it?** [Download the project](https://github.com/fletchert131-sudo/london-3d/archive/refs/tags/v1.7.zip) with the [model](Model/) and [source code](Sources/). The code uses the [MIT licence](LICENSE). The [map data has separate terms and credits](#map).
+**Want to reuse it?** [Download the project](https://github.com/fletchert131-sudo/london-3d/archive/refs/tags/v1.8.zip) with the [model](Model/) and [source code](Sources/). The code uses the [MIT licence](LICENSE). The [map data has separate terms and credits](#map).
 
 The app is signed locally and has no Apple notarisation. If macOS blocks it, review the source or [Apple’s guidance on opening an app from an unidentified developer](https://support.apple.com/guide/mac-help/open-a-mac-app-from-an-unidentified-developer-mh40616/mac). Only open software you trust.
 
@@ -181,7 +189,7 @@ Try **Tour** for nine camera moves in the selected light. The film above follows
 
 ## Inside the model
 
-The scene packs 11,835,220 triangles into an indexed mesh. Python builds the geometry. Swift loads the packed data and Metal traces rays through the scene. At Tower Bridge you can follow the road through both arches. The height limit near the edge of the map eases over the bridge, while the stonework still blocks the camera.
+The scene packs 12,582,396 triangles into an indexed mesh. Python builds the geometry. Swift loads the packed data and Metal traces rays through the scene. At Tower Bridge you can follow the road through both arches. The height limit near the edge of the map eases over the bridge, while the stonework still blocks the camera.
 
 * [The landmarks](Tools/landmarks.py) include the Shard’s overlapping blades, the Gherkin’s staggered triangular glazing and six dark spirals, the braces on the Leadenhall Building, the sky garden at 20 Fenchurch Street and the Scalpel's angled roof. [Stepped towers](Tools/centre.py) combine several surveyed outlines. The [station and river](Tools/detail.py) use custom geometry.
 * [Tower Bridge](Tools/bridge.py) has octagonal turrets, separate suspension chords, two high walkways and open road arches. [HMS Belfast](Tools/belfast.py) has a hull built from cross sections, lattice masts, four main gun turrets, deck lighting, two funnels and a gangway to the south bank. She stays moored. Reference photographs from [Tower Bridge](https://www.towerbridge.org.uk/stories/top-facts-of-tower-bridge), [Rafael Viñoly Architects](https://www.rvapc.com/works/20-fenchurch-street/) and [Imperial War Museums](https://www.iwm.org.uk/visits/hms-belfast) informed the forms.

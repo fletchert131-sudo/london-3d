@@ -1,4 +1,14 @@
-# London 1.7 · The Strand to Westminster · 29 December 2026
+# London 1.8 · London in detail · 30 December 2026
+
+The model contains 12,582,396 triangles. The four mesh files total 314,310,376 bytes. Two builds of the approved geometry produced identical mesh, lighting and foliage files. All 3,480 directed flights passed 37,971,010 clearance samples, and all nine tour shots passed at 240 Hz.
+
+On an M5 Pro at 2200 × 1237, an interrupted-drag test covered 783 moving frames across nine sites. GPU time at the 95th percentile fell from 15.717 ms in 1.7 to 10.372 ms in 1.8. The renderer switched resolution 180 times during those drags in 1.7 and zero times in 1.8. [Response.swift](Response.swift) also checks braking and full-resolution recovery.
+
+A separate 24-second comparison replayed the same timed controls through six views. The windows averaged 59.2 and 100.3 displayed frames per second respectively. That is one run per build, and does not measure input latency. Hitches remain possible. A longer preview run returned an incomplete set of display timestamps, including a 5.835-second gap. A diagnostic repeat covering 185 seconds recorded a maximum gap of 167 ms with a longest GPU execution of 21.1 ms. The preview opened at St Paul’s. The public app opens at the Shard.
+
+The checks below describe previous releases.
+
+## London 1.7 · The Strand to Westminster · 29 December 2026
 
 The public app opens at the Shard. The preview used for these tests opened at Parliament at dusk. Both use the same model and renderer. All 5,552,912 approved London 1.6 faces were compared in order, including positions, materials, seeds and collision data. They are unchanged. The extension adds 6,282,308 faces. The mesh now holds 11,835,220 triangles in four files totalling 295,840,064 bytes. Two runs produced identical geometry, lighting, leaves and map data. The executable and both locally signed app configurations reproduced from a clean source archive.
 
