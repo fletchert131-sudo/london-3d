@@ -11,10 +11,13 @@ def paint(roads, markings):
             if part.area > 0.003:
                 cap(plan(part, z), m, road)
 
+    from fittings import lane
+
+    covers = 0
     index = STRtree(roads)
     dashes = edges = 0
     for j, (line, r, k, road) in enumerate(markings):
-        if (r < 2.88 and road not in AXE) or line.length < 1.2 or roads[j].is_empty:
+        if r < 1.74 or line.length < 1.2 or roads[j].is_empty:
             continue
         near = index.query(roads[j], predicate="intersects")
         surface = roads[j]
@@ -26,7 +29,11 @@ def paint(roads, markings):
             surface = surface.difference(table(line, r, road))
         if surface.is_empty:
             continue
-        for offset in [0.241, 0.434]:
+        covers += lane(line, r, road, k, surface)
+        if r < 2.1 and road not in AXE:
+            continue
+        offsets = (0.278,) if r < 2.88 and road not in AXE else (0.241, 0.434)
+        for offset in offsets:
             band = line.buffer(r - offset + 0.046, cap_style=2, join_style=3).difference(
                 line.buffer(r - offset - 0.046, cap_style=2, join_style=3)
             )
@@ -47,14 +54,15 @@ def paint(roads, markings):
             if dash.area > 0.095:
                 lay(dash, 4, 0.062)
                 dashes += 1
+    print("Flush access covers",covers)
     print("City carriageways", len(roads), "dashes", dashes, "metres of edge paint", round(edges))
 
 
 # Local metre stations on the retained OpenStreetMap ways.
 # Use fitted geometry, not labels implying current traffic restrictions.
-GATE = {331069828: 36, 1377594995: 22, 939580167: 8, 1054959912: 22, 4066358: 8, 1138013453: 22}
+GATE = {44829971: 8, 1458837938: 18, 171784230: 14, 902848244: 7, 331069828: 36, 1377594995: 22, 939580167: 8, 1054959912: 22, 4066358: 8, 1138013453: 22}
 AXE = {4066358, 1138013453, 1138013448, 1054959908, 4479192, 4066359}
-RED_ROUTE = {331069828, 1377594995, 1377594986, 1068540399, 1068540400}
+RED_ROUTE = {44829971,1554689569,331069828, 1377594995, 1377594986, 1068540399, 1068540400}
 
 
 def table(line, r, i):

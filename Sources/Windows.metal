@@ -202,6 +202,22 @@ inline Finish frontage(float3 p, float3 n, float3 d, int m, uint id, float x, fl
         float span = 1.-smoothstep(halfSpan.x+.041,halfSpan.x+.075,abs(f.x-.5));
         wall = mix(wall,sill*1.18,close*span*slot(f.y,bottom-.019,.022,df.y));
         wall *= 1.-.27*close*span*slot(f.y,bottom-.055,.018,df.y);
+        if (!base) {
+            // Small masonry buildings. A splayed lintel above the opening,
+            // shallow keystone, drip edge, lower staining and inner sash shadow.
+            float h = (f.y-top)*height;
+            float depth = smoothstep(.0,.294,h);
+            float dx = abs(f.x-.5) * width;
+            float field = 1.-smoothstep(.0,.043,dx-halfSpan.x*width-.156*depth);
+            float voussoir = gridLine((f.x-.5)*width*4.77/(1.+.213*depth)+.5,.053,fp*2.45);
+            float crown = field * slot(h,.139,.124,fp) * close;
+            float key = (1.-smoothstep(.095,.147,dx)) * slot(h,.192,.171,fp)*close;
+            wall=mix(wall, mix(sill,wall,.504)*(.987-.387*voussoir),crown);
+            wall=mix(wall,sill*1.19,key*(brick?.48:.84));
+            float streak = (.596+.404*noise(float2(x*13.72,p.z*.69)))
+                * slot(dx,halfSpan.x*width-.02,.031,fp)*slot(f.y,bottom-.111,.079,df.y);
+            wall *= 1.-.264*streak*close;
+        }
         if (base) {
             float3 fascia=mix(float3(.019,.068,.061),float3(.095,.035,.023),seed);
             float mask=slot(f.y,.884,.084,df.y)*span;
@@ -214,6 +230,16 @@ inline Finish frontage(float3 p, float3 n, float3 d, int m, uint id, float x, fl
     float3 pane = mix(float3(.013, .020, .027), float3(.04, .077, .093), seed);
     pane += room.daylight * (brick ? .68 : .45) * (1. - .81 * l.dusk);
     float3 casing = classic && seed > .62 ? float3(.48, .472, .44) : metal * .58;
+    if (base && classic && fp<.31) {
+        float close = 1.-smoothstep(.087,.31,fp);
+        float transom = slot(g.y,.685,.011,df.y);
+        float fanlight = gridLine(g.x*6.,.039,df.x*3.)*step(.686,g.y);
+        float panels = slot(g.y,.118,.063,df.y);
+        float frame = close*max(transom,max(fanlight,panels));
+        bar=max(bar,frame);
+        glass*=1.-frame;
+        casing=mix(casing,mix(float3(.026,.099,.078),float3(.147,.042,.032),seed),frame);
+    }
     a.albedo = mix(mix(wall, casing, bar * paneArea), pane, glass);
     a.glass = glass * (brick ? .138 : base ? .298 : .26);
     a.emission = room.radiance * glass * mix(base ? .114 : .018, 1., l.dusk);

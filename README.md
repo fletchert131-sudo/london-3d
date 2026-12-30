@@ -1,10 +1,20 @@
 # London · From the City to Westminster
 
-**London 1.8** · Start at the Shard and press **M** for all 30 views. Press **comma** to fly to Parliament, then **L** twice for dusk. Use **semicolon** to see Big Ben up close.
+**Street preview** · The public downloads below are London 1.8. Build this checkout locally to see the new streets. Start at the Shard and press **M** for all 30 views. Press **comma** to fly to Parliament, then **L** twice for dusk. Use **semicolon** to see Big Ben up close.
 
 ![St Paul’s Cathedral from the west at dusk](Gallery/WestFront.jpg)
 
 [Download for Mac](https://github.com/fletchert131-sudo/london-3d/releases/download/v1.8/London.zip) · [Full project](https://github.com/fletchert131-sudo/london-3d/archive/refs/tags/v1.8.zip) · [System requirements](#run-it)
+
+## Street preview
+
+Press **Tab** to step through eleven street views. **Shift Tab** takes you back. Drag, turn and fly from any of them. The thirty existing map pins still work.
+
+Fly under the [Gracechurch Street entrance](https://historicengland.org.uk/listing/the-list/list-entry/1286182) into Leadenhall Market. Follow the painted iron columns to the central clock faces and look up at the [octagonal crossing](https://programme.openhouse.org.uk/listings/3348). The church fronts on Cornhill belong to [St Peter’s](https://www.londonparishclerks.com/Parishes-Churches/Individual-Parish-Info/St-Peter-upon-Cornhill) and [St Michael’s](https://historicengland.org.uk/listing/the-list/list-entry/1286688).
+
+On Fenchurch Street look for the [East India Arms](https://www.eastindiaarms.co.uk/). Across the river the [Shipwrights Arms](https://www.londonpubsgroup.camra.org.uk/viewnode.php?id=53465) has a carved figure over its corner doorway. The [old fire station](https://historicengland.org.uk/listing/the-list/list-entry/1385970) has twin carriage entrances. At [London Bridge](https://grimshaw.global/projects/rail-and-mass-transit/london-bridge-station/) the station canopy follows the tracks.
+
+The new fronts are interpretations built on mapped plots. The relief, display windows, interiors and traffic markings are illustrative. This is a visual model. It does not establish current shop occupancy or road restrictions.
 
 ## London in detail
 
@@ -150,6 +160,7 @@ Try **Tour** for nine camera moves in the selected light. The film above follows
 
 | Control | Result |
 |---|---|
+| Tab · Shift Tab | Next or previous street view |
 | Drag or arrows | Turn all the way round and look up or down |
 | W / S | Fly forward / backward along the line of sight |
 | A / D | Move sideways |
@@ -189,7 +200,7 @@ Try **Tour** for nine camera moves in the selected light. The film above follows
 
 ## Inside the model
 
-The scene packs 12,582,396 triangles into an indexed mesh. Python builds the geometry. Swift loads the packed data and Metal traces rays through the scene. At Tower Bridge you can follow the road through both arches. The height limit near the edge of the map eases over the bridge, while the stonework still blocks the camera.
+The scene packs 12,995,291 triangles into an indexed mesh. Python builds the geometry. Swift loads the packed data and Metal traces rays through the scene. At Tower Bridge you can follow the road through both arches. The height limit near the edge of the map eases over the bridge, while the stonework still blocks the camera.
 
 * [The landmarks](Tools/landmarks.py) include the Shard’s overlapping blades, the Gherkin’s staggered triangular glazing and six dark spirals, the braces on the Leadenhall Building, the sky garden at 20 Fenchurch Street and the Scalpel's angled roof. [Stepped towers](Tools/centre.py) combine several surveyed outlines. The [station and river](Tools/detail.py) use custom geometry.
 * [Tower Bridge](Tools/bridge.py) has octagonal turrets, separate suspension chords, two high walkways and open road arches. [HMS Belfast](Tools/belfast.py) has a hull built from cross sections, lattice masts, four main gun turrets, deck lighting, two funnels and a gangway to the south bank. She stays moored. Reference photographs from [Tower Bridge](https://www.towerbridge.org.uk/stories/top-facts-of-tower-bridge), [Rafael Viñoly Architects](https://www.rvapc.com/works/20-fenchurch-street/) and [Imperial War Museums](https://www.iwm.org.uk/visits/hms-belfast) informed the forms.

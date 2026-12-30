@@ -6,6 +6,7 @@ import simd
 final class LiveCheck {
     let folder: URL
     let lock = NSLock()
+    let captures = DispatchQueue(label: "London.window-captures", qos: .utility)
     var shown = [Double]()
     var stage = 0
     var firstLegOffset = 0.0
@@ -45,13 +46,29 @@ final class LiveCheck {
             let v = a.hud
             let image = v.bitmapImageRepForCachingDisplay(in: v.bounds)!
             v.cacheDisplay(in: v.bounds, to: image)
-            try! image.representation(using: .png, properties: [:])!.write(
-                to: folder.appendingPathComponent(name + ".png"))
+            let url = folder.appendingPathComponent(name + ".png")
+            let pixels = image.cgImage!
+            captures.async {
+                let bitmap = NSBitmapImageRep(cgImage: pixels)
+                try! bitmap.representation(using: .png, properties: [:])!.write(to: url)
+            }
         }
         switch stage {
         case 0 where elapsed > 0.5:
             if let opening = Bundle.main.object(forInfoDictionaryKey: "LondonOpeningView") as? String {
-                require(a.pilot.anchor.map { sites[$0].name } == opening, "Wrong opening pin")
+                if let i = streets.firstIndex(where: { $0.name == opening }) {
+                    require(a.streetName == opening && a.r.light == 2, "Wrong opening street")
+                    for j in 1...streets.count {
+                        key(48, "\t")
+                        let street = streets[(i+j) % streets.count]
+                        require(a.streetName == street.name && a.r.walls.clear(a.pilot.camera.eye),
+                                "Street shortcut or clearance failed")
+                    }
+                    a.hud.message = ""
+                    print("All street shortcuts returned to", opening)
+                } else {
+                    require(a.pilot.anchor.map { sites[$0].name } == opening, "Wrong opening pin")
+                }
                 if (a.pilot.anchor ?? 0) >= 12 { require(a.r.light == 2, "Wrong opening light") }
             }
             capture("controls")
@@ -220,7 +237,7 @@ final class LiveCheck {
                 return
             }
             lock.lock()
-            let list = shown.filter { $0 >= begin && $0 < now }.sorted()
+            let list = Set(shown.filter { $0 >= begin && $0 < now }).sorted()
             lock.unlock()
             guard list.count > 2 else {
                 print("No display timestamps")
@@ -234,10 +251,12 @@ final class LiveCheck {
                     "%@ · %d × %d · %d presented frames in %.2f s\n%.1f fps · median %.2f ms · p95 %.2f ms · max %.2f ms · %d over 33.4 ms\nMap, pin, photo, crown, light changes, bridge descent, keyboard ascent, tour, Belfast, Walkie Talkie, One Angel Court (C and pin), Bank junction (B and pin), Mansion House (N and pin), No 1 Poultry (O and pin), The Ned (T and pin), Cheapside (J and pin), St Mary-le-Bow (K and pin), St Paul’s (U and pin), Ludgate Hill (I and pin), Fleet Street (V and pin) and all ten western keyboard and map destinations passed.",
                 a.r.device.name, Int(d.width), Int(d.height), list.count, list.last! - list.first!, fps,
                 gaps[gaps.count / 2], gaps[gaps.count * 95 / 100], gaps.last!, gaps.filter { $0 > 33.4 }.count)
+            print("Presentation timestamps cover", list.last! - list.first!, "s of", now - begin, "s of controls")
             print(report)
             try! report.write(
                 to: folder.appendingPathComponent("presentation.txt"), atomically: true, encoding: .utf8)
             a.link.invalidate()
+            captures.sync {}
             NSApp.terminate(nil)
         default: return
         }

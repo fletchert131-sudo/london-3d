@@ -109,6 +109,21 @@ final class Pilot {
         camera = dest
         return false
     }
+    // Keep every collision test on an automated path even on slow frames.
+    // Cap the catch-up after sleep and never replay stale manual input.
+    func advance(_ elapsed: Float) {
+        guard elapsed > 0 else { return }
+        if route == nil && touring == nil {
+            update(min(elapsed, 0.045))
+            return
+        }
+        let dt = min(elapsed, 0.5)
+        let steps = max(1, Int(ceil(dt * 60)))
+        for _ in 0..<steps {
+            update(dt / Float(steps))
+            if route == nil && touring == nil { break }
+        }
+    }
     func update(_ dt: Float) {
         if let play = touring {
             let next = min(Tour.seconds, play + min(dt, 1 / 24))
@@ -145,7 +160,8 @@ final class Pilot {
         desired.z += held(14) - held(12)
         let speed = slow ? 4.2 : min(70, 15 + camera.eye.z * 0.29) * (shift ? 3.4 : 1)
         desired *= speed / max(1, length(desired))
-        velocity += (desired - velocity) * (1 - exp(-dt * (length_squared(desired) > 0 ? 16 : 26)))
+        // Reach 90% speed in 96 ms and shed 90% in 61 ms, at either refresh rate.
+        velocity += (desired - velocity) * (1 - exp(-dt * (length_squared(desired) > 0 ? 24 : 38)))
         if length_squared(velocity) < 0.0001 {
             velocity = .zero
             return

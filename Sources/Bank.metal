@@ -1,4 +1,4 @@
-// Materials 104–229 correspond to bank_forms.py, mansion.py, poultry.py, ned.py, wren.py cheapside.py and press.py. Stone and metal
+// Materials 104–238 correspond to bank_forms.py, mansion.py, poultry.py, ned.py, wren.py cheapside.py and press.py. Stone and metal
 // use real turns for the principal highlights. Fade the finer detail over distance.
 inline Finish bankSurface(float3 p, float3 n, float3 d, int m, uint id, float fp, thread const Day &l) {
     float2 e = float2(.983826,.179123);
@@ -14,6 +14,105 @@ inline Finish bankSurface(float3 p, float3 n, float3 d, int m, uint id, float fp
     // Fleet Street. Separate the polished black glass and stainless steel of
     // the Express from recessed timber sashes on earlier, narrower plots.
     // Westminster. Ashlar blocks, patinated copperwork, dials and painted iron.
+    if (m >= 230) {
+        float2 market = p.xy-float2(15.49,331.19);
+        float2 avenue = float2(dot(market,float2(.96769,-.25215)),dot(market,float2(.25215,.96769)));
+        if (m == 230) {
+            // Wired roof glass. Sky light diffuses through it from above.
+            float2 w = abs(n.z)>.91 ? avenue : st;
+            float seam = max(gridLine(w.x*1.163,.018,fp),gridLine(w.y*1.53,.014,fp));
+            float age = .76+.15*noise(w*.464)+.13*hash(floor(w*1.16),id);
+            float sky = (n.z<.01?1.:.23) * (.34+.66*abs(n.z));
+            a.albedo = float3(.265,.42,.491)*age;
+            a.emission = mix(float3(.927,1.17,1.28),float3(.112,.16,.284),l.dusk)*age*sky;
+            a.albedo *= 1.-.81*seam;
+            a.emission *= 1.-.91*seam;
+            a.glass=.135;
+        } else if (m == 231 || m == 235) {
+            // Parallax through the panes onto shelves or the upstairs curtains.
+            float depth = (m==231?.61:1.19)/max(.23,abs(dot(n,d)));
+            float2 inside = st + float2(dot(d.xy,float2(n.y,-n.x)),d.z)*depth;
+            float u = inside.x, v = inside.y;
+            float lum = .46+.54*hash(float2(floor(u*.39),floor(v*.26)),id);
+            float3 tint = mix(float3(1.,.726,.41),float3(1.,.503,.226),hash(float2(id,3),13));
+            float light = .256 + .26*noise(inside*.77);
+            if (m == 231 && p.z<4.) {
+                float2 slot=float2(u*7.9,(v-.42)*2.32);
+                float2 loc=fract(slot);
+                float stock=hash(floor(slot),id);
+                int kind = int(id % 5u);
+                if (kind==1 || kind==3) {
+                    // Thin irregular book spines, spine labels and shelf ends.
+                    float col=u*13.;
+                    float spine=hash(float2(floor(col),floor(slot.y)),id);
+                    float3 binding=mix(float3(.047,.162,.124),float3(.419,.051,.034),spine);
+                    binding=mix(binding,float3(.651,.35,.134),step(.76,spine));
+                    float cover=step(.07,fract(col))*step(loc.y,.52+.35*spine);
+                    float band=1.-smoothstep(.031,.07,abs(loc.y-.418));
+                    tint=mix(tint,(binding+band*.273)*1.43,cover*.967);
+                }
+                float neck=abs(loc.x-.5);
+                float height=.45+.31*stock;
+                float body=(1.-smoothstep(height-.06,height+.05,loc.y))*
+                    (1.-smoothstep(.19,.36,neck+.145*step(height-.2,loc.y)));
+                float shelf = gridLine(slot.y,.073,fp*1.65);
+                float shine = (1.-smoothstep(.038,.141,abs(loc.x-.347)))*body;
+                float shade = 1.-smoothstep(2.56,2.82,v);
+                if (kind==0 || kind==4) {
+                    light += shade*(.337-.614*body+.218*shine-.29*shelf)*(.39+.61*fine);
+                } else if (kind==2) {
+                    float frame = max(gridLine(u*.98,.039,fp),gridLine(v*.753,.043,fp));
+                    light *= .24+.57*noise(inside*.82) + .47*frame;
+                    tint = mix(tint,float3(.092,.131,.142),.46);
+                } else light += shade*(.216-.417*shelf);
+                if (kind==0 || kind==4) tint = mix(tint,float3(.55,.812,.513),step(.69,stock)*body*.61);
+                light += .838*(1.-smoothstep(.01,.17,length(float2(fract(u*.88)-.5,v-2.26))));
+                light *= 1.-.77*gridLine(u*.68,.026,fp);
+            } else {
+                light *= (.72+.27*sin(inside.x*16.))*(1.-.21*fine*gridLine(v*9.5,.16,fp*5.));
+            }
+            a.albedo=float3(.065,.043,.033)*(lum+.27);
+            a.emission=tint*lum*max(.018,light)*(m==231 ? .293+.39*l.dusk : .113+.48*l.dusk);
+            a.glass = m==231 ? .163 : .241;
+            a.rough = .093;
+        } else if (m == 232) {
+            float roll=gridLine((p.x+p.y*.862)*2.2,.043,fp*1.23);
+            a.albedo=float3(.544,.596,.623)*(.94+.116*noise(p.xy*.51)-.37*roll);
+            a.glass=.143;
+        } else if (m == 233) {
+            a.albedo=float3(.925,.823,.68);
+            a.emission=float3(1.,.646,.338)*(1.27+1.46*l.dusk);
+            a.glass=.035;
+        } else if (m == 234) {
+            float2 cell=avenue/float2(.264,.165);
+            cell.x+=.5*floor(cell.y);
+            float2 edge = min(fract(cell),1.-fract(cell));
+            float bevel=1.-smoothstep(.021-fp,.057+fp,min(edge.x,edge.y));
+            float seed = hash(floor(cell),id);
+            a.albedo=mix(float3(.208,.144,.096),float3(.471,.406,.306),seed)
+                *(1.-.49*bevel)*(.91+.21*noise(p.xy*12.));
+            a.glass=.048+.093*seed;
+        } else if (m == 238) {
+            a.albedo = float3(.467,.273,.24)*(.76 + .36*noise(st*2.3)+.27*noise(st*57.)*fine);
+            a.glass = .089;
+        } else if (m == 237) {
+            float back = s + dot(d.xy,float2(n.y,-n.x))*4.1/max(.32,abs(dot(d,n)));
+            float interior = p.z + d.z*3.72/max(.32,abs(dot(d,n)));
+            float strip=gridLine(interior*.366,.051,fp*.25) * gridLine(back*.33,.359,fp*.17);
+            float glass = 1.-max(gridLine(s*.864,.021,fp*.5),gridLine(p.z*.322,.018,fp*.21));
+            a.albedo=float3(.048,.092,.117) * (.73+.38*glass);
+            a.emission = float3(1.,.717,.428)*(.081+.085*noise(float2(back,interior))+.496*strip)
+                * (.334+.69*l.dusk)*glass;
+            a.glass=.241*glass;
+        } else if (m == 236) {
+            float2 tile=float2(s*4.59,p.z*7.22);
+            tile.x+=.5*floor(tile.y);
+            float lap = max(gridLine(tile.y,.047,fp*5.),gridLine(tile.x,.032,fp*2.55));
+            a.albedo=float3(.353,.112,.059)*(.65+.39*hash(floor(tile),id)-.3*lap);
+            a.glass=.043;
+        }
+        return a;
+    }
     if (m >= 221) {
         if (m == 221) {
             // Lead roof rolls and staggered sheet laps.
@@ -417,6 +516,10 @@ inline Finish bankSurface(float3 p, float3 n, float3 d, int m, uint id, float fp
         if (p.x < -1912. && m==104) {
             float repair=smoothstep(.61,.655,noise(floor(p.xy*float2(.67,.38))*.117));
             a.albedo*=.891+.172*repair+.081*noise(p.xy*2.12);
+        }
+        if (m==104 && id==65518) {
+            a.albedo *= .651+.13*noise(p.xy*7.);
+            a.glass *= .763;
         }
         if (m==112) a.albedo*=float3(.68,.70,.75);
         if (m==105 || m==106 || m==111 || m==113) {

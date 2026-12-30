@@ -49,8 +49,7 @@ def keeper(g, x):
         f.rail((-0.221, -0.043, 0.843), (-0.221, 0.093, 0.843), 0.036, ENAMEL)
 
 
-def busstop(g, name="FLEET STREET"):
-    f = g.child(0, 5.849, pi)
+def stop_post(f, name):
     f.lathe(0, 0, [(0.174, 0.121), (0.6, 0.113), (0.64, 0.051), (4.252, 0.051)], RED, 9)
     for s in (0, pi):
         h = f.child(0, 0, s)
@@ -65,6 +64,10 @@ def busstop(g, name="FLEET STREET"):
         h.block(-0.062, 0, 1.188, 0.116, 0.317, 0.725, IVORY)
         for j in range(8):
             block(h, -0.133, 0, 1.236 + j * 0.078, 0.21, 0.014, 0.017, BLACK)
+
+
+def busstop(g, name="FLEET STREET"):
+    stop_post(g.child(0, 5.849, pi), name)
     for j in range(14):
         face(rect(g, (j - 6.5) * 1.259, 1.273, 0.758, 0.127), 0.173, 108)
     for x in (-8.844, 8.844):

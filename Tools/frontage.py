@@ -2,7 +2,7 @@
 
 import math, random
 from shapely.geometry.polygon import orient
-from mesh import box, beam, shaft, quad, tri, cos, sin, pi, prism, ring, loft
+from mesh import box, beam, shaft, quad, tri, cos, sin, pi, prism
 
 stone, lamp, brass, fascia, rail, bay, iron, wood, granite = range(75, 84)
 
@@ -132,6 +132,8 @@ def relief(i, p, h, k, mat):
         return
     if mat not in (30, 31, 32, 33, 34, 35, 36, 10, 11) or k in ("church", "cathedral"):
         return
+    from streetfront import draw
+    has_retail = draw(i, p, h, k, mat)
     rng = random.Random(i * 71)
     old = mat in (30, 31, 32)
     shade = stone if old else (13 if i % 3 else brass)
@@ -184,7 +186,7 @@ def relief(i, p, h, k, mat):
                 if old:
                     B(u, 0.26, h - 1.72, pier + 0.35, 0.57, 0.57, stone)
                     B(u, 0.184, 4.59, pier + 0.25, 0.54, 0.62, stone)
-                if j < n:
+                if j < n and not has_retail:
                     B(u, 0.15, 0.1, pier + 0.05, 0.48, 4.37, granite if old else iron)
         if i in (145631777, 143415208):
             for sh in (0.21, 0.5, 0.95, 1.31):
@@ -198,7 +200,7 @@ def relief(i, p, h, k, mat):
         if length > 9 and h > 9 and not balcony:
             if old:
                 B(length * 0.5, 0.13, h - 1.11, length, 0.41, 0.22, stone)
-            if abs(y + 222 + 0.32 * x) < 86 or i % 3:
+            if not has_retail and (abs(y + 222 + 0.32 * x) < 86 or i % 3):
                 w = min(6.4, length * 0.44)
                 u = length * 0.5
                 B(u, 0.49, 3.51, w, 1.21, 0.195, fascia)

@@ -94,6 +94,32 @@ import simd
         print("Gherkin glass triangles", glazing, "widest diameter", radius * 2, "lens", lens * 2, "m")
         print("Tree sprays", leaves, "solid trunk and branch triangles", branches)
         let walls = Solids(pack)
+        for stop in streets { precondition(walls.clear(stop.view.eye), stop.name) }
+        print(streets.count,"street cameras clear")
+        let lines:[(String,[V])] = [
+            ("Leadenhall Market", [V(3.1,334.38,2.21),V(15.49,331.19,2),V(70.05,317.18,2),V(78.95,314.61,2),V(89.16,308.11,2),V(99.71,302.37,2)]),
+            ("Market crossing", [V(63.17,290.26,2),V(70.05,317.18,2),V(72.15,326.16,2),V(73.65,331.63,2)]),
+            ("Gracechurch Street", [V(-32.52,243.04,2),V(-23.87,262.31,2),V(-11.54,287.05,2),V(-7.82,295.27,2),V(3.2,320.63,2),V(7.86,333.47,2),V(16.14,356.84,2)]),
+            ("Fenchurch Street", [V(343.71,260.39,2),V(404.17,303.26,2)]),
+            ("Cornhill", [V(-109.07,380.16,2),V(-32.14,384.53,2),V(-1.79,385.56,2)]),
+            ("Tooley Street", [V(62.39,-572.8,2),V(67.51,-576.2,2),V(71.72,-579.21,2),V(91.31,-592.93,2),V(111.89,-604.2,2),V(124.98,-610.55,2),V(142.88,-619.35,2),V(155.88,-625.78,2),V(168.8,-632.2,2)]),
+            ("St Mary Axe", [V(213.94,412.31,2),V(214.95,417.51,2),V(218.83,431.25,2),V(226.86,455.55,2),V(237.89,483.46,2)]),
+            ("Bishopsgate", [V(34.22,423.68,2),V(36.76,434.31,2),V(44.97,463.35,2),V(51.17,476.43,2),V(53.04,481.94,2),V(58.32,494.11,2)]),
+            ("No. 22 by the doors",[V(75.26,498.69,2),V(84.3,513.21,2)]),
+            ("Leadenhall Street",[V(138.65,391.46,2),V(172.68,393.7,2),V(194.73,395.76,2),V(212.79,396.82,2)])
+        ]
+        for (name,pts) in lines {
+            for (a,b) in zip(pts,pts.dropFirst()) {
+                for (x,y) in [(a,b),(b,a)] {
+                    let moved=walls.moved(x,by:y-x)
+                    guard walls.clear(x) && walls.clear(y) && length(moved-y)<0.03 else {
+                        print(name,x,y,"stopped",moved)
+                        exit(1)
+                    }
+                }
+            }
+            print(name,"clear in both directions",pts.count-1,"segments")
+        }
         precondition(courtGlass == 6400 && screen == 256 && top == 101 && returns.count == 8)
         // Charge the tower at the height of floor 11 from all eight bearings.
         let centre = V(-197, 597, 45)

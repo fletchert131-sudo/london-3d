@@ -176,6 +176,10 @@ final class Solids {
         for i in grid[key(cell(p.x), cell(p.y), cell(p.z))] ?? [] {
             let f = faces[Int(i)]
             if max(f.a.z, f.b.z, f.c.z) < p.z - radius || min(f.a.z, f.b.z, f.c.z) > p.z + radius { continue }
+            // Reject a distant bay before testing its individual sash or
+            // moulding. Keep all faces inside the camera's swept radius.
+            if max(f.a.x, f.b.x, f.c.x) < p.x - radius || min(f.a.x, f.b.x, f.c.x) > p.x + radius
+                || max(f.a.y, f.b.y, f.c.y) < p.y - radius || min(f.a.y, f.b.y, f.c.y) > p.y + radius { continue }
             let v = p - f.closest(p)
             let d = length_squared(v)
             if d < best {

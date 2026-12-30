@@ -10,6 +10,30 @@ import QuartzCore
         let root = URL(fileURLWithPath: FileManager.default.currentDirectoryPath)
         let r = try Renderer(root: root)
         let p = Pilot(r.walls)
+        var budget = MotionBudget()
+        for _ in 0..<24 { budget.add(9, hz: 60) }
+        precondition(budget.level == 0)
+        budget.add(22, hz: 120)
+        budget.add(3, hz: 120)
+        precondition(budget.level == 0)
+        for _ in 0..<6 { budget.add(9, hz: 120) }
+        precondition(budget.level == 2)
+        for _ in 0..<47 { budget.add(3, hz: 120) }
+        precondition(budget.level == 2)
+        budget.add(3, hz: 120)
+        precondition(budget.level == 1)
+        for _ in 0..<48 { budget.add(3, hz: 120) }
+        precondition(budget.level == 0)
+        print("60/120 Hz budgeting and hysteresis passed")
+        p.toggleTour()
+        var clock: Float = 0
+        while clock < Tour.seconds + 0.05 && p.touring != nil {
+            let delta: Float = Int(clock * 120) % 19 == 0 ? 0.165 : 1 / 120
+            p.advance(delta)
+            clock += delta
+        }
+        precondition(p.touring == nil && length(p.camera.eye - Tour.shot(Tour.seconds).camera.eye) < 0.2)
+        print("Tour completed through simulated 165 ms stalls")
         let frame = r.texture(2200, 1237)
         func report(_ label: String, _ samples: [Double]) {
             let s = samples.sorted(), n = s.count
@@ -47,6 +71,29 @@ import QuartzCore
         print("Switches during drags",transitions)
         precondition(transitions == 0)
         report("All drags",global)
+        // Replay the same coalesced 60 Hz inputs on a 120 Hz screen.
+        // A missing pair of mouse samples is five interstitial display ticks.
+        r.refreshHz = 120
+        p.stop()
+        p.camera = sites[22].view
+        r.reset = true
+        var switches = 0
+        var busy = [Double]()
+        for tick in 0..<240 {
+            if tick % 2 == 0 && (tick/2) % 9 < 7 {
+                p.rotate(tick % 72 < 36 ? 3.8 : -3.8, 0)
+            }
+            let cb = r.render(p.camera, frame)
+            cb.waitUntilCompleted()
+            if let error = cb.error { throw error }
+            if tick > 0 && r.traceWidth == frame.width { switches += 1 }
+            if tick > 0 { busy.append(1000*(cb.gpuEndTime-cb.gpuStartTime)) }
+        }
+        print("Native frames during interrupted 120 Hz turn",switches)
+        precondition(switches == 0)
+        report("Strand 120 Hz turn",busy)
+        for _ in 0..<11 { r.render(p.camera, frame).waitUntilCompleted() }
+        precondition(r.traceWidth == frame.width)
         // Start high above the Thames with room to accelerate and brake.
         for hz: Float in [60,120] {
             p.stop()
@@ -54,10 +101,10 @@ import QuartzCore
             p.keys.insert(13)
             for _ in 0..<Int(hz*0.15) { p.update(1/hz) }
             let speed = length(p.velocity)
-            precondition(speed > (15 + 120*0.29)*0.89)
+            precondition(speed > (15 + 120*0.29)*0.96)
             p.keys.removeAll()
             for _ in 0..<Int(hz*0.10) { p.update(1/hz) }
-            precondition(length(p.velocity) < speed*0.08)
+            precondition(length(p.velocity) < speed*0.03)
             print(Int(hz),"Hz · speed after 150 ms",speed,"m/s · after braking 100 ms",length(p.velocity))
         }
         p.stop()

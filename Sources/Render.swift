@@ -24,6 +24,21 @@ struct Site {
         view = Viewpoint(eye, target, field)
     }
 }
+// Short street studies can be reached without crowding the map at Bank.
+// A cut lets the pilot start under a roof, where an overhead flight can't land.
+let streets = [
+    Site("Leadenhall Market", V(3.1, 334.38, 2.21), V(15.49, 331.19, 7.71), 76),
+    Site("The arcade", V(21, 329.9, 2), V(50, 322, 6), 77),
+    Site("Market crossing", V(63, 320, 1.9), V(71, 316.6, 4.8), 71),
+    Site("Gracechurch Street", V(-6, 299, 2), V(10, 346, 4.3), 49),
+    Site("St Peter’s", V(25, 363, 3), V(12, 364, 7), 69),
+    Site("St Michael’s", V(-78.53, 386.47, 1.99), V(-77.8, 375.7, 5.5), 63),
+    Site("Fenchurch Street", V(335, 254, 2), V(387, 290, 4.1), 50),
+    Site("East India Arms", V(365, 277, 3.2), V(365, 267, 5.3), 62),
+    Site("Shipwrights Arms", V(49, -583, 2.2), V(62, -595, 5.9), 53),
+    Site("Old Fire Station", V(162, -629, 2), V(156, -616.2, 5.8), 61),
+    Site("Tooley Street", V(149, -622, 2), V(88, -589, 3.5), 49),
+]
 let sites = [
     Site("The Shard", V(66, -1035, 236), V(-39, -366, 159), 33.6),
     Site("City skyline", V(576, -612, 61), V(95, 395, 106), 25),
@@ -57,6 +72,26 @@ let sites = [
     Site("London Eye", V(-2681, -826, 35), V(-2441, -735, 56), 42),
 ]
 
+// Estimate pressure against the active display, including headroom for
+// completion and compositing. Respond to sustained misses, never a lone hitch.
+struct MotionBudget {
+    private(set) var level = 0
+    private var slow = 0, fast = 0
+    mutating func add(_ ms: Double, hz: Double) {
+        guard ms.isFinite, ms > 0 else { return }
+        let slot = 1000 / min(max(60, hz), 120)
+        slow = ms > slot * 0.81 ? slow + 1 : max(0, slow - 1)
+        fast = ms < slot * (level == 2 ? 0.51 : 0.48) ? fast + 1 : 0
+        if slow >= 3 && level < 2 {
+            level += 1
+        } else if fast >= 48 && level > 0 {
+            level -= 1
+        } else { return }
+        slow = 0
+        fast = 0
+    }
+}
+
 final class Renderer {
     let device: MTLDevice
     let queue: MTLCommandQueue
@@ -69,26 +104,16 @@ final class Renderer {
     let walls: Solids
     private var radiance = [MTLTexture]()
     private var history = [MTLTexture]()
-    private var spareHistory = [MTLTexture]()
-    private var spareGlow = [MTLTexture]()
-    // During movement, spend fewer rays on high-resolution screens and
-    // reconstruct at the drawable size. Static views and exports stay native.
-    var motionScale: Float = 0.76
+    // Bound the cache to three sets, one for each common size. Rebuilding
+    // full resolution textures on every stop used to interrupt short drags.
+    private var spares: [([MTLTexture], [MTLTexture])] = []
+    var motionScale: Float = 0.73
     private var graceFrames = 0
-    private var pressure = 0
-    private var constrained = false
-
-    // Timing feedback arrives on the main thread only for interactive drawables.
-    // Use separate entry and exit thresholds so a single expensive view or resize
-    // cannot make adjacent frames alternate between different texture sizes.
+    private var budget = MotionBudget()
+    var refreshHz = 120.0
+    var motionLevel: Int { budget.level }
     func observeMotion(milliseconds: Double) {
-        if constrained {
-            pressure = milliseconds < 8.5 ? pressure + 1 : 0
-            if pressure >= 42 { constrained = false; pressure = 0 }
-        } else {
-            pressure = milliseconds > 13.7 ? pressure + 1 : max(0, pressure - 1)
-            if pressure >= 4 { constrained = true; pressure = 0 }
-        }
+        budget.add(milliseconds, hz: refreshHz)
     }
     private(set) var traceWidth = 0
     var frame = 0
@@ -212,22 +237,25 @@ final class Renderer {
         // Mouse events may be coalesced. Do not switch buffers, invalidate
         // history and restart a native accumulation in the middle of a drag.
         if native || showMesh || (reset && !changed) { graceFrames = 0 }
-        else if changed { graceFrames = 5 }
+        // A 60 Hz input stream can leave five or more empty display frames
+        // between cursor deltas at 120 Hz. Give both screens ~80 ms of grace.
+        else if changed { graceFrames = Int(ceil(min(120, max(60, refreshHz)) / 12)) }
         else if graceFrames > 0 { graceFrames -= 1 }
         let moving = graceFrames > 0
-        if !moving && settledFrames >= 12 {
-            constrained = false
-            pressure = 0
-        }
-        let scale = constrained && drawable != nil && motionScale < 1 ? min(motionScale, 0.66) : motionScale
+        if !moving && settledFrames == 12 { budget = MotionBudget() }
+        let level = moving && drawable != nil && motionScale < 1 ? budget.level : 0
+        let scale = level == 0 ? motionScale : min(motionScale, level == 1 ? 0.65 : 0.58)
         let factor = moving ? min(1, max(scale, 1280 / Float(dst.width))) : 1
         let w = Int((Float(dst.width) * factor).rounded())
         let h = Int((Float(dst.height) * factor).rounded())
         traceWidth = w
         if history.first?.width != w || history.first?.height != h {
-            swap(&history, &spareHistory)
-            swap(&radiance, &spareGlow)
-            if history.first?.width != w || history.first?.height != h {
+            let hit = spares.firstIndex { $0.0[0].width == w && $0.0[0].height == h }
+            if !history.isEmpty { spares.append((history, radiance)) }
+            if let index = hit {
+                (history, radiance) = spares.remove(at: index)
+            } else {
+                if spares.count > 2 { spares.removeFirst() }
                 history = [texture(w, h, .rgba16Float), texture(w, h, .rgba16Float)]
                 radiance = (0..<2).map { _ in texture((w + 3) / 4, (h + 3) / 4, .rgba16Float) }
             }
@@ -239,7 +267,7 @@ final class Renderer {
             now: now, last: prev,
             options: Q(Float(w), Float(h), light, (reset || motion > 50) ? 0 : (motion < 0.0005 ? 0.935 : 0.72)),
             jitter: Q(Float(n) * 0.754877666, Float(n) * 0.56984029, showMesh ? 1 : 0,
-                      moving && motionScale < 1 ? Float(1 + (n & 1)) : 0))
+                      level > 0 ? Float(3 + (n & 3)) : (moving && motionScale < 1 ? Float(1 + (n & 1)) : 0)))
         let cb = queue.makeCommandBuffer()!
         let enc = cb.makeComputeCommandEncoder()!
         func dispatch(_ ps: MTLComputePipelineState, _ x: Int, _ y: Int) {

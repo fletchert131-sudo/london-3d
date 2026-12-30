@@ -259,7 +259,7 @@ struct Finish {
 __attribute__((noinline)) Finish building(float3 p, float3 n, float3 d, int m, uint id, float fp, thread const Day &l) {
     // Reflected hits also need the City road mapping.
     if (m == 3 || m == 4 || m == 8) m = m==3 ? 104 : m==4 ? 107 : 108;
-    if (m >= 104 && m <= 229) return bankSurface(p,n,d,m,id,fp,l);
+    if (m >= 104 && m <= 238) return bankSurface(p,n,d,m,id,fp,l);
     Finish a = {float3(.25), float3(0), 0., .5};
     float v = rand(id);
     float x = abs(n.z) < .99 ? dot(p.xy, normalize(float2(-n.y, n.x))) : p.x;
@@ -953,8 +953,9 @@ inline float3 city(float3 eye, float3 d, World world, FaceTable faces, thread co
         float contact = 0.;
         // Split opposite ambient directions between consecutive reprojected
         // frames. Full lighting remains in place for stills and photographs.
-        int stride = motionPhase == 0 ? 1 : 2;
-        for (int j = max(0, motionPhase - 1); j < 4; j += stride) {
+        int stride = motionPhase == 0 ? 1 : (motionPhase <= 2 ? 2 : 4);
+        int firstRay = stride == 4 ? motionPhase - 3 : max(0, motionPhase - 1);
+        for (int j = firstRay; j < 4; j += stride) {
             float a = 1.57 * float(j) + .329;
             float3 dir = normalize(N * .79 + axis * cos(a) + side * sin(a));
             auto obstacle = proximity.intersect(ray(o, dir, .014, 34.), world);
@@ -1023,7 +1024,7 @@ inline float3 city(float3 eye, float3 d, World world, FaceTable faces, thread co
 
     c += bounceLight * f.albedo;
     c += practical(p, N, f.albedo, l) * skyVis;
-    if ((m == 1 || m == 2 || m == 3) && p.z < .2) {
+    if ((m == 1 || m == 2 || m == 104) && p.z < .2) {
         float contact = l.lamps.sample(groundSampler, lampUV(p.xy)).w;
         c *= 1. - .68 * contact;
         if (m == 1 && l.dusk > .5) {
@@ -1034,11 +1035,11 @@ inline float3 city(float3 eye, float3 d, World world, FaceTable faces, thread co
             c += pow(1. - nv, 3.) * (.36 + .49 * noise(p.xy * 9.)) * glow * glow * float3(.76, .489, .282);
         }
     }
-    if (l.dusk > .5 && m == 3) {
+    if (l.dusk > .5 && m == 104) {
         float3 road = reflect(d, normalize(N + float3(.046 * noise(p.xy * .81), .054 * noise(p.xy * .36), 0.)));
         float path = clamp(5. / max(.03, road.z), .7, 47.);
         float v = lanterns(p.xy + road.xy * path, l);
-        c += float3(.46, .232, .091) * v * v * (.46 + .45 * noise(p.xy * 2.6)) * pow(1. - nv, 2.);
+        c += float3(.195, .112, .047) * v * v * (.46 + .45 * noise(p.xy * 2.6)) * pow(1. - nv, 2.);
     }
     if (f.glass > .015) {
         float3 n = N;
@@ -1064,10 +1065,10 @@ inline float3 city(float3 eye, float3 d, World world, FaceTable faces, thread co
                 floor(float2(dot(p.xy - float2(66., 144.), float2(.9864, -.16425)) / 1.33, (p.z - 9.54) / 4.01));
             n = normalize(n + .005 * float3(hash(module) - .5, 0., hash(module + 522.) - .5));
         }
-        if (m>=104 && m<=113) {
+        if ((m>=104 && m<=113) || m==234) {
             float2 wave=float2(noise(p.xy*2.37),noise(p.yx*2.58+24.))-.5;
             wave+=.297*(float2(noise(p.xy*39.),noise(p.yx*42.+1.))-.5)*(1.-smoothstep(.02,.14,fp));
-            n=normalize(N+float3(wave*(m==104?.082:.042),0.));
+            n=normalize(N+float3(wave*(m==104?.082:m==234?.089:.042),0.));
         }
         bool curvedGlass = m == 96 || m == 97;
         if (curvedGlass) {
@@ -1102,6 +1103,7 @@ inline float3 city(float3 eye, float3 d, World world, FaceTable faces, thread co
             if(m==104 && p.x>=-740.) fres*=.49+.26*wet;
             if(p.x < -808. && p.y > 255. && p.y < 609.) fres *= .21 + .65 * wet;
         }
+        if (m==234) fres *= .248 + .173*l.dusk + .12*noise(p.xy*1.3);
         c = mix(c, mid * tint, fres) + f.emission * fres;
         if (id == 101 && m == 10) {
             float sheen = smoothstep(.787, .998, dot(ref, normalize(float3(-.97, .31, .20))));
@@ -1193,7 +1195,13 @@ kernel void traceCity(constant Frame &f [[buffer(0)]], device const uint *pack [
     if (mesh) c = inspectMesh(eye.eye.xyz, D, world, faces, sun, cone, t);
     else {
         // Offset neighbours by one phase to avoid a whole-frame brightness pulse.
-        int phase = f.jitter.w < .5 ? 0 : 1 + ((int(f.jitter.w) - 1 + int((at.x >> 3) ^ (at.y >> 2))) & 1);
+        int pattern = int(f.jitter.w);
+        int phase = pattern == 0 ? 0 : 1 + ((pattern - 1 + int((at.x >> 3) ^ (at.y >> 2))) & 1);
+        if (pattern >= 3) {
+            // Interleave four directions over a 2x2 neighbourhood and rotate
+            // them through history only if the display budget is at risk.
+            phase = 3 + ((pattern - 3 + int(at.x & 1u) * 2 + int(at.y & 1u)) & 3);
+        }
         c = city(eye.eye.xyz, D, world, faces, sun, cone, t, phase);
     }
     if (!mesh && sun.dusk > .5)

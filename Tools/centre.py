@@ -1,6 +1,7 @@
 """One square mile across the river. Layered roofs, streets, quays and major buildings."""
 
-from mesh import *
+import math, random
+from mesh import LineString, Point, beam, box, cap, data, loft, plan, poly, quad, rectangle, ring, save, shaft
 from mesh import prism, unary_union, pieces
 from landmarks import towers
 from bridge import tower_bridge
@@ -10,7 +11,8 @@ import mansion
 import poultry
 import cheapside
 from frontage import frontage, relief, rooftop
-from detail import watercraft, station
+from detail import watercraft
+from railway import station
 
 parts = {i: (poly(p), h, b) for i, p, h, b in data["parts"]}
 landmarks = {
@@ -73,7 +75,6 @@ def structures():
         if i in landmarks:
             continue
         p = poly(r)
-        c = p.centroid
         if i in bank.replaced or i == 90244113:
             continue
         if i == 958434668:
@@ -82,6 +83,21 @@ def structures():
             continue
         if i in cheapside.retail:
             prism(p, 5.13, h, 31 if h < 24 else 32, i, 19)
+            continue
+        if i in (166436974, 166437431):
+            import cornhill
+            if i == cornhill.MICHAEL:
+                cornhill.michael(p,h)
+            else:
+                cornhill.peter(p,h)
+            continue
+        if i == 143113935:
+            import arcade
+            arcade.draw(p)
+            continue
+        if i in (101717595, 140087010, 231202433):
+            import taverns
+            taverns.draw(i,p,h)
             continue
         if i in (bishopsgate.HELEN, bishopsgate.ANDREW):
             bishopsgate.church(i,p,h)
@@ -264,6 +280,13 @@ def streets():
                         sy = a.y - sg * dx * (w * 0.49 + 0.5)
                         if river.contains(Point(sx, sy)) or bank.in_patch(sx, sy) or cheapside.contains(sx,sy):
                             continue
+                        from fittings import mast, STREETS
+                        if i in STREETS or min(math.hypot(sx-x,sy-y) for x,y in
+                                [(289,503),(66,144),(-139,-610),(69,317),(152,-610),(370,266)])<128:
+                            if math.hypot(sx-11.32,sy-329.27)<2.8:
+                                continue
+                            mast(sx,sy,math.atan2(dx*sg,-dy*sg),i)
+                            continue
                         box(sx, sy, 0, 0.145, 0.145, 6.15, 14, i)
                         box(sx, sy, 0, 0.27, 0.27, 0.94, 14, i)
                         beam((sx, sy, 5.85), (sx - dy * sg, sy + dx * sg, 6.34), 0.104, 14, i)
@@ -277,7 +300,8 @@ def streets():
     from lining import paint
     paint(roads,markings)
 
-    public_realm.pavement(roads, river)
+    from fittings import join_ways
+    public_realm.pavement(join_ways(roads, markings, board, river), river)
     import trees
 
     trees.foliage()
@@ -386,6 +410,8 @@ def bridges():
 
 def run():
     structures()
+    import streetfront
+    print("Street-facing plots", len(streetfront.visible), "elevations and bays", *streetfront.counts)
     streets()
     bridges()
     import horizon

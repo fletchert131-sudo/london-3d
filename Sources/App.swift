@@ -25,6 +25,7 @@ final class Stage: NSView {
         guard dragging else { return }
         if app.earlyHelp { app.hud.help = false }
         app.pilot.rotate(Float(e.deltaX), Float(e.deltaY))
+        app.wakeForInput()
     }
     override func mouseMoved(with e: NSEvent) {
         let pt = convert(e.locationInWindow, from: nil)
@@ -44,8 +45,12 @@ final class Stage: NSView {
     }
     override func scrollWheel(with e: NSEvent) {
         app.pilot.zoom(-Float(e.scrollingDeltaY) * (e.hasPreciseScrollingDeltas ? 0.0035 : 0.072))
+        app.wakeForInput()
     }
-    override func magnify(with e: NSEvent) { app.pilot.zoom(-Float(e.magnification)) }
+    override func magnify(with e: NSEvent) {
+        app.pilot.zoom(-Float(e.magnification))
+        app.wakeForInput()
+    }
     override func keyDown(with e: NSEvent) { app.handle(e, true) }
     override func keyUp(with e: NSEvent) { app.handle(e, false) }
     override func flagsChanged(with e: NSEvent) {
@@ -68,6 +73,22 @@ final class CityApp: NSObject, NSApplicationDelegate, NSWindowDelegate {
     // outdated camera move behind a frame that is still rendering.
     let semaphore = DispatchSemaphore(value: 1)
     var check: LiveCheck?
+    private(set) var streetIndex: Int?
+    var streetName: String? {
+        guard let i = streetIndex, pilot.anchor == nil, pilot.touring == nil,
+              pilot.camera.eye == streets[i].view.eye else { return nil }
+        return streets[i].name
+    }
+    private func street(_ i: Int) {
+        pilot.stop()
+        pilot.takeControl()
+        streetIndex = i
+        pilot.camera = streets[i].view
+        r.reset = true
+        hud.mapping = false
+        hud.help = false
+        hud.needsDisplay = true
+    }
     init(_ renderer: Renderer, _ map: Atlas) {
         r = renderer
         pilot = Pilot(r.walls)
@@ -123,6 +144,11 @@ final class CityApp: NSObject, NSApplicationDelegate, NSWindowDelegate {
             pilot.anchor = index
             if ["Mansion House", "No 1 Poultry", "The Ned", "Cheapside", "St Mary-le-Bow", "St Paul’s", "Ludgate Hill", "Fleet Street", "Parliament", "Big Ben"].contains(name) { r.light = 2 }
             hud.help = false
+        }
+        if let name = Bundle.main.object(forInfoDictionaryKey: "LondonOpeningView") as? String,
+           let index = streets.firstIndex(where: { $0.name == name }) {
+            street(index)
+            r.light = 2
         }
         if let i = args.firstIndex(of: "--live-check") {
             check = LiveCheck(args[i + 1])
@@ -218,6 +244,7 @@ final class CityApp: NSObject, NSApplicationDelegate, NSWindowDelegate {
             pilot.takeControl()
             pilot.keys.insert(k)
             if earlyHelp { hud.help = false }
+            wakeForInput()
             return
         }
         if let t = e.charactersIgnoringModifiers, let n = Int(t), (0...9).contains(n) {
@@ -225,6 +252,11 @@ final class CityApp: NSObject, NSApplicationDelegate, NSWindowDelegate {
             return
         }
         switch k {
+        case 48:
+            let backwards = e.modifierFlags.contains(.shift)
+            let current = streetIndex ?? (backwards ? 0 : -1)
+            street((current + (backwards ? -1 : 1) + streets.count) % streets.count)
+            if let name = streetName { notify(name + "   ·   Tab for next street") }
         case 8: fly(10)
         case 11: fly(11)
         case 45: fly(12)
@@ -298,7 +330,7 @@ final class CityApp: NSObject, NSApplicationDelegate, NSWindowDelegate {
             }
             return true
         }
-        if hud.help && NSRect(x: 24, y: hud.bounds.height - 189, width: 345, height: 165).contains(p) {
+        if hud.help && NSRect(x: 24, y: hud.bounds.height - 208, width: 345, height: 184).contains(p) {
             hud.help = false
             hud.needsDisplay = true
             return true
@@ -326,15 +358,24 @@ final class CityApp: NSObject, NSApplicationDelegate, NSWindowDelegate {
             }
         } catch { notify("Couldn’t create the pictures folder") }
     }
+    // The display link can slow down when nothing has moved for a while.
+    // Submit the first camera change without waiting an extra display interval.
+    func wakeForInput() {
+        if check == nil && r.settledFrames >= 48 && link != nil {
+            tick(link)
+        }
+    }
+
     @objc func tick(_ link: CADisplayLink) {
         let t = CACurrentMediaTime()
         if check == nil && (!window.isVisible || !window.occlusionState.contains(.visible)) {
             last = 0
             return
         }
-        let dt = Float(last == 0 ? 1 / 60.0 : min(0.045, t - last))
+        let dt = Float(last == 0 ? 1 / 60.0 : max(0, t - last))
+        r.refreshHz = Double(window.screen?.maximumFramesPerSecond ?? 60)
         last = t
-        pilot.update(dt)
+        pilot.advance(dt)
         if earlyHelp && t - start > 7.5 {
             hud.help = false
             earlyHelp = false

@@ -1,3 +1,11 @@
+# London streets · private preview
+
+The preview adds eleven street shortcuts but keeps the thirty landmark flights and existing limits. All 3,480 directed flight tests passed 37,971,010 clearance samples. Nine tour shots and 38 street segments passed, including both directions through the market. The mesh has 12,995,291 triangles. The four indexed mesh files total 324,772,560 bytes. A fresh regeneration matched those files, the lighting field and the leaf atlas byte for byte.
+
+On this M5 Pro at 2200 × 1237, a 72-second replay used twelve views, timed turns, taps of the forward and reverse keys, alternating daylight and dusk and no screenshot capture. London 1.8 displayed 7,983 distinct frames in 71.98 seconds (110.9 fps). The street preview displayed 8,421 in 71.96 seconds (117.0 fps). Neither run had a display interval above 33.4 ms. The longest interval increased from 16.67 to 30.14 ms. These two replays start each view from the same coordinates. Different acceleration and collisions affect the path after that.
+
+The renderer responds to sustained GPU pressure using the refresh rate of the display. On demanding moving views this can soften detail and increase lighting noise briefly. Still views, mesh inspection and saved photos return to full resolution. Frame pacing varies with other work on the machine.
+
 # London 1.8 · London in detail · 30 December 2026
 
 The model contains 12,582,396 triangles. The four mesh files total 314,310,376 bytes. Two builds of the approved geometry produced identical mesh, lighting and foliage files. All 3,480 directed flights passed 37,971,010 clearance samples, and all nine tour shots passed at 240 Hz.

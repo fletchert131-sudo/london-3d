@@ -35,7 +35,29 @@ func mapPoint(_ xy: XY) -> NSPoint {
     NSPoint(x: 577 + CGFloat(xy.x) * 0.134, y: 223 - CGFloat(xy.y) * 0.134)
 }
 class Atlas {
-    var river = NSBezierPath(), buildings = NSBezierPath(), roads = NSBezierPath()
+    private let river = NSBezierPath(), buildings = NSBezierPath(), roads = NSBezierPath()
+    // Store the base once at Retina scale. Only the heading, position and
+    // hover/selection overlay change as the pilot travels across the map.
+    lazy var base: NSImage = {
+        let size = NSSize(width: 727, height: 426)
+        let bitmap = NSBitmapImageRep(bitmapDataPlanes: nil, pixelsWide: 1454, pixelsHigh: 852,
+            bitsPerSample: 8, samplesPerPixel: 4, hasAlpha: true, isPlanar: false,
+            colorSpaceName: .deviceRGB, bytesPerRow: 0, bitsPerPixel: 32)!
+        bitmap.size = size
+        NSGraphicsContext.saveGraphicsState()
+        NSGraphicsContext.current = NSGraphicsContext(bitmapImageRep: bitmap)!
+        NSColor(srgbRed: 0.24, green: 0.30, blue: 0.35, alpha: 0.95).setFill()
+        buildings.fill()
+        NSColor(srgbRed: 0.10, green: 0.33, blue: 0.43, alpha: 1).setFill()
+        river.fill()
+        NSColor.white.withAlphaComponent(0.3).setStroke()
+        roads.lineWidth = 1
+        roads.stroke()
+        NSGraphicsContext.restoreGraphicsState()
+        let image = NSImage(size: size)
+        image.addRepresentation(bitmap)
+        return image
+    }()
     init(_ url: URL) throws {
         let data = try JSONSerialization.jsonObject(with: Data(contentsOf: url)) as! [String: Any]
         func path(_ pts: [[Double]], _ shape: NSBezierPath, closed: Bool = true) {
@@ -149,13 +171,8 @@ final class Overlay: NSView {
         clip.fill()
         NSGraphicsContext.saveGraphicsState()
         clip.addClip()
-        NSColor(srgbRed: 0.24, green: 0.30, blue: 0.35, alpha: 0.95).setFill()
-        atlas.buildings.fill()
-        NSColor(srgbRed: 0.10, green: 0.33, blue: 0.43, alpha: 1).setFill()
-        atlas.river.fill()
-        NSColor.white.withAlphaComponent(0.3).setStroke()
-        atlas.roads.lineWidth = 1
-        atlas.roads.stroke()
+        atlas.base.draw(in: NSRect(x: 0, y: 0, width: 727, height: 426), from: .zero,
+                        operation: .sourceOver, fraction: 1, respectFlipped: false, hints: nil)
         let eye = app.pilot.camera.eye
         let here = mapPoint(XY(eye.x, eye.y))
         let heading = CGFloat(app.pilot.camera.yaw)
@@ -222,21 +239,22 @@ final class Overlay: NSView {
             label(labels[i], r.minX + 39, r.minY + 13, 12.5, .white, .semibold)
         }
         if help {
-            card(NSRect(x: 24, y: H - 189, width: 345, height: 165), radius: 16)
-            label("Flight controls", 40, H - 175, 16, .white, .semibold)
-            symbol("xmark", 337, H - 173, 13)
+            card(NSRect(x: 24, y: H - 208, width: 345, height: 184), radius: 16)
+            label("Flight controls", 40, H - 194, 16, .white, .semibold)
+            symbol("xmark", 337, H - 192, 13)
             let rows = [
                 ("Drag    ↑ ↓ ← →", "Look around"), ("W S     A D", "Fly forward, back or sideways"),
                 ("Q E     Scroll", "Lower, rise or zoom"), ("Shift   Option", "Fast or precise flight"),
+                ("Tab   Shift Tab", "Next or previous street"),
                 ("1–0  CBNO TJKU IV", "Fly to a view"), ("R Space G H L", "Tour, stop, mesh, hide, light"),
             ]
             for (i, row) in rows.enumerated() {
-                let y = H - 148 + CGFloat(i) * 19
+                let y = H - 167 + CGFloat(i) * 19
                 label(row.0, 40, y, 12, amber, .medium, mono: true)
                 label(row.1, 182, y, 12.5, .white, .regular)
             }
         } else {
-            let name = app.pilot.anchor.map { sites[$0].name } ?? "Free flight"
+            let name = app.pilot.anchor.map { sites[$0].name } ?? app.streetName ?? "Free flight"
             card(
                 NSRect(x: 23, y: H - 66, width: 232, height: 42), radius: 14, color: ink.withAlphaComponent(0.79))
             label(name, 39, H - 53, 13, .white, .semibold)
