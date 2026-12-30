@@ -1,4 +1,10 @@
-# London 1.15 · Western towers and streets
+# London 1.16 · Hyde Park, Paddington and Victoria
+
+The complete model has 25,663,436 triangles, 41 map destinations and 124 street cameras. The 6,560 flight tests and nine tour shots passed. The [street tests](Elevations.md) cover six individually modelled buildings and 29 marked stops. The camera passed through Angela Hooper Place, Thirleby Road and the two service drives tested at eye height.
+
+On an M5 Pro, 2,958 offscreen turning samples in the last 17 views at 2200 × 1237 took a median 6.335 ms on the GPU. The 95th percentile was 7.973 ms and the longest sample took 10.910 ms. Display timing and input latency can differ.
+
+## London 1.15 · Western towers and streets
 
 The model contains 24,885,561 triangles. All 6,560 flight tests passed across 41 destinations, along with 107 street cameras and nine tour shots. The [scenery checks](Scenery.md) sample 13 areas. The packed paint tests found no overlap between the new lane dividers or arrows and the tested crossing and yellow markings. All 456 tested bollards, 234 planters and 147 lamps meet the paving.
 

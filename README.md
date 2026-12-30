@@ -1,10 +1,18 @@
-# London · Hyde Park, Paddington and Victoria
+# London 1.16 · Hyde Park, Paddington and Victoria
 
-**Local preview** of the full model. The public links below still point to London 1.15.
+The complete city opens at the Shard. Press **Shift Tab** to start with Victoria Street and work back towards Hyde Park.
 
-Start on the corner of Park Modern in the local app. Use **Tab** to follow the terrace and garden at Lancaster Gate, the station hotel on Praed Street and the offices and apartments on Victoria Street. See the [photographs, dimensions and modelling limits](Tests/Elevations.md).
+From Park Modern, use **Tab** to follow the terrace and garden at Lancaster Gate, the station hotel on Praed Street and the offices and apartments on Victoria Street. See the [photographs, dimensions and modelling limits](Tests/Elevations.md).
 
-[London 1.15 for Mac](https://github.com/fletchert131-sudo/london-3d/releases/download/v1.15/London.zip) · [Full project](https://github.com/fletchert131-sudo/london-3d/archive/refs/tags/v1.15.zip) · [System requirements](#run-it)
+[London 1.16 for Mac](https://github.com/fletchert131-sudo/london-3d/releases/download/v1.16/London.zip) · [Full project](https://github.com/fletchert131-sudo/london-3d/archive/refs/tags/v1.16.zip) · [System requirements](#run-it)
+
+![Park Modern from the park](Gallery/Park-Modern.jpg)
+
+![The Lancasters gardens](Gallery/The-Lancasters.jpg)
+
+![Shop windows on Praed Street](Gallery/Praed-Street.jpg)
+
+![Thirleby Road under 123 Victoria Street](Gallery/Thirleby.jpg)
 
 ![The Brunel Building at dusk](Gallery/Brunel.jpg)
 
@@ -40,7 +48,7 @@ Individual studies include [Queen’s Tower](https://www.imperial.ac.uk/about/hi
 
 ## A walk through the West End
 
-A standard build opens at the Shard. Press **Option 0** for the Tower of London, **Tab** for the White Tower and **Tab** again for Mount Street. Tab continues through the earlier 14 street and park views, then the 17 Knightsbridge and garden views before returning to Leadenhall Market. Press **L** to cycle through sunset, daylight, dusk and night.
+A standard build opens at the Shard. Press **Option 0** for the Tower of London, **Tab** for the White Tower and **Tab** again for Mount Street. Tab continues through the earlier 14 street and park views, the 17 Knightsbridge and garden views, the western towers and the views from Hyde Park to Victoria before returning to Leadenhall Market. Press **L** to cycle through sunset, daylight, dusk and night.
 
 The route starts at the restaurant terraces and shop windows of Mayfair, then crosses Marylebone and Knightsbridge. Look up at the balconies, brick bays and chimney pots. The new work includes 1,125 detailed street elevations, secondary roof and cornice details on 1,029 further sections and 112 shop signs associated with nearby mapped businesses. The roads include dropped kerbs, studs, traffic lights and drainage channels. The [crossing markings](https://assets.publishing.service.gov.uk/media/5df0e29fed915d15f42c4820/dft-traffic-signs-manual-chapter-6.pdf#page=115) shorten at bends and side roads. The signs reflect the map snapshot. Tenants, architecture, heights, vehicle positions and markings are approximations.
 
@@ -76,7 +84,7 @@ The [Adelphi](https://historicengland.org.uk/listing/the-list/list-entry/1264304
 
 ## Tower lights
 
-**London 1.15** includes the full model from the Shard to Parliament and BT Tower. Start at the Shard, press **apostrophe** to fly to the tower and press **L** twice for dusk.
+**London 1.16** includes the full model from the Shard to Parliament and BT Tower. Start at the Shard, press **apostrophe** to fly to the tower and press **L** twice for dusk.
 
 ![BT Tower after dark](Gallery/Tower-Lights.jpg)
 
@@ -249,7 +257,7 @@ The [tower model](Tools/angel_court.py) uses the mapped 101 m part above the ori
 
 **Free to fly.** You don’t need a GitHub account or AI tokens. The app runs offline on an Apple silicon Mac with macOS 26 or later and Metal ray tracing. M3 or newer recommended.
 
-1. [Download London.zip](https://github.com/fletchert131-sudo/london-3d/releases/download/v1.15/London.zip), unzip it and open **London**.
+1. [Download London.zip](https://github.com/fletchert131-sudo/london-3d/releases/download/v1.16/London.zip), unzip it and open **London**.
 2. Press **R** for a tour or **7** to fly to Tower Bridge. Drag to look around and hold **W** to move forward.
 
 **Want to reuse it?** See the [model](Model/) and [source code](Sources/). The code uses the [MIT licence](LICENSE). The [map data has separate terms and credits](#map).
