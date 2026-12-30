@@ -1,6 +1,12 @@
-# Strand study · 30 December 2026
+# London 1.12 · Royal London
 
-The private model adds six camera positions inside the existing boundary. Its 14,211,311 triangles include the two theatres, 80 Strand frontage and 26 other mapped plots. All 34 street positions and 3,720 route checks passed. The six source map files are unchanged.
+The model contains 17,146,988 triangles. The 41 destinations give 1,640 directed flights, each tested at 30, 60 and 120 Hz and with variable timing. All 6,560 flights passed with no instant replacements. All 61 street cameras and the nine tour shots passed.
+
+The approved build was tested on an M5 Pro at 1,104 × 622. A 36-second sequence of turns and forward taps across six locations averaged 94.11 frames per second. The 95th percentile gap was 20.83 ms. Ten gaps exceeded 33.4 ms and the largest was 45.83 ms. The smaller window limits the conclusion. Stutters can still occur, particularly in larger views.
+
+## Strand study · 30 December 2026
+
+An earlier intermediate model added six camera positions inside the existing boundary. Its 14,211,311 triangles include the two theatres, 80 Strand frontage and 26 other mapped plots. All 34 street positions and 3,720 route checks passed. The six source map files are unchanged.
 
 ## Manual movement
 

@@ -1,22 +1,32 @@
-# London · Royal London preview
+# London 1.12 · Royal London
 
-The local preview opens at **Buckingham Palace** at dusk. Press **Tab** for the gates, balcony, Victoria Memorial, The Mall and Admiralty Arch. Keep going to Piccadilly Circus, the Quadrant, Pall Mall, Bloomsbury, Knightsbridge and the South Bank. **Shift Tab** reverses the sequence. **L** changes the light.
+[London 1.12 for Mac](https://github.com/fletchert131-sudo/london-3d/releases/download/v1.12/London.zip) · [Full project](https://github.com/fletchert131-sudo/london-3d/archive/refs/tags/v1.12.zip) · [System requirements](#run-it)
 
-Open **M** for a choice of two maps. City & Westminster retains its 31 destinations. Wider London adds ten. **Option 1** through **Option 0** fly to Buckingham Palace, Piccadilly Circus, the British Museum, Marble Arch, Wellington Arch, Harrods, Royal Albert Hall, the Natural History Museum, Tate Modern and the Tower of London. Tab from a new pin starts the corresponding street views. The sequence contains 61 viewpoints in total, including the earlier Strand and Fitzrovia walks. The standard build still opens at the Shard. The downloads below are the earlier 1.11 release.
+![Buckingham Palace and the Victoria Memorial](Gallery/Buckingham-Palace.jpg)
+
+Start at the Shard. Press **Option 1** to fly to **Buckingham Palace** and **L** twice for dusk. Press **Tab** for the gates, balcony, Victoria Memorial, The Mall and Admiralty Arch. Keep going to Piccadilly Circus, the Quadrant, Pall Mall, Bloomsbury, Knightsbridge and the South Bank. **Shift Tab** reverses the sequence. **L** changes the light.
+
+Open **M** for a choice of two maps. City & Westminster retains its 31 destinations. Wider London adds ten. **Option 1** through **Option 0** fly to Buckingham Palace, Piccadilly Circus, the British Museum, Marble Arch, Wellington Arch, Harrods, Royal Albert Hall, the Natural History Museum, Tate Modern and the Tower of London. Tab from a new pin starts the corresponding street views. The sequence contains 61 viewpoints in total, including the earlier Strand and Fitzrovia walks.
 
 The east front and gates, monuments, landmarks and selected street elevations use purpose-built geometry. The wider area uses mapped plots with estimated heights where records are missing. Materials, statuary, shops, planting, lighting and road details are interpretations. The White Tower is modelled in detail within a simpler fortress. The interiors of the palaces and museums are outside this study.
 
+![Looking along The Mall at dusk](Gallery/The-Mall.jpg)
+
+![The Quadrant on Regent Street](Gallery/Regent-Street.jpg)
+
+![The Royal Albert Hall from the north](Gallery/Royal-Albert-Hall.jpg)
+
+![The White Tower at dusk](Gallery/White-Tower.jpg)
+
 ## Strand and Fitzrovia
 
-The new street is inside the existing map. The [Adelphi](https://historicengland.org.uk/listing/the-list/list-entry/1264304), [Vaudeville](https://historicengland.org.uk/listing/the-list/list-entry/1264459) and [80 Strand entrance](https://studiopdp.com/eighty-strand) use individual designs. The last covers the street frontage only. Plot boundaries and shop names draw on OpenStreetMap. The interiors, metalwork, signs, roof plant, light patterns and exact pavement fittings are interpretations. Occupiers may change.
+The [Adelphi](https://historicengland.org.uk/listing/the-list/list-entry/1264304), [Vaudeville](https://historicengland.org.uk/listing/the-list/list-entry/1264459) and [80 Strand entrance](https://studiopdp.com/eighty-strand) use individual designs. The last covers the street frontage only. Plot boundaries and shop names draw on OpenStreetMap. The interiors, metalwork, signs, roof plant, light patterns and exact pavement fittings are interpretations. Occupiers may change.
 
 ## Tower lights
 
-**London 1.11** includes the full model from the Shard to Parliament and BT Tower. Start at the Shard, press **apostrophe** to fly to the tower and press **L** twice for dusk.
+**London 1.12** includes the full model from the Shard to Parliament and BT Tower. Start at the Shard, press **apostrophe** to fly to the tower and press **L** twice for dusk.
 
 ![BT Tower after dark](Gallery/Tower-Lights.jpg)
-
-[London 1.11 for Mac](https://github.com/fletchert131-sudo/london-3d/releases/download/v1.11/London.zip) · [Full project](https://github.com/fletchert131-sudo/london-3d/archive/refs/tags/v1.11.zip) · [System requirements](#run-it)
 
 **Explore the neighbourhood.** From **BT Tower**, press **Shift Tab** to visit the lights, the Carpenters Arms, Cleveland Street, Maple Street, the Howland crossing and Fitzroy Street in turn.
 
@@ -187,7 +197,7 @@ The [tower model](Tools/angel_court.py) uses the mapped 101 m part above the ori
 
 **Free to fly.** You don’t need a GitHub account or AI tokens. The app runs offline on an Apple silicon Mac with macOS 26 or later and Metal ray tracing. M3 or newer recommended.
 
-1. [Download London.zip](https://github.com/fletchert131-sudo/london-3d/releases/download/v1.11/London.zip), unzip it and open **London**.
+1. [Download London.zip](https://github.com/fletchert131-sudo/london-3d/releases/download/v1.12/London.zip), unzip it and open **London**.
 2. Press **R** for a tour or **7** to fly to Tower Bridge. Drag to look around and hold **W** to move forward.
 
 **Want to reuse it?** See the [model](Model/) and [source code](Sources/). The code uses the [MIT licence](LICENSE). The [map data has separate terms and credits](#map).
@@ -274,7 +284,7 @@ For the camera and collision checks, run `./check.sh`. Run `London.app/Contents/
 
 The [renderer](Sources/Render.swift) reduces the ray grid during movement in large windows. It restores native sampling at rest and for photographs. During movement the renderer alternates ambient lighting samples between frames and keeps the same buffers through brief gaps in mouse input. [Response.swift](Tests/Response.swift) tests interrupted drags, braking and recovery of native resolution. Run the [GPU pan test](Tests/Bench.swift) with and without `--native` to compare both modes.
 
-Regenerate the triangle pack with `python Tools/centre.py` after installing [the dependencies](Tools/requirements.txt) in an isolated environment. This reads Model/map.json, Model/horizon.json, Model/fleet.json, Model/west.json and Model/north.json and writes Model/city.bin, Model/city.xyz.bin, Model/city.faces.bin, Model/city.more.bin, Model/city.tags.bin, Model/lighting.bin and Model/leaves.bin. The light field contains direct light, indirect light, entrance lighting and ground occlusion. The leaf atlas contains four variations with mipmaps generated on load. Rebuild the app afterwards. The GPU and the camera read the same little-endian mesh. The five mesh files join in that order. The first two contain the header and positions. The next two contain indices and the last contains face records. The 16-byte header holds the four bytes `LND2`, two UInt32 counts for positions and triangles, and a zero UInt32. Float32 XYZ triples come first, then three UInt32 position indices per triangle. The final array holds one UInt32 per face with an eight-bit material, a sixteen-bit seed and a collision bit at bit 24. The 1.0 reader expects the older layout. Keep the app and model at matching versions.
+Regenerate the triangle pack with `python Tools/centre.py` after installing [the dependencies](Tools/requirements.txt) in an isolated environment. This reads Model/map.json, Model/horizon.json, Model/fleet.json, Model/west.json, Model/north.json, Model/howland.json and Model/royal.json and writes Model/city.bin, Model/city.xyz.bin, Model/city.faces.bin, Model/city.more.bin, Model/city.tags.bin, Model/lighting.bin and Model/leaves.bin. The light field contains direct light, indirect light, entrance lighting and ground occlusion. The leaf atlas contains four variations with mipmaps generated on load. Rebuild the app afterwards. The GPU and the camera read the same little-endian mesh. The five mesh files join in that order. The first two contain the header and positions. The next two contain indices and the last contains face records. The 16-byte header holds the four bytes `LND2`, two UInt32 counts for positions and triangles, and a zero UInt32. Float32 XYZ triples come first, then three UInt32 position indices per triangle. The final array holds one UInt32 per face with an eight-bit material, a sixteen-bit seed and a collision bit at bit 24. The 1.0 reader expects the older layout. Keep the app and model at matching versions.
 
 ## Licence
 
@@ -282,7 +292,7 @@ The original code is available under the [MIT licence](LICENSE). Map data and de
 
 ## Map
 
-The map data is in Model/map.json, Model/horizon.json, Model/fleet.json, Model/west.json and Model/north.json. Coordinates are local east, north in metres relative to 51.50995° N, 0.0845° W. It is a simplified interpretation for visualisation, with mixed data dates. No survey-grade accuracy is implied.
+The map data is in Model/map.json, Model/horizon.json, Model/fleet.json, Model/west.json, Model/north.json, Model/howland.json and Model/royal.json. Coordinates are local east, north in metres relative to 51.50995° N, 0.0845° W. It is a simplified interpretation for visualisation, with mixed data dates. No survey-grade accuracy is implied.
 
 © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/). Map database offered under ODbL 1.0. [Greater London extract](https://download.geofabrik.de/europe/united-kingdom/england/greater-london.html) from Geofabrik, retrieved 27 December 2026 for the original tiles and 29 December 2026 for Fleet Street and the extension to Westminster. The northern strip uses the 30 December 2026 extract. Contains Environment Agency information © Environment Agency and/or database right. [DSM](https://www.data.gov.uk/dataset/cf3f1137-c12b-44a1-a835-e80fe4a60b92/lidar-composite-dsm-2022-1m) and [DTM](https://www.data.gov.uk/dataset/01b3ee39-da3f-47b6-83da-dc98e73a461f/lidar-composite-dtm-1m), 2022 composites under [Open Government Licence v3.0](https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/). Credit sources in any viewer.
 
