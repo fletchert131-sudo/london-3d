@@ -46,6 +46,7 @@ import simd
         var leaves = 0
         var branches = 0
         var taxiGlass = 0, westBusGlass = 0, westCabGlass = 0
+        var northGlass: [Int: Int] = [:]
         var buses = Set<Int>(), street = Set<Int>(), exchange = Set<Int>()
         pack.eachFace { f in
             switch f.material {
@@ -76,6 +77,7 @@ import simd
                 if f.material == 131 {
                     if f.b.w == 1907 { taxiGlass += 1 }
                     else if (30100...30130).contains(Int(f.b.w)) { westCabGlass += 1 }
+                    else if (32004...32010).contains(Int(f.b.w)) { northGlass[Int(f.b.w), default: 0] += 1 }
                     else if f.A.x < -1912 { westBusGlass += 1 }
                     else { buses.insert(Int(f.b.w)) }
                 }
@@ -99,6 +101,16 @@ import simd
         let lines:[(String,[V])] = [
             ("Leadenhall Market", [V(3.1,334.38,2.21),V(15.49,331.19,2),V(70.05,317.18,2),V(78.95,314.61,2),V(89.16,308.11,2),V(99.71,302.37,2)]),
             ("Market crossing", [V(63.17,290.26,2),V(70.05,317.18,2),V(72.15,326.16,2),V(73.65,331.63,2)]),
+            ("Charing Cross Road to Howland Street", [
+                V(-3046.38,85.05,2), V(-3047.00,104.30,2), V(-3044.08,198.46,2), V(-3045.51,222.34,2),
+                V(-3049.12,240.97,2), V(-3052.93,253.08,2), V(-3064.73,283.06,2), V(-3107.80,400.53,2),
+                V(-3115.28,419.60,2), V(-3119.52,424.00,2), V(-3125.99,444.43,2), V(-3124.10,449.99,2),
+                V(-3125.04,455.23,2), V(-3149.41,550.68,2), V(-3162.01,595.01,2), V(-3173.25,642.54,2),
+                V(-3180.16,689.93,2), V(-3182.86,719.53,2), V(-3186.90,739.83,2), V(-3201.62,775.53,2),
+                V(-3217.40,805.14,2), V(-3337.11,999.11,2), V(-3416.13,1123.89,2), V(-3481.42,1222.74,2),
+                V(-3506.66,1263.83,2), V(-3525.33,1297.49,2), V(-3557.94,1351.70,2), V(-3569.85,1367.32,2),
+                V(-3666.18,1300.33,2), V(-3698.32,1276.63,2), V(-3775.97,1223.21,2), V(-3790.52,1210.50,2)
+            ]),
             ("Gracechurch Street", [V(-32.52,243.04,2),V(-23.87,262.31,2),V(-11.54,287.05,2),V(-7.82,295.27,2),V(3.2,320.63,2),V(7.86,333.47,2),V(16.14,356.84,2)]),
             ("Fenchurch Street", [V(343.71,260.39,2),V(404.17,303.26,2)]),
             ("Cornhill", [V(-109.07,380.16,2),V(-32.14,384.53,2),V(-1.79,385.56,2)]),
@@ -137,7 +149,8 @@ import simd
         precondition(taxiGlass > 50, "Black cab glazing")
         precondition(street == Set(104...113) && buses == [210, 211, 212, 213])
         precondition(westBusGlass == 13 * 184 && westCabGlass == 23 * 108)
-        print("Thirteen additional double-deckers west of Temple Bar.")
+        precondition(northGlass == [32004:184, 32005:108, 32006:108, 32007:108, 32008:184, 32009:108, 32010:108])
+        print("Thirteen double-deckers west of Temple Bar. Two route 24 buses and five cabs in the north.")
         precondition(exchange.isSuperset(of: [114, 115, 116, 118, 119, 120, 121, 140]))
         let exchangeAxis = normalize(V(36.03, 6.56, 0))
         func forecourt(_ x: Float, _ y: Float, _ z: Float) -> V {
@@ -321,7 +334,7 @@ import simd
                 }
             }
         }
-        precondition(sites.count == 30 && flights == 3480 && instant == 0)
+        precondition(sites.count == 31 && flights == 3720 && instant == 0)
         print(flights, "routes checked,", samples, "clearance samples,", instant, "instant changes")
         precondition(instant == 0)
         pilot.camera = sites[0].view

@@ -53,13 +53,13 @@ def lamps(mesh):
     import json
 
     data = json.loads((root / "Model/map.json").read_text())
-    size = 2000
-    width = 3200
-    cx = 2400
+    size = 2400
+    width = 3600
+    cx = 2800
     grid = 1.5
 
     def position(p):
-        return (round(cx + p[0] / grid), round(800 - p[1] / grid))
+        return (round(cx + p[0] / grid), round(1200 - p[1] / grid))
 
     planes = np.zeros((size, width, 3), np.float32)
     lights = mesh[np.isin(mesh[:, 0, 3], [26, 61, 76, 123])]
@@ -77,8 +77,8 @@ def lamps(mesh):
         if z > 3:
             continue
         spread = 2.03 if z <= 1 else 3.26
-        add(cx + x, 800 - y, 0, np.exp(-rr / (2 * spread**2)) * 0.71 + np.exp(-rr / 126.0) * 0.067)
-        add(cx + x, 800 - y, 1, np.exp(-rr / 281.0) * 0.244)
+        add(cx + x, 1200 - y, 0, np.exp(-rr / (2 * spread**2)) * 0.71 + np.exp(-rr / 126.0) * 0.067)
+        add(cx + x, 1200 - y, 1, np.exp(-rr / 281.0) * 0.244)
     portals = np.exp(-rr / 23.0) * 0.44 + np.exp(-rr / 198.0) * 0.064
     height = Image.new("L", (width, size))
     draw = ImageDraw.Draw(height)

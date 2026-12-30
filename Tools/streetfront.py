@@ -26,7 +26,7 @@ def index():
     return streets, plots
 
 
-def face(g, w, i, classic):
+def face(g, w, i, classic, *, west_end=False):
     # Recess the transoms and display windows behind the pier noses. Avoid
     # unseen box faces on fine beads and glazing bars.
     n = max(1, round(w / (3.46 if classic else 4.21)))
@@ -50,7 +50,20 @@ def face(g, w, i, classic):
         f = g.child(0, y, key=(i + 7 * j) % 65521)
         span = width - 0.322
         entry = j == i % n
-        panel(f, -0.076, 0, 0.227, span, 3.214, 237 if not classic or entry else 231)
+        glazing = 237 if not classic or entry else 231
+        if west_end and not entry:
+            if classic and i % 9 in (1, 5):
+                glazing = 235
+            elif not classic and i % 7 == 3:
+                glazing = 231
+            elif classic and i % 5 == 3:
+                glazing = 201
+        panel(f, -0.076, 0, 0.227, span, 3.214, glazing)
+        if west_end and not entry and i % 4 == 0:
+            # Vertical rails and backlit transoms on the narrower shop units.
+            panel(f, -0.174, 0, 2.687, span, 0.44, 235)
+            for mullion in range(-4, 5):
+                panel(f, -0.182, span * mullion / 9, 2.68, 0.032, 0.493, paint)
         for s in (-1, 1):
             block(f, -0.042, s * (span / 2 + 0.064), 0.257, 0.126, 0.236, 3.183, paint)
             panel(f, -0.163, s * span * 0.242, 0.373, 0.064, 2.96, paint)

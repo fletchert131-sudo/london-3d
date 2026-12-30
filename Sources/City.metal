@@ -95,7 +95,7 @@ inline bool shade(World world, float3 p, float3 d, float maxDist = 1900.) {
 }
 constexpr sampler groundSampler(coord::normalized, address::clamp_to_edge, filter::linear);
 inline float2 atlasUV(float2 p) { return .5 + p * float2(1., -1.) / 4800.; }
-inline float2 lampUV(float2 p) { return (float2(3600.,1200.)+float2(p.x,-p.y))/float2(4800.,3000.); }
+inline float2 lampUV(float2 p) { return (float2(4200.,1800.)+float2(p.x,-p.y))/float2(5400.,3600.); }
 inline float lanterns(float2 p, thread const Day &l) { return l.lamps.sample(groundSampler, lampUV(p)).x; }
 inline float3 skyline(float3 p, float3 d, float3 base, float3 hazeSky, float ridge, thread const Day &l) {
     if (d.z > .026 || d.z < -.26)
@@ -110,7 +110,11 @@ inline float3 skyline(float3 p, float3 d, float3 base, float3 hazeSky, float rid
     float cloudShadow = layers(proj * 21.);
     for (int j = 23; j >= 0; --j) {
         float r = 1830. * exp2(float(j) * .122);
+        // A camera beyond the old City radius can miss an entire ring.
+        // Reject it before evaluating signed edge and footprint filters.
+        if (abs(lateral) >= r) continue;
         float depth = sqrt(max(100., r * r - lateral * lateral)) - advance;
+        if (depth < 300.) continue;
         float a = angle + asin(clamp(lateral / r, -1., 1.));
         float u = (a / PI + .5) * floor(PI * r / (17. + 12. * rand(j + 815))) + float(j) * 47.;
         float key = hash(float2(u, j), 172);
@@ -136,6 +140,7 @@ inline float3 skyline(float3 p, float3 d, float3 base, float3 hazeSky, float rid
             building = mix(building, building * float3(.048, .078, .162) + lamps, l.dusk);
             float fade = saturate(1. - exp(-.000078 * max(0., depth - 1118.)));
             building = mix(building, hazeSky * .58, fade);
+            building = mix(building,base,.70*smoothstep(2700.,7500.,depth));
             col = mix(col, building, clarity * mask * .72 * (1. - smoothstep(6200., 10100., r)));
         }
     }
@@ -157,6 +162,13 @@ inline float3 beyond(float3 p, float3 d, thread const Day &l, bool detail) {
         start = max(start, min(limit.x,limit.y));
         if (ray.x > 0. && limit.x < limit.y)
             start = max(start,min(border.x,border.y));
+    }
+    // Rays leaving the two connected north-west tiles should not meet an
+    // imaginary backdrop facade in the middle of the adjoining street.
+    float2 next = p.xy + (start+.02)*ray;
+    if (next.x >= -4070. && next.x <= -2150. && next.y >= 420. && next.y <= 1710.) {
+        float2 span = (select(float2(-4070.,420.),float2(-2150.,1710.),ray>=0.)-p.xy)/ray;
+        start = max(start,min(span.x,span.y));
     }
     if (d.z > .04 && p.z + start * d.z > 55.)
         return sky;
@@ -185,6 +197,9 @@ inline float3 beyond(float3 p, float3 d, thread const Day &l, bool detail) {
     float3 distant = mix(mix(suburb, fog, distanceWeight), sky, cloud);
     if (detail)
         distant = skyline(p, d, distant, fog, ridge, l);
+    // Blend distant roof tones into the same air as the ray-traced skyline.
+    float fadeDistance = smoothstep(1200.,3400.,viewDistance) * (1.-cloud);
+    distant = mix(distant,haze(distant,min(4700.,viewDistance),d,l),fadeDistance);
     if (near > far || near > 3500. || (d.z >= 0. && p.z + start * d.z > 55.))
         return distant;
     float stepSize = clamp((far - near) / 31., 1.95, 11.);
@@ -259,7 +274,7 @@ struct Finish {
 __attribute__((noinline)) Finish building(float3 p, float3 n, float3 d, int m, uint id, float fp, thread const Day &l) {
     // Reflected hits also need the City road mapping.
     if (m == 3 || m == 4 || m == 8) m = m==3 ? 104 : m==4 ? 107 : 108;
-    if (m >= 104 && m <= 238) return bankSurface(p,n,d,m,id,fp,l);
+    if (m >= 104 && m <= 247) return bankSurface(p,n,d,m,id,fp,l);
     Finish a = {float3(.25), float3(0), 0., .5};
     float v = rand(id);
     float x = abs(n.z) < .99 ? dot(p.xy, normalize(float2(-n.y, n.x))) : p.x;

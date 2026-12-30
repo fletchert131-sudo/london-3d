@@ -94,6 +94,33 @@ import QuartzCore
         report("Strand 120 Hz turn",busy)
         for _ in 0..<11 { r.render(p.camera, frame).waitUntilCompleted() }
         precondition(r.traceWidth == frame.width)
+        // Replay 60 Hz input on a 120 Hz panel. Reversals, one-off drags,
+        // stopped motion and native-rate input must reach the true angle.
+        var cadence = TurnCadence()
+        var pose = sites[0].view
+        var turned = 0
+        var last = pose.yaw
+        for j in 0..<240 {
+            if j % 2 == 0 {
+                let dx: Float = j < 120 ? 0.002 : -0.002
+                pose.look(dx, 0)
+                cadence.add(XY(dx,0))
+            }
+            let shown = cadence.view(pose, at: Double(j)/120)
+            if abs(shown.yaw-last) > 0.0001 { turned += 1 }
+            if j % 2 == 1 || j == 0 || j == 120 { precondition(shown.yaw == pose.yaw) }
+            precondition(abs(shown.yaw-pose.yaw) < 0.0011)
+            last = shown.yaw
+        }
+        precondition(turned == 238)
+        print("Distinct orientations in 240 display ticks from 120 input events",turned)
+        for hz in [60.0, 120.0] {
+            for j in 0..<90 {
+                pose.look(0.01, 0)
+                cadence.add(XY(0.01,0))
+                precondition(cadence.view(pose, at: hz + Double(j) / hz).yaw == pose.yaw)
+            }
+        }
         // Start high above the Thames with room to accelerate and brake.
         for hz: Float in [60,120] {
             p.stop()

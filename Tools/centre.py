@@ -431,6 +431,8 @@ def run():
     fleet.draw()
     import west
     west.draw()
+    import fitzrovia
+    fitzrovia.draw()
     save()
 
 

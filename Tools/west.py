@@ -78,6 +78,10 @@ def plots(data, polys, tree):
         ("BRASSERIE", press.CLARET, 7),
     ]
     for (i, r, h, l), q in zip(data["plots"], polys):
+        if i == 41117907:
+            import point
+            point.draw()
+            continue
         if q.area < 6:
             continue
         if q.distance(shops) < 16.2 and q.area > 36 and h > 7 and i != 27038418:

@@ -1,4 +1,4 @@
-// Materials 104–238 correspond to bank_forms.py, mansion.py, poultry.py, ned.py, wren.py cheapside.py and press.py. Stone and metal
+// Materials 104–247 correspond to bank_forms.py, mansion.py, poultry.py, ned.py, wren.py cheapside.py and press.py. Stone and metal
 // use real turns for the principal highlights. Fade the finer detail over distance.
 inline Finish bankSurface(float3 p, float3 n, float3 d, int m, uint id, float fp, thread const Day &l) {
     float2 e = float2(.983826,.179123);
@@ -14,6 +14,53 @@ inline Finish bankSurface(float3 p, float3 n, float3 d, int m, uint id, float fp
     // Fleet Street. Separate the polished black glass and stainless steel of
     // the Express from recessed timber sashes on earlier, narrower plots.
     // Westminster. Ashlar blocks, patinated copperwork, dials and painted iron.
+    // The equipment drum, restaurant and Centre Point have very different
+    // glazing. Expose one room at a time behind the actual moulded frames.
+    if (m >= 239) {
+        if (m == 239 || m == 245) {
+            bool diner = m == 245;
+            float slope = max(.2,abs(dot(n,d)));
+            float depth = diner ? 2.9 : 1.85;
+            float2 uv = st + float2(dot(float2(n.y,-n.x),d.xy),d.z)*depth/slope;
+            float slot = fract(uv.x*.455);
+            float3 pane = diner ? float3(.087,.132,.151) : float3(.048,.102,.13);
+            float bay = hash(float2(floor(uv.x*.455),floor(p.z*.303)),id);
+            float room = smoothstep(.02,.08,slot)*smoothstep(.02,.08,1.-slot);
+            float shade = (1.-.43*step(.77,fract(uv.y*3.5))*fine);
+            float glow = room * shade * (diner ? .025+.42*smoothstep(.32,.93,bay) : .009+.16*smoothstep(.83,.95,bay));
+            float band = fract(uv.y * .294);
+            glow *= mix(1.,.29,smoothstep(.74,.81,band));
+            a.albedo = pane * (.61+.36*bay);
+            a.emission = mix(float3(1.,.60,.286),float3(.46,.74,1.),diner ? .04 : bay)*glow*l.dusk;
+            a.glass = (diner ? .37:.52) * (1.-.55*l.dusk*glow);
+            a.rough = .09;
+        } else if (m == 244) {
+            float2 q = p.xy - float2(-3769.82,1278.65);
+            float u = atan2(q.y,q.x);
+            float lamp = .64+.29*cos(6.*u-1.1*p.z);
+            float dots = (1.-smoothstep(.24,.52,length(fract(float2(u*136.,p.z*14.))-.5)));
+            a.albedo = float3(.032,.022,.066);
+            a.emission = mix(float3(.026,.016,.091),float3(.115,.026,.155),lamp)*
+                (.34+.45*l.dusk)*mix(.71,dots,fine);
+        } else if (m == 246 || m == 247) {
+            a.albedo = m==246 ? float3(.46,.013,.006):float3(.81,.786,.68);
+            a.emission = m==246 ? float3(2.94,.015,.003):float3(1.41,1.27,1.04)*l.dusk;
+        } else {
+            float grain = .89+.067*noise(tex*.87)+fine*(hash(floor(tex*39.),id)-.5)*.18;
+            a.albedo = (m==240 ? float3(.70,.719,.725) :
+                         m==241 ? float3(.355,.393,.422) :
+                         m==242 ? float3(.041,.048,.057) :
+                         float3(.674,.625,.531))*grain;
+            if (m==243) {
+                float stain = noise(float2(s*1.49,p.z*.153));
+                a.albedo *= .93+.085*stain;
+            } else {
+                a.glass = m == 242 ? .082:.146;
+                a.rough = .286;
+            }
+        }
+        return a;
+    }
     if (m >= 230) {
         float2 market = p.xy-float2(15.49,331.19);
         float2 avenue = float2(dot(market,float2(.96769,-.25215)),dot(market,float2(.25215,.96769)));
@@ -35,6 +82,11 @@ inline Finish bankSurface(float3 p, float3 n, float3 d, int m, uint id, float fp
             float u = inside.x, v = inside.y;
             float lum = .46+.54*hash(float2(floor(u*.39),floor(v*.26)),id);
             float3 tint = mix(float3(1.,.726,.41),float3(1.,.503,.226),hash(float2(id,3),13));
+            if (p.x < -2900. && p.y>80.) {
+                float mood = rand(id*11u);
+                tint = mix(tint,float3(.465,.69,.996),.68*smoothstep(.47,.92,mood));
+                lum *= .33+.63*smoothstep(.05,.67,rand(id/9u));
+            }
             float light = .256 + .26*noise(inside*.77);
             if (m == 231 && p.z<4.) {
                 float2 slot=float2(u*7.9,(v-.42)*2.32);

@@ -20,7 +20,10 @@ final class Stage: NSView {
     override func mouseDown(with e: NSEvent) {
         dragging = !app.click(convert(e.locationInWindow, from: nil))
     }
-    override func mouseUp(with e: NSEvent) { dragging = false }
+    override func mouseUp(with e: NSEvent) {
+        dragging = false
+        app.pilot.cadence = TurnCadence()
+    }
     override func mouseDragged(with e: NSEvent) {
         guard dragging else { return }
         if app.earlyHelp { app.hud.help = false }
@@ -142,7 +145,7 @@ final class CityApp: NSObject, NSApplicationDelegate, NSWindowDelegate {
            let index = sites.firstIndex(where: { $0.name == name }) {
             pilot.camera = sites[index].view
             pilot.anchor = index
-            if ["Mansion House", "No 1 Poultry", "The Ned", "Cheapside", "St Mary-le-Bow", "St Paul’s", "Ludgate Hill", "Fleet Street", "Parliament", "Big Ben"].contains(name) { r.light = 2 }
+            if ["BT Tower", "Mansion House", "No 1 Poultry", "The Ned", "Cheapside", "St Mary-le-Bow", "St Paul’s", "Ludgate Hill", "Fleet Street", "Parliament", "Big Ben"].contains(name) { r.light = 2 }
             hud.help = false
         }
         if let name = Bundle.main.object(forInfoDictionaryKey: "LondonOpeningView") as? String,
@@ -254,7 +257,14 @@ final class CityApp: NSObject, NSApplicationDelegate, NSWindowDelegate {
         switch k {
         case 48:
             let backwards = e.modifierFlags.contains(.shift)
-            let current = streetIndex ?? (backwards ? 0 : -1)
+            // Tab from the BT pin starts the walk north. Other pins keep
+            // the last walk in progress, or start at Leadenhall as before.
+            let current: Int
+            if pilot.anchor == 30, let first = streets.firstIndex(where: { $0.name == "Charing Cross Road" }) {
+                current = backwards ? 0 : first - 1
+            } else {
+                current = streetIndex ?? (backwards ? 0 : -1)
+            }
             street((current + (backwards ? -1 : 1) + streets.count) % streets.count)
             if let name = streetName { notify(name + "   ·   Tab for next street") }
         case 8: fly(10)
@@ -277,6 +287,7 @@ final class CityApp: NSObject, NSApplicationDelegate, NSWindowDelegate {
         case 41: fly(27)
         case 43: fly(28)
         case 47: fly(29)
+        case 39: fly(30)
         case 15: play()
         case 46: toggleMap()
         case 4: hud.hiddenAll.toggle()
@@ -414,7 +425,8 @@ final class CityApp: NSObject, NSApplicationDelegate, NSWindowDelegate {
         }
         let s = semaphore
         if let test = check { draw.addPresentedHandler { d in test.present(d.presentedTime) } }
-        r.render(pilot.camera, draw.texture, drawable: draw) { _ in s.signal() }
+        let view = pilot.cadence.view(pilot.camera, at: t)
+        r.render(view, draw.texture, drawable: draw) { _ in s.signal() }
         check?.step(self, t)
     }
 }

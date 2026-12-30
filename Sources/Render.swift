@@ -38,6 +38,17 @@ let streets = [
     Site("Shipwrights Arms", V(49, -583, 2.2), V(62, -595, 5.9), 53),
     Site("Old Fire Station", V(162, -629, 2), V(156, -616.2, 5.8), 61),
     Site("Tooley Street", V(149, -622, 2), V(88, -589, 3.5), 49),
+    Site("Charing Cross Road", V(-3105, 385, 2.3), V(-3130, 465, 4.8), 69),
+    Site("Foyles", V(-3132, 474, 2), V(-3145.7, 486, 6.4), 72),
+    Site("Centre Point", V(-3261, 657, 83), V(-3140, 693, 57), 65),
+    Site("St Giles", V(-3184, 700, 107), V(-3140, 694, 109), 40),
+    Site("Tottenham Court Road", V(-3273, 895, 2), V(-3264, 875, 3), 54),
+    Site("The Fitzroy Tavern", V(-3493, 943, 2), V(-3483, 967, 8.39), 69),
+    Site("Goodge Street", V(-3455, 1185, 2), V(-3467, 1180, 6), 64),
+    Site("Heal’s", V(-3492, 1237, 2), V(-3479, 1236, 6.25), 68),
+    Site("Howland Street", V(-3667, 1299, 2.2), V(-3742, 1243, 5.6), 60),
+    Site("The aerial galleries", V(-3809, 1294, 133), V(-3769.82, 1278.65, 123), 41),
+    Site("Above Fitzrovia", V(-3904, 1356, 166), V(-3769, 1278, 136), 43),
 ]
 let sites = [
     Site("The Shard", V(66, -1035, 236), V(-39, -366, 159), 33.6),
@@ -70,6 +81,7 @@ let sites = [
     Site("Big Ben", V(-2683, -1007, 32), V(-2782, -1032, 44), 57),
     Site("Parliament", V(-2548, -1016, 29), V(-2782, -1139, 29), 42),
     Site("London Eye", V(-2681, -826, 35), V(-2441, -735, 56), 42),
+    Site("BT Tower", V(-3913, 1379, 156), V(-3753, 1276, 125), 49),
 ]
 
 // Estimate pressure against the active display, including headroom for
@@ -134,8 +146,8 @@ final class Renderer {
         func field(_ name: String, _ channels: Int) throws -> MTLTexture {
             let bytes = try Data(
                 contentsOf: root.appendingPathComponent("Model/" + name + ".bin"), options: .mappedIfSafe)
-            let width = name == "lighting" ? 3200 : 1600
-            let height = name == "lighting" ? 2000 : 1600
+            let width = name == "lighting" ? 3600 : 1600
+            let height = name == "lighting" ? 2400 : 1600
             guard bytes.count == width * height * channels else { throw CocoaError(.fileReadCorruptFile) }
             let desc = MTLTextureDescriptor.texture2DDescriptor(
                 pixelFormat: channels == 4 ? .rgba8Unorm : .r8Unorm, width: width, height: height, mipmapped: false)

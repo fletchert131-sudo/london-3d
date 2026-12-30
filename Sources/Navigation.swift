@@ -27,6 +27,12 @@ struct Transfer {
         let track = elevated ? ease((t - shoulder) / (1 - 2 * shoulder)) : u
         v.eye = start.eye + (end.eye - start.eye) * track
         if elevated {
+            // The two flight corridors meet over the West End. Bend high
+            // cross-town routes inside that elbow before beginning descent.
+            if max(start.eye.y,end.eye.y) > 895 && distance > 820 {
+                let bend = V(-2790,566,0)
+                v.eye += (bend - (start.eye + end.eye) * 0.5) * (2 * track * (1-track))
+            }
             if t < 0.5 {
                 v.eye.z = start.eye.z + (lift - start.eye.z) * ease(t / 0.35)
             } else {
@@ -42,7 +48,33 @@ struct Transfer {
     }
 }
 
+// A 60 Hz trackpad can otherwise show each direction twice on a 120 Hz display.
+// The camera always has the full input. For a repeated stroke only, divide
+// one sample across two presents, never predicting past the pointer.
+struct TurnCadence {
+    private var step = XY.zero
+    private var previous = XY.zero
+    private var lastStroke = -1.0
+    private var lastFrame = -1.0
+
+    mutating func add(_ delta: XY) { step += delta }
+    mutating func view(_ pose: Viewpoint, at time: Double) -> Viewpoint {
+        defer { lastFrame = time }
+        guard step != .zero else { return pose }
+        defer { previous = step; step = .zero; lastStroke = time }
+        let gap = time - lastStroke
+        let dt = time - lastFrame
+        guard dt > 0, dt < 0.011, gap >= 0.013, gap <= 0.022, gap > 1.5 * dt,
+              dot(step, previous) > 0.8 * length(step) * length(previous) else { return pose }
+        var v = pose
+        let portion = min(0.5, Float(dt / gap))
+        v.look(-portion * step.x, -portion * step.y)
+        return v
+    }
+}
+
 final class Pilot {
+    var cadence = TurnCadence()
     var camera = sites[0].view
     var velocity = V.zero
     var keys = Set<UInt16>()
@@ -62,6 +94,7 @@ final class Pilot {
     var anchor: Int? = 0
     init(_ walls: Solids) { self.walls = walls }
     func stop() {
+        cadence = TurnCadence()
         velocity = .zero
         route = nil
         touring = nil
@@ -75,7 +108,9 @@ final class Pilot {
     func rotate(_ dx: Float, _ dy: Float) {
         takeControl()
         let rate = 0.0025 * camera.fov / 45
+        let pitch = camera.pitch
         camera.look(dx * rate, -dy * rate)
+        cadence.add(XY(dx * rate, camera.pitch - pitch))
     }
     func zoom(_ n: Float) {
         takeControl()
@@ -160,13 +195,15 @@ final class Pilot {
         desired.z += held(14) - held(12)
         let speed = slow ? 4.2 : min(70, 15 + camera.eye.z * 0.29) * (shift ? 3.4 : 1)
         desired *= speed / max(1, length(desired))
-        // Reach 90% speed in 96 ms and shed 90% in 61 ms, at either refresh rate.
-        velocity += (desired - velocity) * (1 - exp(-dt * (length_squared(desired) > 0 ? 24 : 38)))
-        if length_squared(velocity) < 0.0001 {
-            velocity = .zero
-            return
-        }
-        let delta = velocity * dt
+        // Integrate exponential acceleration over the whole tick. This keeps
+        // stopping distance independent of the refresh rate and avoids a
+        // movement spike on the first tick after waking the display.
+        if velocity == .zero && desired == .zero { return }
+        let response: Float = desired == .zero ? 75 : (slow ? 32 : 48)
+        let change = (desired - velocity) * (1 - exp(-dt * response))
+        let delta = desired * dt - change / response
+        velocity += change
+        if length_squared(velocity) < 0.0001 { velocity = .zero }
         let next = walls.moved(camera.eye, by: delta)
         if length(next - camera.eye - delta) > 0.003 { velocity = (next - camera.eye) / dt }
         camera.eye = next

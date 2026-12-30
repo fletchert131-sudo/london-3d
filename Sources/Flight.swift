@@ -77,18 +77,20 @@ struct CityMesh {
         let faces = try Data(contentsOf: dir.appendingPathComponent("city.faces.bin"), options: .mappedIfSafe)
         let rest = try Data(contentsOf: dir.appendingPathComponent("city.xyz.bin"), options: .mappedIfSafe)
         let tail = try Data(contentsOf: dir.appendingPathComponent("city.more.bin"), options: .mappedIfSafe)
+        let tags = try Data(contentsOf: dir.appendingPathComponent("city.tags.bin"), options: .mappedIfSafe)
         guard xyz.count >= 16, xyz.withUnsafeBytes({ raw in
             let w = raw.bindMemory(to: UInt32.self)
             let v = Int(w[1]), n = Int(w[2])
             return xyz.count == 16 + 12 * (v / 2) && rest.count == 12 * (v - v / 2)
-                && faces.count == 8 * n && tail.count == 8 * n
-                && max(xyz.count, rest.count, faces.count) < 100 * 1024 * 1024
+                && faces.count == 4 * (3 * n / 2) && tail.count == 4 * (3 * n - 3 * n / 2)
+                && tags.count == 4 * n
+                && max(xyz.count, rest.count, faces.count, tail.count, tags.count) < 100 * 1024 * 1024
         }) else { throw CocoaError(.fileReadCorruptFile) }
-        return try CityMesh(positions: xyz + rest, faces: faces + tail)
+        return try CityMesh(positions: xyz + rest, faces: faces + tail + tags)
     }
 
     init(positions: Data, faces: Data) throws {
-        let limit = 200 * 1024 * 1024
+        let limit = 300 * 1024 * 1024
         guard positions.count >= 16, positions.count < limit, faces.count < limit,
               positions.withUnsafeBytes({ raw in
                   let w = raw.bindMemory(to: UInt32.self)
@@ -99,7 +101,7 @@ struct CityMesh {
 
     init(_ bytes: Data) throws {
         let invalid = CocoaError(.fileReadCorruptFile)
-        guard bytes.count >= 16 && bytes.count < 400 * 1024 * 1024 else { throw invalid }
+        guard bytes.count >= 16 && bytes.count < 500 * 1024 * 1024 else { throw invalid }
         let (offset, triangles) = try bytes.withUnsafeBytes { raw -> (Int, Int) in
             let w = raw.bindMemory(to: UInt32.self)
             let n = Int(w[1]), t = Int(w[2])
@@ -202,8 +204,11 @@ final class Solids {
         for i in 1...n {
             let target = from + delta * (Float(i) / Float(n))
             var p = target + correction
-            p.x = max(-3400, min(806, p.x))
-            p.y = max(-1520, min(892, p.y))
+            // Keep the new street-height envelope over surveyed Fitzrovia.
+            let north = min(1, max(0, (-p.x - 2200) / 320))
+            let corner = min(1, max(0, (p.y - 450) / 190))
+            p.x = max(-3400 - 578*corner, min(806, p.x))
+            p.y = max(-1520, min(892 + 740*north, p.y))
             let axis = normalize(XY(120,290))
             let loc = XY(p.x-575,p.y+635)
             let offset = abs(dot(loc,XY(axis.y,-axis.x)))
@@ -214,9 +219,9 @@ final class Solids {
             // altitude ramp on the river and the other sides of the map.
             let fleet = min(max(0, 242 - abs(p.y - 435)) * 8.5, 1300)
             let extensionWest = min(max(0, (-p.x - 1390) * 6), 2720)
-            let west = max(fleet, extensionWest)
+            let west = max(fleet, extensionWest + 540 * corner)
             let south = min(extensionWest, 721)
-            let ramp = max(max(p.x, -p.x - west)-620, max(p.y-780,-p.y-743-south))
+            let ramp = max(max(p.x, -p.x - west)-620, max(p.y-780-757*north,-p.y-743-south))
             let outside = ramp * (1 - shoulder*span)
             let floor = max(1.75, min(132, outside * 0.52))
             p.z = max(floor, min(700, p.z))

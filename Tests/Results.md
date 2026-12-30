@@ -1,3 +1,26 @@
+# Fitzrovia · private preview · 30 December 2026
+
+The model has 14,025,866 triangles. Five mesh parts total 352,413,624 bytes. A fresh extract reproduced north.json. Regeneration reproduced the five parts, leaf atlas and lighting byte for byte. All four prior input files and all tagged Shard and Gherkin triangle positions and flags matched 1.9.
+
+The full check passed 3,720 directed flights at 42,480,845 clearance samples. All 22 street cameras passed, including 31 road segments in both directions between Charing Cross Road and Howland Street. The installed window exercised the BT Tower map pin, apostrophe shortcut, all 22 Tab views, prior controls and tour. Its 191.23 seconds covered 19,157 displayed frames at 2200 × 1237 on an M5 Pro. The median interval was 8.33 ms, p95 was 16.67 ms, ten exceeded 33.4 ms and the maximum was 41.67 ms.
+
+## Turning and flight
+
+Each 36-second replay used the same six starting views, 60 synthetic drags per second through the mouse handler, short forward taps and frequent reversals. All three ran in visible windows on the same machine. Distinct directions count displayed heading changes within each view, excluding camera jumps. The frame rate counts distinct positive presentation times. These measure different things.
+
+| Run in order | Displayed frames/s | Heading changes/s | Repeated headings | Longest gap |
+|---|---:|---:|---:|---:|
+| Preview A | 119.68 | 116.09 | 124 | 25.00 ms |
+| Public 1.9 | 113.04 | 59.83 | 1,907 | 25.00 ms |
+| Preview B | 116.30 | 112.18 | 143 | 16.67 ms |
+
+The preview splits a consistent turn across two frames only when the time between input samples is longer than a frame. It never advances past the input. The first sample and reversals are applied directly. A repeated step can finish one refresh later. This test does not establish a doubling in frame rate or an improvement to physical input latency.
+
+From idle, 30 synthetic single drags per build gave a median handler-to-display time of 16.14 ms in 1.9 and 16.57 ms in the preview. The 95th percentiles were 19.84 and 23.36 ms. These figures exclude hardware latency. Flight reaches 90% speed in about 48 ms and sheds 90% in about 31 ms in normal mode. Slow mode retains more gentle acceleration. The motion test passed recovery to native resolution for still views, mesh and saved photos. Occasional hitches remain.
+
+
+A separate replay at Charing Cross Road, Foyles, Centre Point, the Fitzroy Tavern, Goodge Street and BT Tower displayed 118.33 fps with 114.79 changes in heading per second. The longest interval was 16.67 ms. These particular views are new to the preview.
+
 # London 1.9 · London streets · 30 December 2026
 
 London 1.9 adds eleven street shortcuts but keeps the thirty landmark flights and existing limits. All 3,480 directed flight tests passed 37,971,010 clearance samples. Nine tour shots and 38 street segments passed, including both directions through the market. The mesh has 12,995,291 triangles. The four indexed mesh files total 324,772,560 bytes. A fresh regeneration matched those files, the lighting field and the leaf atlas byte for byte.
