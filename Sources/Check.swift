@@ -11,6 +11,7 @@ final class LiveCheck {
     var stage = 0
     var firstLegOffset = 0.0
     var begin = 0.0
+    private var oldPhotos = Set<URL>()
     var eye = V.zero
     init(_ path: String) { folder = URL(fileURLWithPath: path) }
     func present(_ t: Double, _ draw: Double, _ visible: Bool, _ step: Int) {
@@ -123,7 +124,9 @@ final class LiveCheck {
             require(a.r.showMesh)
             key(5, "g")
             require(!a.r.showMesh)
+            oldPhotos = Set(try! FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: nil))
             key(35, "p")
+            require(a.pendingPhoto, "Photo shortcut did not request a picture")
             // Exercise the standard four-light sequence even for a dusk preview.
             if a.r.light == 2 { key(37, "l"); key(37, "l") }
             let b = a.hud.buttons[0]
@@ -194,8 +197,17 @@ final class LiveCheck {
         case 2 where elapsed > 1.2:
             let photos =
                 (try! FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: nil)).filter
-            { $0.lastPathComponent.hasPrefix("London-") && $0.pathExtension == "png" }
-            require(photos.contains { NSImage(contentsOf: $0) != nil }, "No valid photo")
+            { !oldPhotos.contains($0) && $0.lastPathComponent.hasPrefix("London-") && $0.pathExtension == "png" }
+            // The keyboard shortcut schedules a render and PNG encoding on
+            // separate queues. Allow completion without delaying any flights.
+            if photos.isEmpty && elapsed < 3.0 { return }
+            require(photos.count == 1, "Expected one new photo")
+            let size = a.stage.layer3D.drawableSize
+            let data = try? Data(contentsOf: photos[0])
+            let bitmap = data.flatMap { NSBitmapImageRep(data: $0) }
+            require(bitmap?.pixelsWide == Int(size.width) && bitmap?.pixelsHigh == Int(size.height),
+                    "Missing or incorrectly sized photo")
+            print("New photo decoded at", Int(size.width), "x", Int(size.height))
             a.windowDidResignKey(Notification(name: NSWindow.didResignKeyNotification, object: a.window))
             require(a.pilot.route != nil, "Losing focus stopped the automated check")
             begin = now
