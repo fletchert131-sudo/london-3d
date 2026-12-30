@@ -70,6 +70,8 @@ def memorial(g, h):
 
 def streets(data, land, buildings):
     # Paved footways meet side streets at the back of each return.
+    import strand_road as local
+
     margin = roads.buffer(6.9, quad_segs=4)
     deck = rect(station(cross, cross.project(Point(-2588, -1012))), 0, 0, 271, 25.48)
     board = land.union(deck)
@@ -101,9 +103,10 @@ def streets(data, land, buildings):
     face(roads, 0.152, 104)
     face(roads.difference(roads.buffer(-0.225)), 0.157, 113)
     kerbs(roads.buffer(0.294, quad_segs=4).difference(roads).intersection(area))
+    bus_zones = unary_union(local.exclusions())
     for n in (0.312, 0.512):
         a = roads.buffer(-n, quad_segs=4)
-        face(a.difference(a.buffer(-0.092, quad_segs=4)), 0.166, 108)
+        face(a.difference(a.buffer(-0.092, quad_segs=4)).difference(bus_zones), 0.166, 108)
     prepare(roads)
     prepare(paved)
     busy = []
@@ -119,10 +122,14 @@ def streets(data, land, buildings):
         busy.append((p, r + 1.1))
         return True
 
+    local.channels(paved)
+    local.furnishings(paved, fit, boxphone)
     for p, w in routes:
         for j in range(5, int(p.length) - 4, 8):
+            if local.here(p, j) and min(abs(j - v) for v in local.CROSS) < 15:
+                continue
             g = station(p, j)
-            for y in ([0, -3.42, 3.42] if w > 7 else [0] if w > 4.12 else []):
+            for y in [0, -3.42, 3.42] if w > 7 else [0] if w > 4.12 else []:
                 slab = rect(g, 0, y, 2.66, 0.146)
                 if roads.contains(slab.buffer(0.69)):
                     face(slab, 0.171, 107)
@@ -153,6 +160,8 @@ def streets(data, land, buildings):
         if p in (bank, mall):
             continue
         for j in range(38, int(p.length) - 9, 123):
+            if local.here(p, j):
+                continue
             g = station(p, j)
             if not all(paved.contains(Point(g.p(0, s * (w + 0.96))[:2])) for s in [-1, 1]):
                 continue
@@ -240,6 +249,8 @@ def streets(data, land, buildings):
     print("West black cabs", cabs)
     for p, w in routes[:9]:
         for j in range(13, int(p.length), 47):
+            if local.here(p, j):
+                continue
             g = station(p, j)
             s = 1 if j % 2 else -1
             r = rect(g, 0, s * (w - 0.334), 0.701, 0.447)
@@ -270,6 +281,8 @@ def streets(data, land, buildings):
         (courts, [71]),
     ):
         for v in stops:
+            if local.here(p, v):
+                continue
             g = station(p, v)
             w = next(w for q, w in routes if q == p)
             if fit(g, 0, w + 2.12, 0.72):

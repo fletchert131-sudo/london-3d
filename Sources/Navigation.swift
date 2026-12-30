@@ -64,7 +64,9 @@ struct TurnCadence {
         defer { previous = step; step = .zero; lastStroke = time }
         let gap = time - lastStroke
         let dt = time - lastFrame
-        guard dt > 0, dt < 0.011, gap >= 0.013, gap <= 0.022, gap > 1.5 * dt,
+        // Short/long refresh pairs still carry a single 60 Hz sample.
+        // Accept an uneven pair only when there was an intervening draw.
+        guard dt > 0, dt < 0.0125, gap >= 0.012, gap <= 0.0255, gap - dt >= 0.0035,
               dot(step, previous) > 0.8 * length(step) * length(previous) else { return pose }
         var v = pose
         let portion = min(0.5, Float(dt / gap))
@@ -199,7 +201,7 @@ final class Pilot {
         // stopping distance independent of the refresh rate and avoids a
         // movement spike on the first tick after waking the display.
         if velocity == .zero && desired == .zero { return }
-        let response: Float = desired == .zero ? 75 : (slow ? 32 : 48)
+        let response: Float = desired == .zero ? (slow ? 75 : 112) : (slow ? 32 : 74)
         let change = (desired - velocity) * (1 - exp(-dt * response))
         let delta = desired * dt - change / response
         velocity += change

@@ -49,6 +49,12 @@ let streets = [
     Site("Howland Street", V(-3667, 1299, 2.2), V(-3742, 1243, 5.6), 60),
     Site("The aerial galleries", V(-3809, 1294, 133), V(-3769.82, 1278.65, 123), 41),
     Site("Above Fitzrovia", V(-3904, 1356, 166), V(-3769, 1278, 136), 43),
+    Site("Adelphi Theatre", V(-2664.438, -14.754, 2), V(-2660.228, 5.327, 7.4), 59),
+    Site("Vaudeville Theatre", V(-2613.421, 18.447, 2.1), V(-2622.138, 31.864, 9.1), 65),
+    Site("80 Strand", V(-2601.553, 36.89, 2), V(-2601.473, 20.247, 7), 62),
+    Site("Southampton Street stop", V(-2574.97, 56.546, 2), V(-2596.228, 41.542, 3.5), 60),
+    Site("Strand kiosks", V(-2710.798, -46.019, 2), V(-2662.742, -5.001, 5), 60),
+    Site("Strand crossing", V(-2739.223, -66.582, 1.86), V(-2760.989, -87.324, 3), 55),
     Site("Fitzroy Street", V(-3713, 1296, 2.2), V(-3727, 1306, 6), 68),
     Site("The Howland crossing", V(-3706, 1272, 1.58), V(-3696, 1262, 1.58), 67),
     Site("Maple Street", V(-3819, 1318, 2), V(-3840, 1319, 4.3), 69),
@@ -352,8 +358,13 @@ final class Renderer {
         if let dr = drawable {
             cb.present(dr)
             if moving {
+                // Include time spent waiting behind other GPU work. Counting
+                // only execution can keep the most costly tier active when
+                // the display is already missing frames. Ignore invalid times.
+                let queued = CACurrentMediaTime()
                 cb.addCompletedHandler { [weak self] c in
-                    let ms = (c.gpuEndTime - c.gpuStartTime) * 1000
+                    let ms = (c.gpuEndTime - min(queued, c.gpuStartTime)) * 1000
+                    guard c.gpuStartTime > 0, c.gpuEndTime > c.gpuStartTime else { return }
                     DispatchQueue.main.async { self?.observeMotion(milliseconds: ms) }
                 }
             }

@@ -62,6 +62,18 @@ final class Stage: NSView {
     }
 }
 
+// A control replay must never receive keyboard focus or raise a window,
+// including when AppKit delivers an in-process synthetic mouse click.
+private final class TestWindow: NSWindow {
+    var hiddenReplay = false
+    override var canBecomeKey: Bool { false }
+    override var canBecomeMain: Bool { false }
+    override func order(_ place: NSWindow.OrderingMode, relativeTo otherWin: Int) {
+        if place == .out { super.order(place, relativeTo: otherWin) }
+        else if !hiddenReplay { super.order(.below, relativeTo: 0) }
+    }
+}
+
 final class CityApp: NSObject, NSApplicationDelegate, NSWindowDelegate {
     let stage = Stage(), hud = Overlay()
     let r: Renderer, pilot: Pilot
@@ -75,7 +87,17 @@ final class CityApp: NSObject, NSApplicationDelegate, NSWindowDelegate {
     var earlyHelp = true
     // Leave the main thread free to collect input. Never queue another
     // outdated camera move behind a frame that is still rendering.
-    let semaphore = DispatchSemaphore(value: 1)
+    private var rendering = false
+    private var waitingForInputFrame = false
+
+    // A new stroke can land during an expensive still. Resume just that
+    // request when both resources are ready. Keep sustained motion paced
+    // by the display, even if more requests arrived while the GPU was busy.
+    private func resumeDraw() {
+        guard waitingForInputFrame, !rendering, available != nil, let link else { return }
+        tick(link)
+    }
+
     // Acquire one empty surface ahead on a worker. A congested compositor
     // must not hold up the main event queue. Camera state is read only at draw.
     private let surfaces = DispatchQueue(label: "London.drawable", qos: .userInteractive)
@@ -90,10 +112,12 @@ final class CityApp: NSObject, NSApplicationDelegate, NSWindowDelegate {
             DispatchQueue.main.async { [weak self] in
                 self?.available = drawable
                 self?.fetching = false
+                self?.resumeDraw()
             }
         }
     }
     var check: LiveCheck?
+    private(set) var controlsOnly = false
     private(set) var streetIndex: Int?
     var streetName: String? {
         guard let i = streetIndex, pilot.anchor == nil, pilot.touring == nil,
@@ -126,12 +150,15 @@ final class CityApp: NSObject, NSApplicationDelegate, NSWindowDelegate {
         menu.addItem(withTitle: "Hide London", action: #selector(NSApplication.hide(_:)), keyEquivalent: "h")
         menu.addItem(withTitle: "Quit London", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
         NSApp.mainMenu = main
-        let screen = NSScreen.main?.visibleFrame.size ?? NSSize(width: 1440, height: 900)
+        let testing = args.contains("--live-check")
+        let display = testing ? (NSScreen.screens.first { $0 != NSScreen.main } ?? NSScreen.main) : NSScreen.main
+        let screen = display?.visibleFrame.size ?? NSSize(width: 1440, height: 900)
         let w = min(1500, screen.width - 64, (screen.height - 60) * 16 / 9)
-        window = NSWindow(
+        let windowType: NSWindow.Type = testing ? TestWindow.self : NSWindow.self
+        window = windowType.init(
             contentRect: NSRect(x: 0, y: 0, width: w, height: w * 9 / 16),
             styleMask: [.titled, .resizable, .closable, .miniaturizable, .fullSizeContentView],
-            backing: .buffered, defer: false)
+            backing: .buffered, defer: false, screen: display)
         window.title = "London · The Shard and the City"
         window.titleVisibility = .hidden
         window.titlebarAppearsTransparent = true
@@ -174,10 +201,17 @@ final class CityApp: NSObject, NSApplicationDelegate, NSWindowDelegate {
         if let i = args.firstIndex(of: "--live-check") {
             check = LiveCheck(args[i + 1])
             window.ignoresMouseEvents = true
-            // Keep the automated timing window visible when another app has focus.
-            window.level = .floating
-            window.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .stationary]
-            window.orderFrontRegardless()
+            controlsOnly = args.contains("--controls-only")
+            (window as? TestWindow)?.hiddenReplay = controlsOnly
+            // One Space on one display. Stay below ordinary apps and out of
+            // window cycling. Presentation timings need a visible surface.
+            window.collectionBehavior = [.managed, .ignoresCycle]
+            window.isExcludedFromWindowsMenu = true
+            window.level = NSWindow.Level(rawValue: NSWindow.Level.normal.rawValue - 1)
+            if let area = display?.visibleFrame {
+                window.setFrameOrigin(NSPoint(x: area.midX - window.frame.width/2, y: area.midY - window.frame.height/2))
+            }
+            if !controlsOnly { window.orderBack(nil) }
         } else {
             window.makeKeyAndOrderFront(nil)
             NSApp.activate(ignoringOtherApps: true)
@@ -186,8 +220,13 @@ final class CityApp: NSObject, NSApplicationDelegate, NSWindowDelegate {
         resize()
         start = CACurrentMediaTime()
         lastReport = start
-        link = stage.displayLink(target: self, selector: #selector(tick))
+        if testing, let display {
+            link = display.displayLink(target: self, selector: #selector(tick))
+        } else {
+            link = stage.displayLink(target: self, selector: #selector(tick))
+        }
         link.preferredFrameRateRange = CAFrameRateRange(minimum: 60, maximum: 120, preferred: 120)
+        if controlsOnly { link.preferredFrameRateRange = CAFrameRateRange(minimum: 30, maximum: 60, preferred: 60) }
         link.add(to: .main, forMode: .common)
     }
     func resize() {
@@ -215,6 +254,7 @@ final class CityApp: NSObject, NSApplicationDelegate, NSWindowDelegate {
     }
     func windowWillClose(_ notification: Notification) {
         link?.invalidate()
+        link = nil
         NSApp.terminate(nil)
     }
     func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool { true }
@@ -393,7 +433,8 @@ final class CityApp: NSObject, NSApplicationDelegate, NSWindowDelegate {
     // The display link can slow down when nothing has moved for a while.
     // Submit the first camera change without waiting an extra display interval.
     func wakeForInput() {
-        if check == nil && r.settledFrames >= 12 && link != nil {
+        if check == nil && r.settledFrames >= 3 && link != nil {
+            waitingForInputFrame = true
             tick(link)
         }
     }
@@ -401,6 +442,7 @@ final class CityApp: NSObject, NSApplicationDelegate, NSWindowDelegate {
     @objc func tick(_ link: CADisplayLink) {
         let t = CACurrentMediaTime()
         if check == nil && (!window.isVisible || !window.occlusionState.contains(.visible)) {
+            waitingForInputFrame = false
             last = 0
             return
         }
@@ -413,6 +455,12 @@ final class CityApp: NSObject, NSApplicationDelegate, NSWindowDelegate {
             earlyHelp = false
         }
         if t > noticeUntil { hud.message = "" }
+        if controlsOnly, let check {
+            precondition(!window.isVisible && !window.isKeyWindow)
+            if pendingPhoto { pendingPhoto = false; photo() }
+            check.step(self, t)
+            return
+        }
         // Once the still view has converged, the compositor can keep it. No repeated
         // full-frame ray tracing while the user reads the map or leaves the window open.
         let mayIdle = check == nil && !hud.metrics && !pendingPhoto && !r.reset && r.settledFrames >= 48
@@ -441,7 +489,9 @@ final class CityApp: NSObject, NSApplicationDelegate, NSWindowDelegate {
             prepareSurface()
             return
         }
-        guard semaphore.wait(timeout: .now()) == .success else { return }
+        guard !rendering else { return }
+        waitingForInputFrame = false
+        rendering = true
         available = nil
         lastDraw = t
         frames += 1
@@ -458,13 +508,17 @@ final class CityApp: NSObject, NSApplicationDelegate, NSWindowDelegate {
             pendingPhoto = false
             photo()
         }
-        let s = semaphore
         if let test = check {
             let visible = window.occlusionState.contains(.visible), step = test.stage
             draw.addPresentedHandler { d in test.present(d.presentedTime, t, visible, step) }
         }
         let view = pilot.cadence.view(pilot.camera, at: t)
-        r.render(view, draw.texture, drawable: draw) { _ in s.signal() }
+        r.render(view, draw.texture, drawable: draw) { [weak self] _ in
+            DispatchQueue.main.async { [weak self] in
+                self?.rendering = false
+                self?.resumeDraw()
+            }
+        }
         prepareSurface()
         check?.step(self, t)
     }

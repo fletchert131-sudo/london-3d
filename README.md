@@ -1,4 +1,10 @@
-# London · Tower lights
+# London · Strand preview
+
+This working build adds six street views between Above Fitzrovia and Fitzroy Street. The local review app opens at **Adelphi Theatre** at dusk. **Tab** continues to the Vaudeville, 80 Strand, Southampton Street stop, the kiosks and the crossing. The default build opens at the Shard. The downloads below are the earlier 1.11 release.
+
+The new street is inside the existing map. The [Adelphi](https://historicengland.org.uk/listing/the-list/list-entry/1264304), [Vaudeville](https://historicengland.org.uk/listing/the-list/list-entry/1264459) and [80 Strand entrance](https://studiopdp.com/eighty-strand) use individual designs. The last covers the street frontage only. Plot boundaries and shop names draw on OpenStreetMap. The interiors, metalwork, signs, roof plant, light patterns and exact pavement fittings are interpretations. Occupiers may change.
+
+## Tower lights
 
 **London 1.11** includes the full model from the Shard to Parliament and BT Tower. Start at the Shard, press **apostrophe** to fly to the tower and press **L** twice for dusk.
 
@@ -42,7 +48,7 @@ Manual flight accelerates and stops more quickly. With a 120 Hz display and a st
 
 ![Looking up through the crossing of Leadenhall Market](Gallery/Market.jpg)
 
-Press **Tab** to step through 28 views. **Shift Tab** takes you back. Drag, turn and fly from any of them. From a fresh start at the Shard, the first stop is Leadenhall Market.
+Press **Tab** to step through 34 views. **Shift Tab** takes you back. Drag, turn and fly from any of them. From a fresh start at the Shard, the first stop is Leadenhall Market.
 
 Fly under the [Gracechurch Street entrance](https://historicengland.org.uk/listing/the-list/list-entry/1286182) into Leadenhall Market. Follow the painted iron columns to the central clock faces and look up at the [octagonal crossing](https://programme.openhouse.org.uk/listings/3348). The church fronts on Cornhill belong to [St Peter’s](https://www.londonparishclerks.com/Parishes-Churches/Individual-Parish-Info/St-Peter-upon-Cornhill) and [St Michael’s](https://historicengland.org.uk/listing/the-list/list-entry/1286688).
 
@@ -239,7 +245,7 @@ Try **Tour** for nine camera moves in the selected light. The film above follows
 
 ## Inside the model
 
-The scene packs 14,216,211 triangles into an indexed mesh. Python builds the geometry. Swift loads the packed data and Metal traces rays through the scene. At Tower Bridge you can follow the road through both arches. The height limit near the edge of the map eases over the bridge, while the stonework still blocks the camera.
+The scene packs 14,211,311 triangles into an indexed mesh. Python builds the geometry. Swift loads the packed data and Metal traces rays through the scene. At Tower Bridge you can follow the road through both arches. The height limit near the edge of the map eases over the bridge, while the stonework still blocks the camera.
 
 * [The landmarks](Tools/landmarks.py) include the Shard’s overlapping blades, the Gherkin’s staggered triangular glazing and six dark spirals, the braces on the Leadenhall Building, the sky garden at 20 Fenchurch Street and the Scalpel's angled roof. [Stepped towers](Tools/centre.py) combine several surveyed outlines. The [station and river](Tools/detail.py) use custom geometry.
 * [Tower Bridge](Tools/bridge.py) has octagonal turrets, separate suspension chords, two high walkways and open road arches. [HMS Belfast](Tools/belfast.py) has a hull built from cross sections, lattice masts, four main gun turrets, deck lighting, two funnels and a gangway to the south bank. She stays moored. Reference photographs from [Tower Bridge](https://www.towerbridge.org.uk/stories/top-facts-of-tower-bridge), [Rafael Viñoly Architects](https://www.rvapc.com/works/20-fenchurch-street/) and [Imperial War Museums](https://www.iwm.org.uk/visits/hms-belfast) informed the forms.
@@ -258,7 +264,7 @@ The prepared model, light field, leaf masks and sky program are included. Build 
 open London.app
 ```
 
-For the camera and collision checks, run `./check.sh`. To exercise the installed window, run `London.app/Contents/MacOS/London --live-check .build/window-check`. It drives its own window, writes the test image and timing report there, then closes. For a still use `London.app/Contents/MacOS/London --photo 1 1920 0 .build/view.png`. The arguments are view, width, lighting index and output file. View 10 corresponds to key 0 with 11 for C, 12 for B, 19 for I and 20 for V. Views 21 to 30 run from Royal Courts to the London Eye. Use 31 for BT Tower. Lights run from 0 for sunset to 3 for night. The optional `./capture.sh` streams the in-app tour to FFmpeg for a 1080p60 MP4.
+For the camera and collision checks, run `./check.sh`. Run `London.app/Contents/MacOS/London --live-check .build/controls --controls-only` to exercise navigation, the map and a photo without displaying a window. The hidden run reports no frame timings. For presentation timestamps omit `--controls-only`. The timing window stays behind your apps on one desktop and ignores clicks. Occlusion can affect those measurements. For a still use `London.app/Contents/MacOS/London --photo 1 1920 0 .build/view.png`. The arguments are view, width, lighting index and output file. View 10 corresponds to key 0 with 11 for C, 12 for B, 19 for I and 20 for V. Views 21 to 30 run from Royal Courts to the London Eye. Use 31 for BT Tower. Lights run from 0 for sunset to 3 for night. The optional `./capture.sh` streams the in-app tour to FFmpeg for a 1080p60 MP4.
 
 The [renderer](Sources/Render.swift) reduces the ray grid during movement in large windows. It restores native sampling at rest and for photographs. During movement the renderer alternates ambient lighting samples between frames and keeps the same buffers through brief gaps in mouse input. [Response.swift](Tests/Response.swift) tests interrupted drags, braking and recovery of native resolution. Run the [GPU pan test](Tests/Bench.swift) with and without `--native` to compare both modes.
 

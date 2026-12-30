@@ -44,6 +44,7 @@ import simd
         var top: Float = 0
         var returns = Set<Int>()
         var localSurfaces = Set<Int>(), towerLights = 0
+        var strandSurfaces = Set<Int>(), marquees = Set<Int>()
         var leaves = 0
         var branches = 0
         var taxiGlass = 0, westBusGlass = 0, westCabGlass = 0
@@ -84,6 +85,13 @@ import simd
                 }
                 if f.b.w == 1610 { exchange.insert(Int(f.material)) }
             case 248...255:
+                if (-2830 ... -2500).contains(f.A.x) && (-168...123).contains(f.A.y) {
+                    strandSurfaces.insert(Int(f.material))
+                    if f.material == 253 && (58101...58102).contains(Int(f.b.w)) {
+                        marquees.insert(Int(f.b.w))
+                    }
+                    break
+                }
                 localSurfaces.insert(Int(f.material))
                 precondition((-3920 ... -3540).contains(f.A.x) && (1170...1400).contains(f.A.y))
                 if f.material == 253 && f.b.w == 3117 {
@@ -100,6 +108,8 @@ import simd
             }
         }
         precondition(abs(2 * radius - 56.15) < 0.02 && abs(2 * lens - 2.4) < 0.01 && glazing == 86 * 144)
+        precondition(marquees == [58101, 58102] && strandSurfaces == Set(253...255))
+        print("Two Strand marquees and local finishes passed")
         precondition(localSurfaces == Set(248...255) && towerLights >= 12)
         print(towerLights, "BT Tower luminaire faces and eight local materials passed")
         precondition(leaves > 170000 && branches > 150000)

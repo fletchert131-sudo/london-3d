@@ -77,7 +77,11 @@ def plots(data, polys, tree):
         ("FINE BOOKS", press.NAVY, 0),
         ("BRASSERIE", press.CLARET, 7),
     ]
+    import strand_blocks
+
     for (i, r, h, l), q in zip(data["plots"], polys):
+        if strand_blocks.theatre(i, q, h):
+            continue
         if i == 41117907:
             import point
             point.draw()

@@ -758,6 +758,16 @@ inline Finish bankSurface(float3 p, float3 n, float3 d, int m, uint id, float fp
             float2 delta = p.xy-float2(-3698.32,1276.63);
             q = float2(dot(delta,float2(.830,.558)),dot(delta,float2(-.558,.830)));
         }
+        // Project into the three straight runs of the Strand. Stone joints
+        // run with the kerb. Road repairs share the same surveyed direction.
+        bool strandBlock = p.x > -2810. && p.x < -2516. &&
+            abs(p.y - (p.x+2643.)*.713 - 4.) < 24.;
+        if (strandBlock) {
+            float2 axis = p.x < -2697. ? float2(.768,.64) :
+                          p.x < -2643. ? float2(.818,.576) : float2(.839,.545);
+            float2 delta = p.xy - (p.x < -2697. ? float2(-2697.,-34.) : float2(-2643.,4.));
+            q = float2(dot(delta,axis) - (p.x < -2697. ? 66. : 0.),dot(delta,float2(-axis.y,axis.x)));
+        }
         float patch=layers(q*.29), grain=noise(q*41.);
         float wear=noise(q*5.3)*.16 + (grain-.5)*.29*fine;
         float track=pow(abs(cos((q.y+.23*q.x+.23*noise(q*.26))*1.94)),6.);
@@ -771,7 +781,7 @@ inline Finish bankSurface(float3 p, float3 n, float3 d, int m, uint id, float fp
         }
         if (m==104 && fp<.23) {
             // Repairs sit within the aggregate and fade out before they alias.
-            float2 slab = (towerBlock ? q : p.xy)*float2(.339,.267);
+            float2 slab = ((towerBlock || strandBlock) ? q : p.xy)*float2(.339,.267);
             float patchwork = hash(floor(slab),17);
             float edge = max(gridLine(slab.x,.006,fp*.22),gridLine(slab.y,.006,fp*.188));
             float mark = (1.-smoothstep(.055,.23,fp))*smoothstep(.869,.888,patchwork);
@@ -792,6 +802,16 @@ inline Finish bankSurface(float3 p, float3 n, float3 d, int m, uint id, float fp
             a.emission = a.albedo*l.dusk*float3(.067,.071,.088);
             a.glass = .011 + (.041+.105*l.dusk)*dark;
         }
+        if (strandBlock && m==104) {
+            // Two worn wheel paths on each carriageway, darker at the gullies.
+            float across = abs(q.y) + .13*(noise(q*.63)-.5);
+            float wearBand = 1.-smoothstep(.11,.56,abs(abs(across-2.63)-.81));
+            float edge = smoothstep(4.1,5.33,across);
+            float wet = smoothstep(.56,.724,patch + wear*.21 + edge*.117);
+            a.albedo *= (1.17 + fine*.32*(grain-.5))*(1.-.127*wearBand-.24*edge-.094*wet);
+            a.glass=.009+.003*wearBand+wet*(.054+.095*l.dusk);
+            a.emission=a.albedo*float3(.087,.087,.115)*l.dusk;
+        }
         if (m==104 && id==65518) {
             a.albedo *= .651+.13*noise(p.xy*7.);
             a.glass *= .763;
@@ -805,6 +825,7 @@ inline Finish bankSurface(float3 p, float3 n, float3 d, int m, uint id, float fp
             float slab=hash(cell,13);
             float3 base=m==105 ? float3(.364,.34,.302) : m==106 ? float3(.368,.367,.348) : float3(.147,.145,.136);
             if (m==113)base=float3(.109,.113,.121);
+            if (strandBlock) slab=hash(floor(cell),13);
             float w=.59+.249*slab+.224*patch+.072*noise(q*12.)+wear*.56;
             a.albedo=base*w*(1.-joint*.59);
             a.glass=(.036+(.051+.16*l.dusk)*puddle)*(.61+.39*slab)*(1.-.94*joint);
@@ -813,7 +834,7 @@ inline Finish bankSurface(float3 p, float3 n, float3 d, int m, uint id, float fp
             float soot=noise(p.xy*float2(3.11,2.3));
             a.albedo*=.711+.262*soot+.137*grain;
         }
-        if (towerBlock && (m==105 || m==106 || m==111 || m==113)) {
+        if ((towerBlock || strandBlock) && (m==105 || m==106 || m==111 || m==113)) {
             a.glass *= .279+.257*smoothstep(.55,.7,patch);
             a.emission = a.albedo*l.dusk*float3(.036,.039,.054);
         }

@@ -205,7 +205,7 @@ def storefront(g, w, depth, store, seed):
     if special:
         books.nameboard(g)
         books.lanterns(g)
-    else:
+    elif name:
         letters(
             g,
             name,
@@ -219,7 +219,7 @@ def storefront(g, w, depth, store, seed):
         )
     if awning:
         canopy(g, w, c)
-    if seed % 3 == 0 and not special and kind != 7:
+    if name and seed % 3 == 0 and not special and kind != 7:
         q = g.child(-0.73, -w * 0.428, pi / 2)
         q.block(0, -0.389, 3.526, 0.067, 1.465, 0.071, IRON)
         q.block(0, 0, 2.58, 0.09, 0.883, 0.776, c)
@@ -262,7 +262,7 @@ def storefront(g, w, depth, store, seed):
             block(g, 1.096, s * 0.358, 2.302, 0.65, 0.113, 0.069, c)
         elif span > 0.912:
             display(g.child(0.497, wy), min(span - 0.13, 2.235), kind, seed)
-            if not special and kind != 0:
+            if name and not special and kind != 0:
                 panel(g, depth - 0.044, wy, 1.312, span * 0.641, 1.413, c)
                 letters(g, name[0], depth - 0.084, wy, 1.641, 0.55, 0.669, CALICO)
         # Recess, threshold, brass handles and overlight.

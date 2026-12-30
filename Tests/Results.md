@@ -1,3 +1,23 @@
+# Strand study · 30 December 2026
+
+The private model adds six camera positions inside the existing boundary. Its 14,211,311 triangles include the two theatres, 80 Strand frontage and 26 other mapped plots. All 34 street positions and 3,720 route checks passed. The six source map files are unchanged.
+
+## Manual movement
+
+The same scripted input was passed to the public and preview pilots. At a height of 120 m, both reached 49.8 m/s. After 33 ms of forward input the preview reached 91.5% of that speed against 79.8% in 1.11. At 33 ms after release it retained 2.4% against 8.2%. The total stopping distance decreased from 0.66 m to 0.44 m at this speed. Both 60 and 120 Hz gave the same results. Precision mode retains its old response.
+
+For 240 pointer deltas alternating with short and long draws at 120 Hz, 478 of 480 simulated heading samples changed, up from 240. The start and reversal remain immediate. This checks camera logic. Display and device latency are separate.
+
+## Limits
+
+A held input can now resume once a busy render and its replacement surface are ready. Continuous turns follow display ticks. GPU budgeting includes time waiting for execution. Trials with two display buffers and retries on every missed draw gave inconsistent results, so neither is enabled.
+
+Desktop performance remains open. During successive runs with changing Mac load, the two public 36-second turn trials produced 119.83 and 81.54 distinct frames per second. A later test of this movement code, before switching the replay window to one desktop, recorded 44.60 frames per second and 42.28 ms median response to 30 synthetic drags. There is no evidence of a general frame rate gain. Physical trackpad latency was not measured.
+
+Use the hidden controls replay for routine verification. It consumes no desktop space and reports no frame timing. When a presentation measurement is needed, keep the timing window on one desktop behind normal work. Record visibility and load. Never force it onto other Spaces.
+
+---
+
 # London 1.11 · Tower lights · 30 December 2026
 
 Measurements use the approved tower preview. The public build opens at the Shard. The 31 pins and city bounds match 1.10. The model has 14,216,211 triangles. All seven outputs of the geometry generator matched a clean rebuild. The separate backdrop matches 1.10. All 28 street cameras and 3,720 journeys passed, with 42,480,845 clearance samples. The new checks cover the eight local materials, the gallery luminaires, the first movement after rest, a sustained overload and its recovery.

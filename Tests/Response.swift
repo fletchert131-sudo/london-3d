@@ -133,10 +133,37 @@ import QuartzCore
                 precondition(cadence.view(pose, at: hz + Double(j) / hz).yaw == pose.yaw)
             }
         }
+        // A 5.5 / 11.2 ms pair should remain smooth without predicting.
+        var varied = TurnCadence()
+        var previous = pose.yaw
+        for n in 0..<60 {
+            let move: Float = n < 30 ? 0.004 : -0.004
+            pose.look(move,0)
+            varied.add(XY(move,0))
+            let start = Double(n) / 60
+            let mid = varied.view(pose, at: start).yaw
+            if n == 0 || n == 30 { precondition(mid == pose.yaw) }
+            else {
+                precondition((mid - previous) * move > 0 && (pose.yaw - mid) * move > 0)
+            }
+            precondition(varied.view(pose, at: start + 0.0055).yaw == pose.yaw)
+            previous = pose.yaw
+        }
+        print("Variable frame intervals and immediate reversals passed")
         // Start high above the Thames with room to accelerate and brake.
         for hz: Float in [60,120] {
             p.stop()
             p.camera = Viewpoint(V(0,-430,120),V(40,-430,120),45)
+            p.keys.insert(13)
+            let ticks = Int(hz / 30)
+            for _ in 0..<ticks { p.update(1/hz) }
+            let launch = length(p.velocity)
+            precondition(launch > (15 + 120*0.29)*0.9)
+            p.keys.removeAll()
+            for _ in 0..<ticks { p.update(1/hz) }
+            precondition(length(p.velocity) < launch*0.03)
+            print(Int(hz),"Hz · 33ms launch",launch,"m/s · 33ms braking",length(p.velocity))
+            p.stop()
             p.keys.insert(13)
             for _ in 0..<Int(hz*0.15) { p.update(1/hz) }
             let speed = length(p.velocity)
@@ -145,6 +172,19 @@ import QuartzCore
             for _ in 0..<Int(hz*0.10) { p.update(1/hz) }
             precondition(length(p.velocity) < speed*0.03)
             print(Int(hz),"Hz · speed after 150 ms",speed,"m/s · after braking 100 ms",length(p.velocity))
+            p.stop()
+            p.keys.insert(13)
+            for _ in 0..<ticks { p.update(1/hz) }
+            p.keys = [1]
+            for _ in 0..<ticks { p.update(1/hz) }
+            precondition(dot(p.camera.forward, p.velocity) < -40)
+            p.stop()
+            p.slow = true
+            p.keys.insert(13)
+            for _ in 0..<ticks { p.update(1/hz) }
+            precondition(abs(length(p.velocity) - 4.2 * (1 - exp(-Float(32)/30))) < 0.001)
+            p.slow = false
+            print(Int(hz), "Hz · flight reversal and precision mode passed")
         }
         p.stop()
         p.camera = sites[0].view

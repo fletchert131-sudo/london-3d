@@ -39,7 +39,14 @@ final class LiveCheck {
                     with: type, location: a.stage.convert(p, to: nil), modifierFlags: [], timestamp: now,
                     windowNumber: a.window.windowNumber, context: nil, eventNumber: 0, clickCount: 1,
                     pressure: 0.5)!
-                a.window.sendEvent(e)
+                // AppKit discards mouse events for a hidden window. Drive
+                // the same responder without moving the system pointer.
+                if a.controlsOnly {
+                    if type == .leftMouseDown { a.stage.mouseDown(with: e) }
+                    else { a.stage.mouseUp(with: e) }
+                } else {
+                    a.window.sendEvent(e)
+                }
             }
         }
         func capture(_ name: String) {
@@ -248,6 +255,13 @@ final class LiveCheck {
                 }
                 require(a.pilot.anchor == i + 1)
                 stage += 1
+                return
+            }
+            if a.controlsOnly {
+                captures.sync {}
+                print("Hidden control replay passed. No visible or key window, no frame timing.")
+                a.link.invalidate()
+                NSApp.terminate(nil)
                 return
             }
             lock.lock()

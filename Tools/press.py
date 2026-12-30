@@ -196,6 +196,7 @@ def elevation(g, w, h, levels, k, style):
 
 
 def frontage(i, p, h, l, way, obstacles):
+    from strand_blocks import WALLS, upper, EIGHTY, eighty
     # Normal points inward. Treat windows on side elevations separately.
     sides = []
     returns = []
@@ -218,19 +219,33 @@ def frontage(i, p, h, l, way, obstacles):
     style = 0 if i == 60890308 else 2 if i == 60186067 else 4 if i == 161420190 else i % 6
     levels = min(7, max(2, (l - 1) if l else round((h - 5.27) / 3.523)))
     h = round(max(5.98 + levels * 3.11, min(h, 5.86 + levels * 4.053)), 2)
-    prism(p, 5.118, h, palette[style], 2420 + i % 492, SLATE)
+    plan = WALLS.get(i)
+    if i == EIGHTY:
+        h, levels, style = 32, 6, 2
+    prism(p, 5.118, h, plan[0] if plan else palette[style], 2420 + i % 492, SLATE)
     for w, g in returns:
         side_street(g, w, h, levels, i, style, obstacles)
     cuts = []
     for index, (w, g) in enumerate(sorted(sides, key=lambda item: -item[0])):
+        if i == EIGHTY:
+            cuts.append(eighty(g, w, h, index == 0))
+            continue
         count = max(1, round(w / (7.709 if w > 13 else 9.21)))
         if i in tenants and w < 14:
             count = 1
+        tenancy = None
+        if plan:
+            tenancy = plan[2]
+            if index:
+                tenancy = [("THE PORT HOUSE", IRON, 7)] if i == 99952225 else [("", BOTTLE, 6)]
+            count = len(tenancy)
         for j in range(count):
             u = w / count
             f = g.child(0, w / 2 - (j + 0.5) * u)
             named = i in tenants and index == 0 and j == 0
             store = tenants[i] if named else shoptypes[(i // 7 + j * 5 + index * 3) % len(shoptypes)]
+            if tenancy:
+                store = tenancy[j]
             seed = i + 97 * j
             cuts.append(
                 Polygon(
@@ -255,7 +270,11 @@ def frontage(i, p, h, l, way, obstacles):
                             IRON,
                         )
             units.append((store[0], f.p(0, 0), round(f.a, 5), u))
-        elevation(g, w, h, levels, i, style)
+        if plan:
+            drawn = upper(g, w, h, levels, i)
+            print("Strand wall", i, index, len(tenancy), drawn)
+        else:
+            elevation(g, w, h, levels, i, style)
     for r in pieces(p.difference(unary_union(cuts))):
         prism(r, 0.01, 5.12, SHADE, i)
 
