@@ -150,15 +150,13 @@ def write_indexed(faces, path):
     # Chunks share the same LND2 layout and validated vertex table.
     assert np.array_equal(pos[idx.ravel()].view("V12").ravel(), keys)
     v, n = len(pos), len(idx)
-    assert max(16 + 12 * (v - v//2), 6 * n + 2) < 100 * 1024**2
+    assert max(16 + 12 * ((v + 2)//3), 4 * n) < 100 * 1024**2
     with open(path, "wb") as stream:
         stream.write(struct.pack("<4sIII", b"LND2", v, n, 0))
-        pos[:v//2].tofile(stream)
-    pos[v//2:].tofile(path.with_suffix(".xyz.bin"))
-    index = idx.reshape(-1)
-    # Split on a UInt32 boundary. The assembled LND2 byte stream stays unchanged.
-    split = len(index) // 2
-    index[:split].tofile(path.with_suffix(".faces.bin"))
-    index[split:].tofile(path.with_suffix(".more.bin"))
+        pos[:v//3].tofile(stream)
+    pos[v//3:2*v//3].tofile(path.with_suffix(".xyz.bin"))
+    pos[2*v//3:].tofile(path.with_suffix(".end.bin"))
+    for k, part in enumerate(("faces", "more", "last")):
+        idx.ravel()[k*n:(k+1)*n].tofile(path.with_suffix("." + part + ".bin"))
     meta.astype("<u4").tofile(path.with_suffix(".tags.bin"))
     print("Indexed mesh:", v, "positions,", n, "triangles,", 16+12*v+16*n, "bytes")

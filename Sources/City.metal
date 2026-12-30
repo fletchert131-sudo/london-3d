@@ -284,12 +284,41 @@ __attribute__((noinline)) Finish building(float3 p, float3 n, float3 d, int m, u
         Finish sign={tone*.35,tone*grain*(.78+.57*l.dusk),.05,.37};
         return sign;
     }
+    if (m==87) {
+        Finish enamel={float3(.186,.425,.536),float3(0.),.012,.34};
+        return enamel;
+    }
+    if (m == 27 || m == 28 || m == 209 || m == 40 || (m >= 42 && m <= 49)) {
+        float2 uv = p.xy + float2(.47,-.73)*p.z;
+        float mottling = noise(uv * 4.28);
+        float close = 1. - smoothstep(.011,.16,fp);
+        float grit = close*(noise(uv * 33.)-.5);
+        float3 albedo = float3(.057,.164,.036);
+        if (m==27 || m==28) {
+            float shine=.39+.53*mottling+.24*grit;
+            Finish spray={float3(.61,.756,.766),float3(.6,.81,.93)*shine*(.47-.31*l.dusk),0.,.16};
+            if(m==28) spray.albedo*=.45;
+            return spray;
+        }
+        if(m==209) albedo=mix(float3(.18,.197,.122),float3(.55,.502,.38),smoothstep(.31,.7,mottling));
+        if(m==40) albedo=float3(.415,.352,.244)*(.8+.37*noise(p.xy*.315)+.49*grit);
+        if(m==43) albedo=float3(.842,.019,.041);
+        if(m==44) albedo=float3(.99,.531,.037);
+        if(m==45) albedo=float3(.92,.826,.67);
+        if(m==46) albedo=float3(.307,.087,.611);
+        if(m==47) albedo=float3(.103,.066,.038);
+        if(m==48) albedo=float3(.034,.1,.029)*(.82+.29*n.z);
+        if(m==49) albedo=float3(.184,.276,.094);
+        albedo *= .737+.5*mottling+.316*grit;
+        Finish planting={albedo,albedo*((m>=43 && m<=46) ? .113:.015),0.,.82};
+        return planting;
+    }
     if (m >= 104) return bankSurface(p,n,d,m,id,fp,l);
     Finish a = {float3(.25), float3(0), 0., .5};
     if (m==2 && id==59201u) {
         float ripple=noise(p.xy*float2(1.41,7.5))*.09+noise(p.xy*.75)*.13;
         a.albedo=float3(.034,.124,.132)*(.63+2.47*ripple);
-        a.glass=.37+ripple;
+        a.glass=.29+ripple;
         a.rough=.065;
         return a;
     }
@@ -722,8 +751,16 @@ __attribute__((noinline)) Finish building(float3 p, float3 n, float3 d, int m, u
             a.albedo *= (.78 + .23 * spots + .19 * noise(p.xy * 1.65)) * (1. - .46 * seam);
         }
     }
-    if (m == 2)
-        a.albedo = float3(.085, .14, .056) * (.54 + .83 * noise(p.xy * .22));
+    if (m == 2) {
+        float2 uv=p.xy;
+        float coarse=noise(uv*.019);
+        float fine=1.-smoothstep(.015,.21,fp);
+        float lawn=sin(dot(uv,float2(.214,.625))+.2*coarse);
+        float3 grass=mix(float3(.047,.107,.035),float3(.228,.284,.081),smoothstep(.16,.84,coarse));
+        float cut=.89+.23*noise(uv*.34)+.052*lawn;
+        float grain=fine*(.57*(noise(uv*28.)-.5)+.27*(noise(uv*8.)-.5));
+        a.albedo=grass*(cut+grain);
+    }
     if (m == 69) {
         float bark = layers(p.xy * 6.37 + p.z * .735);
         a.albedo = mix(float3(.059, .047, .035), float3(.378, .329, .247), smoothstep(.38, .71, bark));
@@ -1075,6 +1112,12 @@ inline float3 city(float3 eye, float3 d, World world, FaceTable faces, thread co
     }
     if (f.glass > .015) {
         float3 n = N;
+        if(m==2 && id==59201u) {
+            float2 flow = p.xy * float2(1.36,5.2) + noise(p.xy*.34);
+            float2 ripples = float2(noise(flow),noise(flow.yx+31.))-.5;
+            ripples += .33*(float2(noise(flow*3.2),noise(flow*3.2-12.))-.5);
+            n = normalize(N+float3(ripples * (.018+.038*(1.-smoothstep(.013,.33,fp))),0.));
+        }
         if (m == 16) {
             float2 delta = p.xy - float2(289.5, 503.5);
             float h = saturate((p.z - 70.) / 110.);

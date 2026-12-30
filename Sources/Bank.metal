@@ -768,6 +768,12 @@ inline Finish bankSurface(float3 p, float3 n, float3 d, int m, uint id, float fp
             float2 delta = p.xy - (p.x < -2697. ? float2(-2697.,-34.) : float2(-2643.,4.));
             q = float2(dot(delta,axis) - (p.x < -2697. ? 66. : 0.),dot(delta,float2(-axis.y,axis.x)));
         }
+        bool aligned = id >= 61000u && id <= 61360u;
+        if (aligned) {
+            float angle = float(id-61000u)*.00872664626;
+            float2 axis = float2(cos(angle),sin(angle));
+            q=float2(dot(p.xy,axis),dot(p.xy,float2(-axis.y,axis.x)));
+        }
         float patch=layers(q*.29), grain=noise(q*41.);
         float wear=noise(q*5.3)*.16 + (grain-.5)*.29*fine;
         float track=pow(abs(cos((q.y+.23*q.x+.23*noise(q*.26))*1.94)),6.);
@@ -848,6 +854,19 @@ inline Finish bankSurface(float3 p, float3 n, float3 d, int m, uint id, float fp
         if (id==2060) {
             a.glass*=m==104?.613:.39;
             if(m!=104)a.albedo*=float3(.76,.81,.87);
+        }
+        if (p.x < -740. && (m==104 || m==105 || m==106 || m==111 || m==113)) {
+            // Wet aggregate collects in low spots, dull stone between. Skip
+            // tracing a second city ray where the reflection is imperceptible.
+            float pool=smoothstep(.521,.714,patch+.131*wear+.061*noise(q*1.94));
+            if(m==104) {
+                a.glass = (.007+.005*track)+pool*(.036+.098*l.dusk);
+                if(id==59200u) a.glass*=.58;
+                a.albedo*=1.05-.16*pool;
+            } else {
+                a.glass *= .105+.54*pool;
+                if(m==113) a.glass += .028*pool;
+            }
         }
         if (m==107 || m==108){
             float paint=smoothstep(.286,.474,.39*patch+.33*noise(p.xy*8.)+.28*grain);

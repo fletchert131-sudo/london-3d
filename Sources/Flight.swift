@@ -71,26 +71,48 @@ struct CityMesh {
 
     // Keep each part below 100 MiB. Validate all lengths against the header
     // before joining the shared positions and triangle records for Metal.
-    static func load(_ root: URL) throws -> CityMesh {
+    static func load(_ root: URL, join: (([Data], Int) throws -> Data)? = nil) throws -> CityMesh {
         let dir = root.appendingPathComponent("Model")
-        let xyz = try Data(contentsOf: dir.appendingPathComponent("city.bin"), options: .mappedIfSafe)
-        let faces = try Data(contentsOf: dir.appendingPathComponent("city.faces.bin"), options: .mappedIfSafe)
-        let rest = try Data(contentsOf: dir.appendingPathComponent("city.xyz.bin"), options: .mappedIfSafe)
-        let tail = try Data(contentsOf: dir.appendingPathComponent("city.more.bin"), options: .mappedIfSafe)
-        let tags = try Data(contentsOf: dir.appendingPathComponent("city.tags.bin"), options: .mappedIfSafe)
-        guard xyz.count >= 16, xyz.withUnsafeBytes({ raw in
-            let w = raw.bindMemory(to: UInt32.self)
-            let v = Int(w[1]), n = Int(w[2])
-            return xyz.count == 16 + 12 * (v / 2) && rest.count == 12 * (v - v / 2)
-                && faces.count == 4 * (3 * n / 2) && tail.count == 4 * (3 * n - 3 * n / 2)
-                && tags.count == 4 * n
-                && max(xyz.count, rest.count, faces.count, tail.count, tags.count) < 100 * 1024 * 1024
-        }) else { throw CocoaError(.fileReadCorruptFile) }
-        return try CityMesh(positions: xyz + rest, faces: faces + tail + tags)
+        let limit = 100 * 1024 * 1024
+        let last = FileManager.default.fileExists(atPath: dir.appendingPathComponent("city.last.bin").path)
+        let end = FileManager.default.fileExists(atPath: dir.appendingPathComponent("city.end.bin").path)
+        guard last == end else { throw CocoaError(.fileReadCorruptFile) }
+        let parts = last ? 3 : 2
+        let names = parts == 3
+            ? ["city.bin","city.xyz.bin","city.end.bin","city.faces.bin","city.more.bin","city.last.bin","city.tags.bin"]
+            : ["city.bin","city.xyz.bin","city.faces.bin","city.more.bin","city.tags.bin"]
+        var chunks = [Data]()
+        var expected = [Int]()
+        for (i,name) in names.enumerated() {
+            let data = try Data(contentsOf: dir.appendingPathComponent(name), options: .mappedIfSafe)
+            guard data.count >= (i == 0 ? 16 : 0), data.count < limit else { throw CocoaError(.fileReadCorruptFile) }
+            if i == 0 {
+                data.withUnsafeBytes { raw in
+                    let w = raw.bindMemory(to: UInt32.self)
+                    let v = Int(w[1]), n = Int(w[2])
+                    for k in 0..<parts {
+                        expected.append((k == 0 ? 16 : 0) + 12 * (v*(k+1)/parts - v*k/parts))
+                    }
+                    for k in 0..<parts {
+                        expected.append(4 * (3*n*(k+1)/parts - 3*n*k/parts))
+                    }
+                    expected.append(4*n)
+                }
+                guard expected.max()! < limit else { throw CocoaError(.fileReadCorruptFile) }
+            }
+            guard data.count == expected[i] else { throw CocoaError(.fileReadCorruptFile) }
+            chunks.append(data)
+        }
+        let size = expected.reduce(0, +)
+        if let join { return try CityMesh(join(chunks, size)) }
+        var joined = Data()
+        joined.reserveCapacity(size)
+        for part in chunks { joined.append(part) }
+        return try CityMesh(joined)
     }
 
     init(positions: Data, faces: Data) throws {
-        let limit = 300 * 1024 * 1024
+        let limit = 400 * 1024 * 1024
         guard positions.count >= 16, positions.count < limit, faces.count < limit,
               positions.withUnsafeBytes({ raw in
                   let w = raw.bindMemory(to: UInt32.self)
@@ -101,7 +123,7 @@ struct CityMesh {
 
     init(_ bytes: Data) throws {
         let invalid = CocoaError(.fileReadCorruptFile)
-        guard bytes.count >= 16 && bytes.count < 500 * 1024 * 1024 else { throw invalid }
+        guard bytes.count >= 16 && bytes.count < 700 * 1024 * 1024 else { throw invalid }
         let (offset, triangles) = try bytes.withUnsafeBytes { raw -> (Int, Int) in
             let w = raw.bindMemory(to: UInt32.self)
             let n = Int(w[1]), t = Int(w[2])
@@ -124,18 +146,24 @@ struct CityMesh {
 
     func eachFace(_ visit: (Face) -> Void) {
         bytes.withUnsafeBytes { raw in
-            let w = raw.bindMemory(to: UInt32.self)
-            let first = indexOffset / 4
-            func point(_ i: Int, _ tag: UInt32) -> Q {
-                let j = 4 + Int(w[first + i]) * 3
-                return Q(Float(bitPattern: w[j]), Float(bitPattern: w[j+1]), Float(bitPattern: w[j+2]), Float(tag))
-            }
-            for i in 0..<count {
-                let flags = w[first + count * 3 + i]
-                visit(Face(a: point(i*3, flags & 255), b: point(i*3+1, (flags >> 8) & 65535),
-                           c: point(i*3+2, flags >> 24)))
-            }
+            let reader = FaceReader(words: raw.bindMemory(to: UInt32.self), first: indexOffset / 4, count: count)
+            for i in 0..<count { visit(reader.face(i)) }
         }
+    }
+}
+
+private struct FaceReader {
+    let words: UnsafeBufferPointer<UInt32>
+    let first, count: Int
+
+    @inline(__always) func point(_ i: Int, _ tag: UInt32) -> Q {
+        let j = 4 + Int(words[first + i]) * 3
+        return Q(Float(bitPattern: words[j]), Float(bitPattern: words[j+1]), Float(bitPattern: words[j+2]), Float(tag))
+    }
+    @inline(__always) func face(_ i: Int) -> Face {
+        let flags = words[first + count * 3 + i]
+        return Face(a: point(i*3, flags & 255), b: point(i*3+1, (flags >> 8) & 65535),
+                    c: point(i*3+2, flags >> 24))
     }
 }
 
@@ -143,50 +171,88 @@ final class Solids {
     let radius: Float = 1.05
     private let invCell: Float = 1 / 10
     private var grid = [Int: [Int32]]()
-    private var faces: [Face] = []
-    var size: Int { faces.count }
+    // Sequential faces usually belong to a single window, tree or cornice.
+    // Bound small runs once. Keep original order and test exact triangles
+    // only inside intersecting runs, without storing a second city in RAM.
+    private struct Run {
+        var low, high: V
+        var first, end: Int32
+    }
+    private var runs = [Run]()
+    private let storage: Data
+    private let first, count: Int
+    private(set) var size = 0
     private func cell(_ t: Float) -> Int { Int(floor(t * invCell)) }
     private func key(_ x: Int, _ y: Int, _ z: Int) -> Int { (x * 1024 + y) * 1024 + z }
 
     init(_ mesh: CityMesh) {
-        faces.reserveCapacity(mesh.count)
-        mesh.eachFace(append)
+        storage = mesh.bytes
+        first = mesh.indexOffset / 4
+        count = mesh.count
+        var i = 0
+        mesh.eachFace { f in
+            append(f, i)
+            i += 1
+        }
+        index()
     }
-    // The synthetic wall and camera test fixtures are arrays of native Face values.
     init(_ data: Data) {
         precondition(data.count > 0 && data.count % MemoryLayout<Face>.stride == 0)
+        storage = data
+        first = 0
+        count = data.count / MemoryLayout<Face>.stride
         data.withUnsafeBytes { raw in
-            for face in raw.bindMemory(to: Face.self) { append(face) }
+            for (i,face) in raw.bindMemory(to: Face.self).enumerated() { append(face, i) }
         }
+        index()
     }
-    private func append(_ face: Face) {
-        // Skip flat markings, foliage, the display base and the water surface.
-        if face.c.w < 0.5 { return }
-        let low = simd_min(face.A, simd_min(face.B, face.C)) - V(repeating: radius + 0.02)
-        let high = simd_max(face.A, simd_max(face.B, face.C)) + V(repeating: radius + 0.02)
-        let i = Int32(faces.count)
-        faces.append(face)
-        for x in cell(low.x)...cell(high.x) {
-            for y in cell(low.y)...cell(high.y) {
-                for z in cell(low.z)...cell(high.z) { grid[key(x, y, z), default: []].append(i) }
+    private func append(_ face: Face, _ index: Int) {
+        guard face.c.w >= 0.5 else { return }
+        size += 1
+        let lo = simd_min(face.A, simd_min(face.B, face.C))
+        let hi = simd_max(face.A, simd_max(face.B, face.C))
+        let i = Int32(index)
+        if let run = runs.last, i == run.end, i - run.first < 24 {
+            let a = simd_min(lo,run.low), b = simd_max(hi,run.high)
+            if (b-a).max() < 7 {
+                runs[runs.count-1] = Run(low:a, high:b, first:run.first, end:i+1)
+                return
+            }
+        }
+        runs.append(Run(low:lo, high:hi, first:i, end:i+1))
+    }
+    private func index() {
+        let pad = V(repeating: radius + 0.02)
+        for (i,run) in runs.enumerated() {
+            let low = run.low - pad, high = run.high + pad
+            for x in cell(low.x)...cell(high.x) {
+                for y in cell(low.y)...cell(high.y) {
+                    for z in cell(low.z)...cell(high.z) { grid[key(x, y, z), default: []].append(Int32(i)) }
+                }
             }
         }
     }
     private func nearest(_ p: V) -> (Float, V) {
+        guard let ids = grid[key(cell(p.x),cell(p.y),cell(p.z))] else { return (radius,.zero) }
+        let r = V(repeating:radius), lo = p-r, hi = p+r
         var best = radius * radius
         var out = V.zero
-        for i in grid[key(cell(p.x), cell(p.y), cell(p.z))] ?? [] {
-            let f = faces[Int(i)]
-            if max(f.a.z, f.b.z, f.c.z) < p.z - radius || min(f.a.z, f.b.z, f.c.z) > p.z + radius { continue }
-            // Reject a distant bay before testing its individual sash or
-            // moulding. Keep all faces inside the camera's swept radius.
-            if max(f.a.x, f.b.x, f.c.x) < p.x - radius || min(f.a.x, f.b.x, f.c.x) > p.x + radius
-                || max(f.a.y, f.b.y, f.c.y) < p.y - radius || min(f.a.y, f.b.y, f.c.y) > p.y + radius { continue }
-            let v = p - f.closest(p)
-            let d = length_squared(v)
-            if d < best {
-                best = d
-                out = v
+        storage.withUnsafeBytes { raw in
+            let reader = FaceReader(words: raw.bindMemory(to: UInt32.self), first: first, count: count)
+            for id in ids {
+                let run = runs[Int(id)]
+                if (lo - run.high).max() > 0 || (run.low - hi).max() > 0 { continue }
+                for i in Int(run.first)..<Int(run.end) {
+                    let f = first == 0 ? raw.load(fromByteOffset: i * MemoryLayout<Face>.stride, as: Face.self) : reader.face(i)
+                    if (lo - simd_max(f.A,simd_max(f.B,f.C))).max() > 0 ||
+                       (simd_min(f.A,simd_min(f.B,f.C)) - hi).max() > 0 { continue }
+                    let v = p - f.closest(p)
+                    let d = length_squared(v)
+                    if d < best {
+                        best = d
+                        out = v
+                    }
+                }
             }
         }
         return (sqrt(best), out)

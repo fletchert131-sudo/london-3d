@@ -58,10 +58,10 @@ def foliage():
     (root / "Model" / "leaves.bin").write_bytes(canvas.tobytes())
 
 
-def plane(x, y, j):
+def plane(x, y, j, growth=1):
     rng = random.Random(9912 + j)
-    h = rng.uniform(6.5, 12.1)
-    r = h * rng.uniform(0.231, 0.345)
+    h = rng.uniform(6.5, 12.1) * growth
+    r = h * rng.uniform(0.231, 0.345) * (1.23 if growth > 1 else 1)
     near = any(
         math.dist((x, y), p) < 143
         for p in [(66, 144), (634, -493), (-140, -610), (221, -376), (-230, -210), (289, 503), (140, -163)]

@@ -142,7 +142,7 @@ def draw():
             x, y = rng.uniform(a, d), rng.uniform(c, e)
             if not gardens.contains(Point(x, y)) or len(tree.query(Point(x, y).buffer(1.0))):
                 continue
-            if not clear.contains(Point(x, y)):
+            if not clear.contains(Point(x, y)) and not (-3570 <= x <= -2810 and -1145 < y < -335):
                 plane(x, y, 3020 + j)
             j += 1
     print("park trees", j)

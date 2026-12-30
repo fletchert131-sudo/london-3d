@@ -89,12 +89,36 @@ final class CityApp: NSObject, NSApplicationDelegate, NSWindowDelegate {
     // outdated camera move behind a frame that is still rendering.
     private var rendering = false
     private var waitingForInputFrame = false
+    private var missedMotionAt = 0.0
+    private struct Caption: Equatable {
+        let place, note: String
+        let height, light: Int
+        let help, tour, hidden: Bool
+    }
+    private var caption: Caption?
+    private func updateCaption() {
+        let current = Caption(place: pilot.anchor.map { sites[$0].name } ?? streetName ?? "",
+                              note: hud.message, height: Int(pilot.camera.eye.z), light: Int(r.light),
+                              help: hud.help, tour: pilot.touring != nil, hidden: hud.hiddenAll)
+        if hud.metrics || hud.mapping || current != caption {
+            hud.needsDisplay = true
+            caption = current
+        }
+    }
 
     // A new stroke can land during an expensive still. Resume just that
     // request when both resources are ready. Keep sustained motion paced
     // by the display, even if more requests arrived while the GPU was busy.
     private func resumeDraw() {
-        guard waitingForInputFrame, !rendering, available != nil, let link else { return }
+        guard !rendering, available != nil, let link else { return }
+        // A slightly late completion can still catch the next scanout.
+        // Never chase an old tick or issue two draws for the same camera.
+        let late = missedMotionAt > 0 && CACurrentMediaTime() - missedMotionAt < 0.43 / max(60, r.refreshHz)
+        // Sample a new pose when a surface becomes available partway
+        // through a held turn. Leave closely spaced deltas for the next tick.
+        let ready = CACurrentMediaTime() - lastDraw > 0.86 / max(60, r.refreshHz)
+        let fresh = ready && (stage.dragging || !pilot.keys.isEmpty) && !r.matches(pilot.camera)
+        guard waitingForInputFrame || fresh || (late && !r.matches(pilot.camera)) else { return }
         tick(link)
     }
 
@@ -456,6 +480,7 @@ final class CityApp: NSObject, NSApplicationDelegate, NSWindowDelegate {
     // The display link can slow down when nothing has moved for a while.
     // Submit the first camera change without waiting an extra display interval.
     func wakeForInput() {
+        if stage.dragging, r.settledFrames < 3 { resumeDraw() }
         if check == nil && r.settledFrames >= 3 && link != nil {
             waitingForInputFrame = true
             tick(link)
@@ -489,7 +514,7 @@ final class CityApp: NSObject, NSApplicationDelegate, NSWindowDelegate {
         let mayIdle = check == nil && !hud.metrics && !pendingPhoto && !r.reset && r.settledFrames >= 48
         if mayIdle && r.matches(pilot.camera) {
             if t > nextHUD {
-                hud.needsDisplay = true
+                updateCaption()
                 nextHUD = t + 0.25
             }
             frames = 0
@@ -501,6 +526,9 @@ final class CityApp: NSObject, NSApplicationDelegate, NSWindowDelegate {
         if check == nil && r.settledFrames >= 12 && !hud.metrics && !pendingPhoto &&
             !r.reset && t - lastDraw < 0.032 && r.matches(pilot.camera) {
             return
+        }
+        if (available == nil || rendering) && r.settledFrames < 3 && !r.matches(pilot.camera) {
+            missedMotionAt = t
         }
         guard let draw = available else {
             prepareSurface()
@@ -514,6 +542,7 @@ final class CityApp: NSObject, NSApplicationDelegate, NSWindowDelegate {
         }
         guard !rendering else { return }
         waitingForInputFrame = false
+        missedMotionAt = 0
         rendering = true
         available = nil
         lastDraw = t
@@ -524,7 +553,7 @@ final class CityApp: NSObject, NSApplicationDelegate, NSWindowDelegate {
             lastReport = t
         }
         if t > nextHUD {
-            hud.needsDisplay = true
+            updateCaption()
             nextHUD = t + 0.10
         }
         if pendingPhoto {
@@ -535,6 +564,7 @@ final class CityApp: NSObject, NSApplicationDelegate, NSWindowDelegate {
             let visible = window.occlusionState.contains(.visible), step = test.stage
             draw.addPresentedHandler { d in test.present(d.presentedTime, t, visible, step) }
         }
+        r.holdingInput = stage.dragging || !pilot.keys.isEmpty
         let view = pilot.cadence.view(pilot.camera, at: t)
         r.render(view, draw.texture, drawable: draw) { [weak self] _ in
             DispatchQueue.main.async { [weak self] in

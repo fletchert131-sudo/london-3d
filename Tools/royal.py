@@ -2,21 +2,27 @@
 
 import json
 from functools import lru_cache
-from math import atan2, pi, cos, sin
-from random import Random
+from math import atan2, cos, pi, sin
 
-from shapely import Point, LineString, prepare, contains_xy, unary_union, STRtree
-from mesh import root, poly, pieces, cap, plan, prism
-from fleet import rect, face
-from route import station
-from trees import plane
+import arches
+import buckingham
+import collections_london
+import gardens
+import knightsbridge
+import lanes
+import mesh
+import terraces
 from bank_forms import Frame
 from bank_street import lamp
-from omnibuses import london_bus
-from wren import TRIM, ASH, BRICK, IRON, GILT, LEAD
+from fleet import face, rect
 from horse import chimney
 from lettering import letters
-import mesh, arches, buckingham, collections_london, knightsbridge
+from mesh import cap, pieces, plan, poly, prism, root
+from omnibuses import london_bus
+from route import station
+from shapely import LineString, Point, STRtree, contains_xy, prepare, unary_union
+from trees import plane
+from wren import ASH, BRICK, GILT, IRON, LEAD, TRIM
 
 axis = buckingham.axis
 marble = Frame(-5165.26, 359.83, pi / 2 + 0.205, key=58170)
@@ -134,11 +140,15 @@ def avenue():
             a = s * (0.384 + j * 0.355)
             g = axis.child(59.3 * cos(a), 59.3 * sin(a), a, 0.12)
             lamp(g, 0, 0, True)
-    # Low clipped beds on either side of the circular approach.
+    gardens.flowers(axis)
     for s in (-1, 1):
-        for r, w, m, z in [(71.4, 9.1, 2, 0.278), (71, 4.1, 129, 0.301), (72, 1.97, 132, 0.324)]:
-            pts = [axis.p(r * cos(i * 0.026), s * r * sin(i * 0.026))[:2] for i in range(14, 51)]
-            face(LineString(pts).buffer(w / 2), z, m)
+        face(
+            LineString(
+                [axis.p(71.4 * cos(i * 0.026), s * 71.4 * sin(i * 0.026))[:2] for i in range(14, 51)]
+            ).buffer(4.55),
+            0.278,
+            2,
+        )
         for j in range(21):
             t = axis.child(-49 - j * 6.7, s * 83.2)
             plane(t.x, t.y, j + 5645 + 47 * s)
@@ -155,8 +165,14 @@ def district():
     street = unary_union([q.buffer(w, quad_segs=3) for _, w, q in lines if w > 2.5]).intersection(land)
     paths = unary_union([q.buffer(w, quad_segs=2) for _, w, q in lines if w <= 2.5]).intersection(land)
     pavement = street.buffer(2.06, quad_segs=2).intersection(land)
+    # The main shopping streets have deeper flagstone aprons. Carry them
+    # up to the shop thresholds without paving park grass or lakes.
+    aprons = unary_union(
+        [c.buffer(w + 5.15, quad_segs=2) for name, w, c in lines if w > 2.5 and name in terraces.SHOPS]
+    )
+    pavement = pavement.union(aprons.intersection(land).difference(parks).difference(water))
     face(paths, 0.098, 105)
-    face(pavement, 0.118, 105)
+    face(pavement.difference(street), 0.219, 105)
     face(street, 0.151, 104)
     face(street.difference(street.buffer(-0.21, quad_segs=1)), 0.157, 113)
     # Water takes precedence over paths except at actual crossings.
@@ -186,18 +202,9 @@ def district():
     for name, w, q in lines:
         if w < 3.3 or q.length < 11:
             continue
-        for d in range(5, int(q.length - 3), 9):
-            f = station(q, d)
-            face(rect(f, 0, 0, 3.03, 0.129), 0.17, 107)
         if name not in major:
             continue
         for s in (-1, 1):
-            for d in range(3, int(q.length) - 3, 6):
-                f = station(q, d)
-                if contains_xy(street, *f.p(0, s * (w + 0.76))[:2]):
-                    continue
-                for r in [0.46, 0.71]:
-                    face(rect(f, 0, s * (w - r), 6.03, 0.1), 0.173, 108)
             for d in range(16, int(q.length - 13), 42):
                 f = station(q, d)
                 x, y, _ = f.p(0, s * (w + 1.13))
@@ -215,13 +222,6 @@ def district():
                 "PUTNEY",
             )
             buses.add(name)
-        if q.length > 55:
-            f = station(q, 9)
-            for s in [-1, 1]:
-                face(rect(f, -s * 2.32, s * w * 0.46, 0.197, w * 0.85), 0.175, 107)
-                face(rect(f, 0, s * (w + 1.06), 3.84, 1.29), 0.176, 109)
-                for j in range(int(w * 2.4)):
-                    face(rect(f, 1.66 * s, s * (j * 0.381 + 0.25), 0.184, 0.194), 0.177, 107)
     for j, (x, y, a) in enumerate(lights[::3]):
         lamp(Frame(x, y, a, key=52341 + j), 0, 0)
     print("Royal roads", len(mesh.buf) // 48, flush=True)
@@ -231,29 +231,19 @@ def district():
             rect(axis, -26, 0, 194, 175),
             forms[372860405].buffer(4),
             Point(-6468, -842).buffer(26),
+            LineString([(-6436, -916), (-6473, -849)]).buffer(12),
             forms[904705],
             forms[5208404],
         ]
     )
-    for q in (paths, avoid, parks):
-        prepare(q)
-    rng = Random(2066)
-    n = 0
-    for _ in range(8050):
-        x, y = rng.uniform(-7478, -3570), rng.uniform(-1827, 1687)
-        if (
-            not contains_xy(parks, x, y)
-            or contains_xy(avoid, x, y)
-            or contains_xy(street, x, y)
-            or contains_xy(paths, x, y)
-        ):
-            continue
-        if len(tree.query(Point(x, y).buffer(1.96))):
-            continue
-        plane(x, y, 7300 + n)
-        n += 1
-    print("Royal groves", n, len(mesh.buf) // 48, flush=True)
+    points = json.loads((root / "Model/places.json").read_bytes())
+    older = json.loads((root / "Model/west.json").read_bytes())
+    lanes.detail(lines, street, pavement, tree, points)
+    gardens.parkland(tile, older, points, parks, paths, street, avoid, tree)
+    terraces.frontages(tile, plots, lines, points)
     for (i, r, h), q in zip(tile["plots"], plots):
+        if i == 27186037:
+            continue
         detail = i in {54478457, 4266524, 120316250, 211484721, 26706806, 3848545}
         for p in pieces(q):
             # Brick and stucco predominate in the low terraces of the West End.

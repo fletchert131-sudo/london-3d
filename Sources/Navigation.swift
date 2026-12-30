@@ -66,7 +66,7 @@ struct TurnCadence {
         let dt = time - lastFrame
         // Short/long refresh pairs still carry a single 60 Hz sample.
         // Accept an uneven pair only when there was an intervening draw.
-        guard dt > 0, dt < 0.0125, gap >= 0.012, gap <= 0.0255, gap - dt >= 0.0035,
+        guard dt > 0, dt < 0.0146, gap >= 0.012, gap <= 0.0255, gap - dt >= 0.0035,
               dot(step, previous) > 0.8 * length(step) * length(previous) else { return pose }
         var v = pose
         let portion = min(0.5, Float(dt / gap))

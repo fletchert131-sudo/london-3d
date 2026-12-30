@@ -26,9 +26,9 @@ final class LiveCheck {
                 exit(1)
             }
         }
-        func key(_ k: UInt16, _ text: String, down: Bool = true, option: Bool = false) {
+        func key(_ k: UInt16, _ text: String, down: Bool = true, option: Bool = false, shift: Bool = false) {
             let e = NSEvent.keyEvent(
-                with: down ? .keyDown : .keyUp, location: .zero, modifierFlags: option ? [.option] : [], timestamp: now,
+                with: down ? .keyDown : .keyUp, location: .zero, modifierFlags: option ? [.option] : (shift ? [.shift] : []), timestamp: now,
                 windowNumber: a.window.windowNumber, context: nil, characters: text,
                 charactersIgnoringModifiers: text, isARepeat: false, keyCode: k)!
             a.window.sendEvent(e)
@@ -71,8 +71,13 @@ final class LiveCheck {
                         require(a.streetName == street.name && a.r.walls.clear(a.pilot.camera.eye),
                                 "Street shortcut or clearance failed")
                     }
+                    for j in 1...streets.count {
+                        key(48, "\t", shift: true)
+                        let target = streets[(i + streets.count - j) % streets.count]
+                        require(a.streetName == target.name, "Reverse street shortcut failed")
+                    }
                     a.hud.message = ""
-                    print("All street shortcuts returned to", opening)
+                    print("All", streets.count, "street shortcuts in both directions returned to", opening)
                 } else {
                     require(a.pilot.anchor.map { sites[$0].name } == opening, "Wrong opening pin")
                 }
@@ -86,13 +91,6 @@ final class LiveCheck {
                                     a.r.walls.clear(a.pilot.camera.eye), "Palace walk")
                         }
                         print("All", streets.count, "street views passed from Buckingham Palace")
-                        for stop in streets + sites {
-                            let title = (stop.name as NSString).size(withAttributes: [
-                                .font: NSFont.systemFont(ofSize: 13, weight: .semibold)])
-                            let width = Overlay.locationWidth(stop.name)
-                            require(width - 60 >= 16 + title.width + 18 && width <= 340, "Location label")
-                        }
-                        print("All street and map title widths clear the altitude at minimum window size")
                         a.pilot.camera = camera
                         a.pilot.anchor = anchor
                         a.hud.message = ""
@@ -113,6 +111,13 @@ final class LiveCheck {
                 }
                 if (a.pilot.anchor ?? 0) >= 12 { require(a.r.light == 2, "Wrong opening light") }
             }
+            for stop in streets + sites {
+                let title = (stop.name as NSString).size(withAttributes: [
+                    .font: NSFont.systemFont(ofSize: 13, weight: .semibold)])
+                let width = Overlay.locationWidth(stop.name)
+                require(width - 60 >= 16 + title.width + 18 && width <= 340, "Location label")
+            }
+            print("All street and map title widths clear the altitude at minimum window size")
             capture("controls")
             key(5, "g")
             require(a.r.showMesh)

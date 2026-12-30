@@ -88,6 +88,20 @@ let streets = [
     Site("National Theatre", V(-2143.008, -166.704, 13), V(-2042.892, -294.707, 14), 32),
     Site("Bankside", V(-931.127, -12.309, 47), V(-1033.515, -242.634, 42), 34),
     Site("White Tower", V(496.239, -264.084, 35), V(584.66, -208.57, 15), 35),
+    Site("Mount Street", V(-4616.249, -29.303, 2.35), V(-4604.868, -15.393, 5.15), 61),
+    Site("South Audley Street", V(-4652.875, -42.905, 2.58), V(-4674.72, -45.025, 3.02), 56),
+    Site("Chiltern Street", V(-4921.97, 1118.003, 2.35), V(-4931.552, 1125.859, 5.15), 61),
+    Site("Montagu Square", V(-5176.907, 894.793, 2.35), V(-5173.73, 904.404, 5.15), 61),
+    Site("The Brompton shops", V(-5851.882, -1759.462, 2.35), V(-5861.984, -1738.675, 5.15), 61),
+    Site("Knightsbridge crossing", V(-5441.226, -1089.071, 2.58), V(-5421.934, -1077.485, 3.02), 56),
+    Site("Ennismore Gardens", V(-5907.065, -1233.285, 2.35), V(-5899.267, -1217.119, 5.15), 61),
+    Site("Kensington Gore", V(-6418.942, -934.088, 2.58), V(-6440.596, -928.478, 3.02), 56),
+    Site("Italian Gardens", V(-6317.119, 46.692, 1.91), V(-6309.645, 89.19, 2), 48),
+    Site("The Tazza Fountain", V(-6308.143, 1.51, 2.9), V(-6310.144, 22.438, 2.11), 42),
+    Site("The Serpentine", V(-5742, -570, 2.1), V(-5684, -568, 2.37), 47),
+    Site("Blue Bridge", V(-3480, -837, 3.43), V(-3520, -850, 2.51), 38),
+    Site("Across the lake", V(-3513.9, -866.62, 2.813), V(-3526, -832, 3.04), 57),
+    Site("Towards the palace", V(-3520.47, -848.66, 4.065), V(-3959, -973, 5.68), 34),
 ]
 let originalPinCount = 31
 let sites = [
@@ -154,10 +168,10 @@ struct MotionBudget {
     mutating func add(_ ms: Double, hz: Double) {
         guard ms.isFinite, ms > 0 else { return }
         let slot = 1000 / min(max(60, hz), 120)
-        slow = ms > slot * 0.81 ? slow + 1 : max(0, slow - 1)
+        slow = ms > slot * 0.78 ? slow + 1 : max(0, slow - 1)
         let threshold = level == 3 ? 0.64 : (waking ? 0.58 : (level == 2 ? 0.51 : 0.48))
         fast = ms < slot * threshold ? fast + 1 : 0
-        if slow >= 3 && level < (ms > slot * 1.16 ? 3 : 2) {
+        if slow >= 3 && level < (ms > slot * 0.99 ? 3 : 2) {
             level += 1
         } else if fast >= (waking ? 10 : 48) && level > 0 {
             level -= 1
@@ -187,6 +201,7 @@ final class Renderer {
     private var spares: [([MTLTexture], [MTLTexture])] = []
     var motionScale: Float = 0.73
     private var graceFrames = 0
+    var holdingInput = false
     private var budget = MotionBudget()
     var refreshHz = 120.0
     var motionLevel: Int { budget.level }
@@ -260,11 +275,25 @@ final class Renderer {
         present = try d.makeComputePipelineState(function: lib.makeFunction(name: "develop")!)
         reduceLights = try d.makeComputePipelineState(function: lib.makeFunction(name: "gatherLights")!)
         blurLights = try d.makeComputePipelineState(function: lib.makeFunction(name: "softenLights")!)
-        let pack = try CityMesh.load(root)
-        let data = pack.bytes
-        let buf = data.withUnsafeBytes {
-            d.makeBuffer(bytes: $0.baseAddress!, length: data.count, options: .storageModeShared)!
+        // Assemble directly in shared storage. The CPU validates every
+        // vertex and index before the first ray or collision probe can run.
+        var buffer: MTLBuffer?
+        let pack = try CityMesh.load(root) { chunks, size in
+            guard let b = d.makeBuffer(length: size, options: .storageModeShared) else {
+                throw CocoaError(.fileReadTooLarge)
+            }
+            var offset = 0
+            for part in chunks {
+                part.copyBytes(to: b.contents().advanced(by: offset).assumingMemoryBound(to: UInt8.self),
+                               count: part.count)
+                offset += part.count
+            }
+            buffer = b
+            // A pilot can outlive its renderer. Data retains the buffer.
+            return Data(bytesNoCopy: b.contents(), count: size,
+                        deallocator: .custom { [b] _, _ in withExtendedLifetime(b) {} })
         }
+        guard let buf = buffer else { throw CocoaError(.fileReadCorruptFile) }
         faces = buf
         let mesh = MTLAccelerationStructureTriangleGeometryDescriptor()
         mesh.vertexBuffer = buf
@@ -316,12 +345,17 @@ final class Renderer {
         // history and restart a native accumulation in the middle of a drag.
         if native || showMesh || (reset && !changed) { graceFrames = 0 }
         // A 60 Hz input stream can leave five or more empty display frames
-        // between cursor deltas at 120 Hz. Give both screens ~80 ms of grace.
-        else if changed { graceFrames = Int(ceil(min(120, max(60, refreshHz)) / 12)) }
+        // between cursor deltas at 120 Hz. Hold the same quality through a short pause.
+        else if changed {
+            // Short pauses with the mouse still down should not start a
+            // costly full-size still immediately before the next drag sample.
+            let hz = min(120, max(60, refreshHz))
+            graceFrames = Int(ceil(hz / (holdingInput && drawable != nil ? 6 : 12)))
+        }
         else if graceFrames > 0 { graceFrames -= 1 }
         let moving = graceFrames > 0
         if !moving && settledFrames == 12 { budget = MotionBudget() }
-        if moving && drawable != nil && settledFrames >= 12 && motionScale < 1 && refreshHz > 85 {
+        if changed && moving && drawable != nil && settledFrames >= 12 && motionScale < 1 && refreshHz > 85 {
             budget.startStroke()
         }
         let level = moving && drawable != nil && motionScale < 1 ? budget.level : 0

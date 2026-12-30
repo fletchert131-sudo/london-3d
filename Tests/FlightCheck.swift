@@ -2,7 +2,52 @@ import Foundation
 import simd
 
 @main struct FlightCheck {
+    // Keep the five-file release and the seven-file preview readable.
+    // Uneven cuts exercise both the position and index boundaries.
+    static func checkParts() throws {
+        let fm = FileManager.default
+        let root = fm.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        let dir = root.appendingPathComponent("Model")
+        try fm.createDirectory(at: dir, withIntermediateDirectories: true)
+        defer { try? fm.removeItem(at: root) }
+        let one = Float(1).bitPattern
+        let words: [UInt32] = [
+            0x32444e4c, 4, 3, 0,
+            0, 0, 0, one, 0, 0, 0, one, 0, 0, 0, one,
+            0, 1, 2, 0, 2, 3, 0, 3, 1,
+            1, 2, 3
+        ]
+        let reference = words.withUnsafeBytes { Data($0) }
+        let formats = [
+            [("city", 10), ("city.xyz", 6), ("city.faces", 4), ("city.more", 5), ("city.tags", 3)],
+            [("city", 7), ("city.xyz", 3), ("city.end", 6), ("city.faces", 3),
+             ("city.more", 3), ("city.last", 3), ("city.tags", 3)]
+        ]
+        for layout in formats {
+            var offset = 0
+            for (name, count) in layout {
+                let hi = offset + count * 4
+                try reference[offset..<hi].write(to: dir.appendingPathComponent(name + ".bin"))
+                offset = hi
+            }
+            let pack = try CityMesh.load(root)
+            precondition(pack.bytes == reference && pack.count == 3 && pack.indexOffset == 64)
+            for (name, _) in layout {
+                let path = dir.appendingPathComponent(name + ".bin")
+                let data = try Data(contentsOf: path)
+                try data.dropLast(1).write(to: path)
+                precondition((try? CityMesh.load(root)) == nil)
+                try data.write(to: path)
+            }
+        }
+        try fm.removeItem(at: dir.appendingPathComponent("city.last.bin"))
+        precondition((try? CityMesh.load(root)) == nil)
+        print("Five and seven sections reassembled exactly. Every truncated section rejected.")
+    }
+
+
     static func main() throws {
+        try checkParts()
         setbuf(stdout, nil)
         var fixture = [Face]()
         func panel(_ p: V, _ u: V, _ v: V) {
@@ -47,6 +92,8 @@ import simd
         var strandSurfaces = Set<Int>(), marquees = Set<Int>()
         var leaves = 0
         var branches = 0
+        var kerbsideCabs = [Int:Int]()
+        var bedding = Set<Int>()
         var royalBusGlass = 0, taxiGlass = 0, westBusGlass = 0, westCabGlass = 0
         var northGlass: [Int: Int] = [:]
         var buses = Set<Int>(), street = Set<Int>(), exchange = Set<Int>()
@@ -71,6 +118,9 @@ import simd
                 for point in [f.A, f.B, f.C] {
                     precondition((-217 ... -176).contains(point.x) && (579...615).contains(point.y))
                 }
+            case 27, 28, 40, 42...49:
+                precondition(f.c.w == 0)
+                bedding.insert(f.material)
             case 104...113:
                 precondition(f.c.w == 0)
                 street.insert(Int(f.material))
@@ -80,6 +130,7 @@ import simd
                     if f.b.w == 1907 { taxiGlass += 1 }
                     else if (30100...30130).contains(Int(f.b.w)) { westCabGlass += 1 }
                     else if (32004...32010).contains(Int(f.b.w)) { northGlass[Int(f.b.w), default: 0] += 1 }
+                    else if (53123...53450).contains(Int(f.b.w)) { kerbsideCabs[Int(f.b.w),default:0] += 1 }
                     else if f.A.x < -3570 { royalBusGlass += 1 }
                     else if f.A.x < -1912 { westBusGlass += 1 }
                     else { buses.insert(Int(f.b.w)) }
@@ -119,6 +170,24 @@ import simd
         let walls = Solids(pack)
         for stop in streets { precondition(walls.clear(stop.view.eye), stop.name) }
         print(streets.count,"street cameras clear")
+        // Keep the Blue Bridge walkable in either direction, including the ramps,
+        // and make sure its deck is a real collision surface over open water.
+        let span = normalize(V(-14.586,43.158,0))
+        let middle = V(-3520.464,-848.66,0)
+        let onDeck = walls.moved(middle+V(0,0,8),by:V(0,0,-10))
+        precondition(abs(onDeck.z - (2.25 + 0.136 + walls.radius)) < 0.08)
+        for direction: Float in [-1,1] {
+            var previous: V?
+            for i in -96...96 {
+                let x=Float(i)*0.25
+                let crown:Float = max(0.24, 2.25 - 2.01*(x/21.35)*(x/21.35))
+                let p=middle + span*x*direction + V(0,0,crown+1.88)
+                precondition(walls.clear(p))
+                if let a=previous { precondition(length(walls.moved(a, by:p-a)-p)<0.004) }
+                previous=p
+            }
+        }
+        print("Both directions across the Blue Bridge and the deck collision passed")
         let lines:[(String,[V])] = [
             ("Leadenhall Market", [V(3.1,334.38,2.21),V(15.49,331.19,2),V(70.05,317.18,2),V(78.95,314.61,2),V(89.16,308.11,2),V(99.71,302.37,2)]),
             ("Market crossing", [V(63.17,290.26,2),V(70.05,317.18,2),V(72.15,326.16,2),V(73.65,331.63,2)]),
@@ -172,6 +241,9 @@ import simd
         precondition(westBusGlass == 13 * 184 && westCabGlass == 23 * 108)
         precondition(northGlass == [32004:184, 32005:108, 32006:108, 32007:108, 32008:184, 32009:108, 32010:108])
         precondition(royalBusGlass == 4 * 184)
+        precondition(bedding == Set([27,28,40]+Array(42...49)), "Water, gravel and plant materials")
+        precondition(kerbsideCabs.count == 24 && kerbsideCabs.values.allSatisfy { $0 == 108 })
+        print("All 24 kerbside cab glazing sets, four buses and eleven park materials passed")
         print("Four new double-deckers. Thirteen double-deckers west of Temple Bar. Two route 24 buses and five cabs in the north.")
         precondition(exchange.isSuperset(of: [114, 115, 116, 118, 119, 120, 121, 140]))
         let exchangeAxis = normalize(V(36.03, 6.56, 0))

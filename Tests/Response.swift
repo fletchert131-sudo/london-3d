@@ -150,6 +150,16 @@ import QuartzCore
             previous = pose.yaw
         }
         print("Variable frame intervals and immediate reversals passed")
+        var uneven = TurnCadence()
+        for i in 0..<30 {
+            let t = Double(i) * 0.018
+            pose.look(0.004,0)
+            uneven.add(XY(0.004,0))
+            let shown = uneven.view(pose, at: t).yaw
+            if i > 0 { precondition(abs(pose.yaw - shown - 0.002) < 0.00001) }
+            precondition(uneven.view(pose, at: t + 0.004).yaw == pose.yaw)
+        }
+        print("Uneven 4 ms and 14 ms refresh intervals divide each repeated delta once")
         // Start high above the Thames with room to accelerate and brake.
         for hz: Float in [60,120] {
             p.stop()
