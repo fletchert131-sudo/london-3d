@@ -130,14 +130,19 @@ def face(f, w, h, way, n):
     # geometry at the setback to preserve the changing silhouettes.
     # Occlude the procedural backdrop between new openings. A single
     # recessed masonry plane avoids a second, conflicting window grid.
-    pane(f, -0.029, 0, 0.12, w, h - 0.13, IRON if curtain else stone)
-    pane(f, -0.045, 0, 0.16, clear, 3.96, GLASS)
+    # City Hall has its own plinth around a covered service drive.
+    plinth = way == 16409717
+    z0 = 4.06 if plinth else 0.12
+    pane(f, -0.029, 0, z0, w, h - 0.01 - z0, IRON if curtain else stone)
+    if not plinth:
+        pane(f, -0.045, 0, 0.16, clear, 3.96, GLASS)
     f.block(-0.128, 0, 4.05, 0.39, w, 0.331, BRONZE if curtain else stone)
     f.block(-0.125, 0, h - 0.62, 0.28, w, 0.617, LEAD if curtain else stone)
     for i in range(k):
         y = (i + 0.5) * span - clear * 0.5
         q = f.child(0, y)
-        q.block(-0.164, -span * 0.47, 0.19, 0.31, 0.212, 3.94, BRONZE if curtain else stone)
+        if not plinth:
+            q.block(-0.164, -span * 0.47, 0.19, 0.31, 0.212, 3.94, BRONZE if curtain else stone)
         if curtain:
             for j in range(1, n):
                 z = 4.4 + (j - 1) * levels

@@ -692,3 +692,35 @@ def dining(f, w):
     for i in range(-2, 3):
         if abs(i) == 2:
             planter(f.child(-1.757, w * 0.36 + i * 1.722, z=0.218))
+
+
+def city_hall_drive(p, h, lines):
+    # OSM 736359402 is a covered section of the 4.2 m service drive.
+    # Keep the existing tower above it, with a separate ground storey.
+    from mesh import cap, pieces, plan
+    from route import station
+    from shapely import Point
+
+    (lane,) = (c for _, w, c in lines if w == 2.1 and c.coords[0] == (-3660.11, -1352.05))
+    key = 42217
+    prism(p, 4.053, h, 30 + 16409717 % 7, key, 23)
+    tunnel = lane.buffer(2.29, cap_style="square")
+    for base in pieces(p.difference(tunnel)):
+        prism(base, 0.001, 4.055, SHADE, key, LEAD)
+        for f, length in edges(base, key):
+            if length < 1.22:
+                continue
+            count = max(1, round(length / 2.1))
+            w = length / count
+            for i in range(count):
+                q = f.child(0, (i + 0.5) * w - length / 2)
+                panel = ASH if lane.distance(Point(q.x, q.y)) < 2.4 else GLASS
+                pane(q, -0.041, 0, 0.5, w - 0.126, 3.329, panel)
+                q.block(-0.075, -w * 0.473, 0.19, 0.165, 0.087, 3.846, BRONZE)
+            f.block(-0.064, 0, 0.183, 0.209, length, 0.319, LEAD)
+    cap(plan(lane.buffer(2.1, cap_style="square"), 0.231), 104, 61606)
+    for i in range(6):
+        t = station(lane, 2.35 + 4.09 * i).child(0, 0, key=61606)
+        for s in (-1, 1):
+            t.block(0, 1.56 * s, 3.95, 1.62, 0.294, 0.11, IRON)
+            t.block(0, 1.56 * s, 3.94, 1.459, 0.174, 0.016, IVORY)

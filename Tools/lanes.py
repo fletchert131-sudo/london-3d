@@ -229,10 +229,20 @@ def detail(lines, street, pavement, plots, points, clearways):
     counts = Counter()
     busy = {}
 
+    # A paved service road can overlap the pavement at a dropped kerb.
+    # Preserve the whole drive and the walking line past a fitting.
+    drives = STRtree([c for _, w, c in lines if w == 2.1])
+    walks = STRtree([c for _, w, c in lines if w <= 2.5 and w != 2.1])
+
     def fit(f, r):
         p = Point(f.x, f.y)
         if (
             not pavement.contains(p)
+            or len(drives.query(p, predicate="dwithin", distance=2.12 + r))
+            or (
+                f.key in (60611, 60616, 60619)
+                and len(walks.query(p, predicate="dwithin", distance=1.089 + r))
+            )
             or street.contains(p)
             or len(plots.query(p, predicate="dwithin", distance=r + 0.29))
         ):

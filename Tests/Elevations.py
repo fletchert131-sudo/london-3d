@@ -18,10 +18,7 @@ sites = [
     (61605, 118705197, 32, 33, "123 Victoria Street"),
 ]
 positions = np.concatenate(
-    [
-        np.fromfile(d / f"city{s}.bin", "<f4", offset=0 if s else 16)
-        for s in ("", ".xyz", ".end")
-    ]
+    [np.fromfile(d / f"city{s}.bin", "<f4", offset=0 if s else 16) for s in ("", ".xyz", ".end")]
 ).reshape(-1, 3)
 tags = np.memmap(d / "city.tags.bin", "<u4", "r")
 indices = np.concatenate(
@@ -43,9 +40,7 @@ stop = (material == 108) & (key == 61610)
 paint = positions[indices[stop]]
 assert len(paint) == 29 * 140
 assert np.all(np.isin(paint[:, :, 2], np.array([0.166, 0.168], dtype="f4")))
-other = ((key == 2310) & (material == 108)) | (
-    np.isin(key, [60550, 60551]) & (material == 107)
-)
+other = ((key == 2310) & (material == 108)) | (np.isin(key, [60550, 60551]) & (material == 107))
 other |= (
     (material == 107)
     & (key >= 47000)
@@ -83,9 +78,7 @@ for tag in (61603, 61604):
 
 # Project solids in the camera's clearance band. Include vertical faces, which
 # collapse to lines in plan. Closed pedestrian area outlines are not routes.
-routes = [
-    sh.LineString(c) for _, w, c in tile["roads"] if not (w == 2.8 and c[0] == c[-1])
-]
+routes = [sh.LineString(c) for _, w, c in tile["roads"] if not (w == 2.8 and c[0] == c[-1])]
 new_sites = (key >= 61600) & (key <= 61605)
 windows = (key >= 61700) & (key <= 61952) & np.isin(material, [120, 125, 126, 127, 181])
 solid = (new_sites | windows) & ((tags >> 24) == 1)
@@ -104,3 +97,17 @@ print(
     len(routes),
     "road and path centre lines clear the six sites and new shop windows at eye level",
 )
+
+# Check the actual lower parts of the fixtures, including scenery that does
+# not stop a camera. Keep the full width of a service drive and a 2.1 m
+# corridor on every narrower path, also at the junction with the main road.
+for tag, name in [(60616, "bollards"), (60617, "planters"), (60619, "lamps")]:
+    fittings = positions[indices[key == tag]]
+    foot = fittings[fittings[:, :, 2].min(axis=1) <= 2.4]
+    assert len(foot) > 100
+    footprint = sh.STRtree(sh.convex_hull(sh.polygons(foot[:, :, :2].astype(float))))
+    for drive, clearance in [(True, 2.1), (False, 1.05)]:
+        roads = [sh.LineString(c) for _, w, c in tile["roads"] if w <= 2.5 and (w == 2.1) == drive]
+        blocked, which = footprint.query(roads, predicate="dwithin", distance=clearance)
+        assert not len(blocked), (name, roads[blocked[0]].bounds, footprint.geometries[which[0]].bounds)
+        print(name, len(roads), "routes clear to", clearance, "metres")

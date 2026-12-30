@@ -292,6 +292,9 @@ def district():
                 west_towers.counts[build.__name__] += 1
                 continue
             west_towers.skyline(p, h, i)
+            if i == 16409717:
+                park_edge.city_hall_drive(p, h, lines)
+                continue
             period = h < 29 and i % 8 < 7
             prism(p, 0.001, h, ASH if detail else 30 + i % (3 if period else 7), 12500 + i % 30000, 23)
             if period and p.area > 130 and h > 9 and i % 4 == 0:
