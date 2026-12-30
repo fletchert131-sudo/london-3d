@@ -110,7 +110,7 @@ struct CityMesh {
             // Guard the collision grid before converting world coordinates to integer cells.
             for i in 4..<(4 + 3 * n) {
                 let x = Float(bitPattern: w[i])
-                guard x.isFinite, abs(x) <= 4096 else { throw invalid }
+                guard x.isFinite, x <= 4096, x >= ((i - 4) % 3 == 0 ? -7600 : -4096) else { throw invalid }
             }
             let base = 4 + 3 * n
             for i in base..<(base + 3 * t) where w[i] >= w[1] { throw invalid }
@@ -206,9 +206,9 @@ final class Solids {
             var p = target + correction
             // Keep the new street-height envelope over surveyed Fitzrovia.
             let north = min(1, max(0, (-p.x - 2200) / 320))
-            let corner = min(1, max(0, (p.y - 450) / 190))
-            p.x = max(-3400 - 578*corner, min(806, p.x))
-            p.y = max(-1520, min(892 + 740*north, p.y))
+            p.x = max(-7360, min(806, p.x))
+            let southPark = min(1, max(0, (-p.x - 3600) / 400))
+            p.y = max(-1520 - 210*southPark, min(892 + 740*north, p.y))
             let axis = normalize(XY(120,290))
             let loc = XY(p.x-575,p.y+635)
             let offset = abs(dot(loc,XY(axis.y,-axis.x)))
@@ -219,8 +219,10 @@ final class Solids {
             // altitude ramp on the river and the other sides of the map.
             let fleet = min(max(0, 242 - abs(p.y - 435)) * 8.5, 1300)
             let extensionWest = min(max(0, (-p.x - 1390) * 6), 2720)
-            let west = max(fleet, extensionWest + 540 * corner)
-            let south = min(extensionWest, 721)
+            // Join the Bankside frontage to the older Fleet Street flight area.
+            let bankside = min(max(0, 590 - abs(p.y + 90)) * 5, 1180)
+            let west = max(fleet, bankside, min(extensionWest*2.7, 6610))
+            let south = min(extensionWest, 721) + 217*southPark
             let ramp = max(max(p.x, -p.x - west)-620, max(p.y-780-757*north,-p.y-743-south))
             let outside = ramp * (1 - shoulder*span)
             let floor = max(1.75, min(132, outside * 0.52))

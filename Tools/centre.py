@@ -72,7 +72,7 @@ def structures():
             upper(i, 36, 143, 23)
     import bishopsgate
     for i, r, h, k, n, source, material in data["buildings"]:
-        if i in landmarks:
+        if i in landmarks or i in (369135772,369135775):
             continue
         p = poly(r)
         if i in bank.replaced or i == 90244113:
@@ -433,6 +433,8 @@ def run():
     west.draw()
     import fitzrovia
     fitzrovia.draw()
+    import royal
+    royal.draw()
     save()
 
 

@@ -26,9 +26,9 @@ final class LiveCheck {
                 exit(1)
             }
         }
-        func key(_ k: UInt16, _ text: String, down: Bool = true) {
+        func key(_ k: UInt16, _ text: String, down: Bool = true, option: Bool = false) {
             let e = NSEvent.keyEvent(
-                with: down ? .keyDown : .keyUp, location: .zero, modifierFlags: [], timestamp: now,
+                with: down ? .keyDown : .keyUp, location: .zero, modifierFlags: option ? [.option] : [], timestamp: now,
                 windowNumber: a.window.windowNumber, context: nil, characters: text,
                 charactersIgnoringModifiers: text, isARepeat: false, keyCode: k)!
             a.window.sendEvent(e)
@@ -76,6 +76,21 @@ final class LiveCheck {
                 } else {
                     require(a.pilot.anchor.map { sites[$0].name } == opening, "Wrong opening pin")
                 }
+                if let anchor = a.pilot.anchor, anchor >= originalPinCount {
+                    let camera = a.pilot.camera
+                    let first = streets.firstIndex(where: { $0.name == "The forecourt" })!
+                    if anchor == originalPinCount {
+                        for j in 0..<streets.count {
+                            key(48,"\t")
+                            require(a.streetName == streets[(first+j)%streets.count].name &&
+                                    a.r.walls.clear(a.pilot.camera.eye), "Palace walk")
+                        }
+                        print("All", streets.count, "street views passed from Buckingham Palace")
+                        a.pilot.camera = camera
+                        a.pilot.anchor = anchor
+                        a.hud.message = ""
+                    }
+                }
                 if a.pilot.anchor == 30 {
                     let openingCamera = a.pilot.camera
                     for j in 0..<streets.count {
@@ -105,14 +120,47 @@ final class LiveCheck {
         case 1 where elapsed > 0.85:
             capture("atlas")
             let origin = a.hud.mapCorner
-            for n in sites.indices {
+            for page in [1,0] {
+              let button = a.hud.pageButton(page)
+              click(NSPoint(x: button.midX,y: button.midY))
+              require(a.hud.wide == (page == 1))
+              if page == 1 { capture("districts") }
+              for n in a.hud.pinRange {
                 let rect = a.hud.pinLabel(n)
-                let pin = mapPoint(a.hud.pointLocations[n])
+                let pin = mapPoint(a.hud.pointLocations[n],wide: a.hud.wide)
                 for pos in [NSPoint(x: rect.midX, y: rect.midY), pin] {
                     let global = NSPoint(x: origin.x + pos.x, y: origin.y + pos.y)
                     require(a.hud.pinAt(global) == n, "Ambiguous map point")
                 }
-                for j in sites.indices where j != n { require(!rect.intersects(a.hud.pinLabel(j))) }
+                for j in a.hud.pinRange where j != n { require(!rect.intersects(a.hud.pinLabel(j))) }
+              }
+            }
+            // Exercise the actual click and key paths on the wide page.
+            if a.controlsOnly {
+                let original = a.pilot.camera
+                let anchor = a.pilot.anchor
+                let keys: [UInt16] = [18,19,20,21,23,22,26,28,25,29]
+                for j in keys.indices {
+                    let i = originalPinCount + j
+                    let page = a.hud.pageButton(1)
+                    click(NSPoint(x: page.midX, y: page.midY))
+                    let box = a.hud.pinLabel(i)
+                    click(NSPoint(x: origin.x + box.midX, y: origin.y + box.midY))
+                    require(a.pilot.anchor == i && !a.hud.mapping, "District pin")
+                    key(48,"\t")
+                    require(a.streetName != nil, "Street walk from district")
+                    key(keys[j],String((j+1)%10),option: true)
+                    require(a.pilot.anchor == i, "Option-number shortcut")
+                    key(46,"m")
+                    require(a.hud.mapping && a.hud.wide, "District map selection")
+                }
+                a.pilot.stop()
+                a.pilot.camera = original
+                a.pilot.anchor = anchor
+                let page = a.hud.pageButton(0)
+                click(NSPoint(x: page.midX, y: page.midY))
+                a.hud.message = ""
+                print("Both pages, ten district pins, street entries and Option-number shortcuts passed")
             }
             let b = a.hud.pinLabel(2)
             let o = a.hud.mapCorner

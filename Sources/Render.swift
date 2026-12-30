@@ -61,7 +61,35 @@ let streets = [
     Site("Cleveland Street", V(-3872, 1316, 2.1), V(-3862, 1319, 3.4), 69),
     Site("The Carpenters Arms", V(-3626, 1325, 2), V(-3615, 1320, 4), 73),
     Site("Tower lights", V(-3818, 1317, 163), V(-3769.82, 1278.65, 159.4), 42),
+    Site("The forecourt", V(-3933.705, -890.442, 6), V(-3976.473, -954.566, 11.4), 48),
+    Site("The balcony", V(-3917.003, -932.132, 3.9), V(-3974.538, -955.685, 12.5), 36),
+    Site("Victoria Memorial", V(-3850.018, -904.745, 21), V(-3893.55, -902.3, 13.6), 42),
+    Site("The palace approach", V(-3780.854, -831.606, 46), V(-3962.849, -947.98, 10), 34),
+    Site("The Mall", V(-3519.522, -659.342, 5), V(-3876.852, -891.293, 9), 39),
+    Site("Admiralty Arch", V(-3116.767, -385.471, 5), V(-3070.314, -359.641, 12.5), 42),
+    Site("Through the arch", V(-3092.509, -364.127, 2.03), V(-3070.801, -349.818, 6), 59),
+    Site("Shaftesbury Memorial", V(-3463.9, -19.08, 5), V(-3473.9, 29.92, 11), 56),
+    Site("The Quadrant", V(-3630.139, -7.742, 3.14), V(-3664.763, -10.233, 10), 56),
+    Site("Regent Street", V(-3759.643, 98.362, 3.14), V(-3781.583, 125.262, 10), 56),
+    Site("Pall Mall", V(-3547.907, -430.213, 3.14), V(-3573.557, -453.603, 10), 56),
+    Site("Great Russell Street", V(-2856.901, 937.478, 6), V(-2896.053, 983.337, 13), 44),
+    Site("The Great Court", V(-2869.587, 1006.587, 107), V(-2948.531, 1058.903, 20), 46),
+    Site("Marble Arch gates", V(-5167.557, 326.668, 4), V(-5165.26, 359.83, 6.7), 35),
+    Site("Hyde Park Corner", V(-4660.774, -852.179, 10), V(-4603.82, -824.88, 13), 35),
+    Site("Brompton Road", V(-5537.182, -1169.255, 10), V(-5490.916, -1153.588, 18.5), 65),
+    Site("Harrods clock", V(-5478.348, -1109.001, 3), V(-5484.186, -1147.613, 8), 51),
+    Site("Victoria and Albert Museum", V(-6100.675, -1603.575, 8), V(-6099.35, -1539.3, 18.44), 52),
+    Site("Science Museum", V(-6205.546, -1385.655, 6), V(-6226.24, -1381.1, 9), 70),
+    Site("Waterhouse entrance", V(-6379.061, -1615.87, 6), V(-6380.4, -1557.67, 22.7), 57),
+    Site("The rotunda", V(-6437.588, -885.034, 16), V(-6449.33, -994.3, 20), 39),
+    Site("Albert Memorial", V(-6435.611, -916.116, 11), V(-6472.75, -849.178, 24), 45),
+    Site("Kensington Palace", V(-7051.096, -524.91, 18), V(-7151.599, -543.328, 7), 41),
+    Site("Royal Festival Hall", V(-2184.727, -400.659, 10), V(-2225.958, -440.634, 12), 51),
+    Site("National Theatre", V(-2143.008, -166.704, 13), V(-2042.892, -294.707, 14), 32),
+    Site("Bankside", V(-931.127, -12.309, 47), V(-1033.515, -242.634, 42), 34),
+    Site("White Tower", V(496.239, -264.084, 35), V(584.66, -208.57, 15), 35),
 ]
+let originalPinCount = 31
 let sites = [
     Site("The Shard", V(66, -1035, 236), V(-39, -366, 159), 33.6),
     Site("City skyline", V(576, -612, 61), V(95, 395, 106), 25),
@@ -94,6 +122,16 @@ let sites = [
     Site("Parliament", V(-2548, -1016, 29), V(-2782, -1139, 29), 42),
     Site("London Eye", V(-2681, -826, 35), V(-2441, -735, 56), 42),
     Site("BT Tower", V(-3913, 1379, 156), V(-3753, 1276, 125), 49),
+    Site("Buckingham Palace", V(-3927.385, -901.847, 8), V(-3973.722, -958.74, 10), 48),
+    Site("Piccadilly Circus", V(-3463.9, -19.08, 5), V(-3473.9, 29.92, 11), 56),
+    Site("British Museum", V(-2856.901, 937.478, 6), V(-2896.053, 983.337, 13), 44),
+    Site("Marble Arch", V(-5167.557, 326.668, 4), V(-5165.26, 359.83, 6.7), 35),
+    Site("Wellington Arch", V(-4660.774, -852.179, 10), V(-4603.82, -824.88, 13), 35),
+    Site("Harrods", V(-5537.182, -1169.255, 10), V(-5490.916, -1153.588, 18.5), 65),
+    Site("Royal Albert Hall", V(-6437.588, -885.034, 16), V(-6449.33, -994.3, 20), 39),
+    Site("Natural History Museum", V(-6379.061, -1615.87, 6), V(-6380.4, -1557.67, 22.7), 57),
+    Site("Tate Modern", V(-931.127, -12.309, 47), V(-1033.515, -242.634, 42), 34),
+    Site("Tower of London", V(496.239, -264.084, 35), V(584.66, -208.57, 15), 35),
 ]
 
 // Estimate pressure against the active display, including headroom for
@@ -174,7 +212,7 @@ final class Renderer {
         func field(_ name: String, _ channels: Int) throws -> MTLTexture {
             let bytes = try Data(
                 contentsOf: root.appendingPathComponent("Model/" + name + ".bin"), options: .mappedIfSafe)
-            let width = name == "lighting" ? 3600 : 1600
+            let width = name == "lighting" ? 5900 : 1600
             let height = name == "lighting" ? 2400 : 1600
             guard bytes.count == width * height * channels else { throw CocoaError(.fileReadCorruptFile) }
             let desc = MTLTextureDescriptor.texture2DDescriptor(

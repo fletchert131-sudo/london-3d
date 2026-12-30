@@ -125,6 +125,8 @@ def streets(data, land, buildings):
     local.channels(paved)
     local.furnishings(paved, fit, boxphone)
     for p, w in routes:
+        if p == mall:
+            continue
         for j in range(5, int(p.length) - 4, 8):
             if local.here(p, j) and min(abs(j - v) for v in local.CROSS) < 15:
                 continue

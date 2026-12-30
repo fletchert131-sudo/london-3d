@@ -153,7 +153,9 @@ final class CityApp: NSObject, NSApplicationDelegate, NSWindowDelegate {
         let testing = args.contains("--live-check")
         let display = testing ? (NSScreen.screens.first { $0 != NSScreen.main } ?? NSScreen.main) : NSScreen.main
         let screen = display?.visibleFrame.size ?? NSSize(width: 1440, height: 900)
-        let w = min(1500, screen.width - 64, (screen.height - 60) * 16 / 9)
+        let compact = testing && !args.contains("--controls-only")
+        let w = compact ? min(552, screen.width * 0.34, screen.height * 0.61)
+                        : min(1500, screen.width - 64, (screen.height - 60) * 16 / 9)
         let windowType: NSWindow.Type = testing ? TestWindow.self : NSWindow.self
         window = windowType.init(
             contentRect: NSRect(x: 0, y: 0, width: w, height: w * 9 / 16),
@@ -162,7 +164,7 @@ final class CityApp: NSObject, NSApplicationDelegate, NSWindowDelegate {
         window.title = "London · The Shard and the City"
         window.titleVisibility = .hidden
         window.titlebarAppearsTransparent = true
-        window.minSize = NSSize(width: 820, height: 566)
+        window.minSize = compact ? NSSize(width: 270, height: 152) : NSSize(width: 820, height: 566)
         window.backgroundColor = .black
         window.isReleasedWhenClosed = false
         window.collectionBehavior.insert(.fullScreenPrimary)
@@ -190,7 +192,7 @@ final class CityApp: NSObject, NSApplicationDelegate, NSWindowDelegate {
            let index = sites.firstIndex(where: { $0.name == name }) {
             pilot.camera = sites[index].view
             pilot.anchor = index
-            if ["BT Tower", "Mansion House", "No 1 Poultry", "The Ned", "Cheapside", "St Mary-le-Bow", "St Paul’s", "Ludgate Hill", "Fleet Street", "Parliament", "Big Ben"].contains(name) { r.light = 2 }
+            if index >= originalPinCount || ["BT Tower", "Mansion House", "No 1 Poultry", "The Ned", "Cheapside", "St Mary-le-Bow", "St Paul’s", "Ludgate Hill", "Fleet Street", "Parliament", "Big Ben"].contains(name) { r.light = 2 }
             hud.help = false
         }
         if let name = Bundle.main.object(forInfoDictionaryKey: "LondonOpeningView") as? String,
@@ -199,7 +201,8 @@ final class CityApp: NSObject, NSApplicationDelegate, NSWindowDelegate {
             r.light = 2
         }
         if let i = args.firstIndex(of: "--live-check") {
-            check = LiveCheck(args[i + 1])
+            let corner = args.contains("--corner-check")
+            if !corner { check = LiveCheck(args[i + 1]) }
             window.ignoresMouseEvents = true
             controlsOnly = args.contains("--controls-only")
             (window as? TestWindow)?.hiddenReplay = controlsOnly
@@ -209,9 +212,19 @@ final class CityApp: NSObject, NSApplicationDelegate, NSWindowDelegate {
             window.isExcludedFromWindowsMenu = true
             window.level = NSWindow.Level(rawValue: NSWindow.Level.normal.rawValue - 1)
             if let area = display?.visibleFrame {
-                window.setFrameOrigin(NSPoint(x: area.midX - window.frame.width/2, y: area.midY - window.frame.height/2))
+                window.setFrameOrigin(NSPoint(x: area.maxX - window.frame.width - 14, y: area.minY + 14))
             }
             if !controlsOnly { window.orderBack(nil) }
+            if corner {
+                DispatchQueue.main.asyncAfter(deadline: .now()+3.5) { [self] in
+                    let frame = window.frame
+                    precondition(!window.isKeyWindow && !window.isMainWindow && !NSApp.isActive)
+                    precondition(frame.width <= 553 && frame.height <= 342 && window.level.rawValue < 0)
+                    precondition(window.ignoresMouseEvents && window.collectionBehavior.contains(.ignoresCycle))
+                    print("Background corner check", frame, "inactive, ignores pointer, below normal windows")
+                    NSApp.terminate(nil)
+                }
+            }
         } else {
             window.makeKeyAndOrderFront(nil)
             NSApp.activate(ignoringOtherApps: true)
@@ -288,6 +301,12 @@ final class CityApp: NSObject, NSApplicationDelegate, NSWindowDelegate {
         if pilot.touring != nil { pilot.stop() }
         hud.hover = nil
         hud.mapping.toggle()
+        if hud.mapping {
+            if let pin = pilot.anchor { hud.wide = pin >= originalPinCount }
+            else if let i = streetIndex, let start = streets.firstIndex(where: { $0.name == "The forecourt" }) {
+                hud.wide = i >= start
+            } else { hud.wide = pilot.camera.eye.x < -4070 }
+        }
         hud.hiddenAll = false
         hud.help = false
         hud.needsDisplay = true
@@ -312,17 +331,20 @@ final class CityApp: NSObject, NSApplicationDelegate, NSWindowDelegate {
             return
         }
         if let t = e.charactersIgnoringModifiers, let n = Int(t), (0...9).contains(n) {
-            fly((n + 9) % 10)
+            fly((n + 9) % 10 + (e.modifierFlags.contains(.option) ? originalPinCount : 0))
             return
         }
         switch k {
         case 48:
             let backwards = e.modifierFlags.contains(.shift)
-            // Tab from the BT pin starts the walk north. Other pins keep
-            // the last walk in progress, or start at Leadenhall as before.
+            let entries = ["The forecourt","Shaftesbury Memorial","Great Russell Street","Marble Arch gates",
+                           "Hyde Park Corner","Brompton Road","The rotunda","Waterhouse entrance","Bankside","White Tower"]
             let current: Int
             if pilot.anchor == 30, let first = streets.firstIndex(where: { $0.name == "Charing Cross Road" }) {
-                current = backwards ? 0 : first - 1
+                current = backwards ? streets.firstIndex(where: { $0.name == "The forecourt" })! : first - 1
+            } else if let anchor = pilot.anchor, anchor >= originalPinCount,
+                      let first = streets.firstIndex(where: { $0.name == entries[anchor-originalPinCount] }) {
+                current = backwards ? first : first - 1
             } else {
                 current = streetIndex ?? (backwards ? 0 : -1)
             }
@@ -393,6 +415,7 @@ final class CityApp: NSObject, NSApplicationDelegate, NSWindowDelegate {
             return true
         }
         if hud.mapping {
+            if hud.choosePage(at: p) { return true }
             if let i = hud.pinAt(p) {
                 fly(i)
                 return true

@@ -77,9 +77,20 @@ def plots(data, polys, tree):
         ("FINE BOOKS", press.NAVY, 0),
         ("BRASSERIE", press.CLARET, 7),
     ]
-    import strand_blocks
+    import strand_blocks, river_stages
 
     for (i, r, h, l), q in zip(data["plots"], polys):
+        if i == 5987419:
+            river_stages.draw_hall(river_stages.festival,q)
+            continue
+        if i == 2023676:
+            river_stages.draw_theatre(river_stages.national,q)
+            continue
+        if i == 153661809:
+            river_stages.lights(q)
+            continue
+        if i in (374945234, 17074208, 583928480):
+            continue
         if strand_blocks.theatre(i, q, h):
             continue
         if i == 41117907:
@@ -120,6 +131,9 @@ def draw():
     gardens = procession.streets(data, land, tree)
     print("surfaces", len(mesh.buf) // 48, flush=True)
     rng = Random(82764)
+    from royal import clearings
+    clear = clearings()
+    prepare(clear)
     prepare(gardens)
     j = 0
     for b in pieces(gardens):
@@ -128,7 +142,8 @@ def draw():
             x, y = rng.uniform(a, d), rng.uniform(c, e)
             if not gardens.contains(Point(x, y)) or len(tree.query(Point(x, y).buffer(1.0))):
                 continue
-            plane(x, y, 3020 + j)
+            if not clear.contains(Point(x, y)):
+                plane(x, y, 3020 + j)
             j += 1
     print("park trees", j)
     plots(data, polys, tree)

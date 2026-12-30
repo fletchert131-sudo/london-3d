@@ -775,6 +775,13 @@ inline Finish bankSurface(float3 p, float3 n, float3 d, int m, uint id, float fp
         float puddle=west?smoothstep(.602,.79,patch+wear*.19):smoothstep(.37,.66,patch+wear*.28);
         a.albedo = float3(.075,.077,.083)*(.66 + .53*patch + wear - .105*track);
         a.glass=.021+.011*track+(.016+.185*l.dusk)*puddle;
+        if (m==104 && id==59200u) {
+            float2 v=p.xy-float2(-3893.55,-902.3);
+            float d=abs(dot(v,float2(-.5503,.83499)));
+            float wearBand=.88+.115*cos(d*3.65)*smoothstep(59.,112.,length(v));
+            a.albedo=float3(.259,.074,.048)*wearBand*(.76+.42*patch+.22*(grain-.5)*fine);
+            a.glass=.024+.064*puddle;
+        }
         if(west && m==104) {
             a.albedo *= 1.20 + .36 * fine * (grain-.5);
             a.glass = .012+.006*track+(.084+.061*l.dusk)*puddle;

@@ -157,7 +157,7 @@ def blockwork():
     dressed = walls = windows = 0
     for k, (item, q) in enumerate(zip(plots, buildings)):
         i, _, h, l, *_ = item
-        if q.is_empty or i in (5022282, 138339524):
+        if q.is_empty or i in (5022282, 138339524, 177044, 37909796):
             continue
         if k < new:
             prism(q, 0.001, h, 30 + i % 6 if i != 230341556 else BRICK, i, 23)

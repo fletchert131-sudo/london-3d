@@ -47,7 +47,7 @@ import simd
         var strandSurfaces = Set<Int>(), marquees = Set<Int>()
         var leaves = 0
         var branches = 0
-        var taxiGlass = 0, westBusGlass = 0, westCabGlass = 0
+        var royalBusGlass = 0, taxiGlass = 0, westBusGlass = 0, westCabGlass = 0
         var northGlass: [Int: Int] = [:]
         var buses = Set<Int>(), street = Set<Int>(), exchange = Set<Int>()
         pack.eachFace { f in
@@ -80,6 +80,7 @@ import simd
                     if f.b.w == 1907 { taxiGlass += 1 }
                     else if (30100...30130).contains(Int(f.b.w)) { westCabGlass += 1 }
                     else if (32004...32010).contains(Int(f.b.w)) { northGlass[Int(f.b.w), default: 0] += 1 }
+                    else if f.A.x < -3570 { royalBusGlass += 1 }
                     else if f.A.x < -1912 { westBusGlass += 1 }
                     else { buses.insert(Int(f.b.w)) }
                 }
@@ -170,7 +171,8 @@ import simd
         precondition(street == Set(104...113) && buses == [210, 211, 212, 213])
         precondition(westBusGlass == 13 * 184 && westCabGlass == 23 * 108)
         precondition(northGlass == [32004:184, 32005:108, 32006:108, 32007:108, 32008:184, 32009:108, 32010:108])
-        print("Thirteen double-deckers west of Temple Bar. Two route 24 buses and five cabs in the north.")
+        precondition(royalBusGlass == 4 * 184)
+        print("Four new double-deckers. Thirteen double-deckers west of Temple Bar. Two route 24 buses and five cabs in the north.")
         precondition(exchange.isSuperset(of: [114, 115, 116, 118, 119, 120, 121, 140]))
         let exchangeAxis = normalize(V(36.03, 6.56, 0))
         func forecourt(_ x: Float, _ y: Float, _ z: Float) -> V {
@@ -354,7 +356,7 @@ import simd
                 }
             }
         }
-        precondition(sites.count == 31 && flights == 3720 && instant == 0)
+        precondition(sites.count == 41 && flights == 4 * sites.count * (sites.count - 1) && instant == 0)
         print(flights, "routes checked,", samples, "clearance samples,", instant, "instant changes")
         precondition(instant == 0)
         pilot.camera = sites[0].view

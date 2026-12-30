@@ -54,8 +54,8 @@ def lamps(mesh):
 
     data = json.loads((root / "Model/map.json").read_text())
     size = 2400
-    width = 3600
-    cx = 2800
+    width = 5900
+    cx = 5100
     grid = 1.5
 
     def position(p):
@@ -98,6 +98,16 @@ def lamps(mesh):
                 if rng.random() < 0.48:
                     x, y = [int(u + (v - u) * t / d) for u, v in zip(a, b)]
                     add(x, y, 2, portals * rng.uniform(0.48, 1.32))
+    # Height and contact occlusion in the new survey area. Preserve the City
+    # sample sequence and keep window emitters separate from the park lamps.
+    import json
+    districts = json.loads((root/"Model/royal.json").read_bytes())
+    for _,rings,h in districts["plots"]:
+        for j,r in enumerate(rings):
+            draw.polygon([position(p) for p in r],fill=0 if j else min(255,round(h*9)))
+    for rings in districts["forms"].values():
+        for j,r in enumerate(rings):
+            draw.polygon([position(p) for p in r],fill=0 if j else 180)
     cover = np.array(height.filter(ImageFilter.GaussianBlur(4.3)), dtype=np.float32) / 255
     bounce = (
         np.asarray(
