@@ -2,7 +2,7 @@
 
 This private build extends London 1.9 north to **BT Tower**. The [public download](https://github.com/fletchert131-sudo/london-3d/releases/tag/v1.9) still contains the approved 1.9 model.
 
-Press **apostrophe** to approach the tower at dusk. From there **Tab** starts a walk from Charing Cross Road to Howland Street, followed by a climb to the aerial galleries. **M** opens the map with 31 destinations. In a standard build you start at the Shard. The local review copy starts over Fitzrovia.
+Press **apostrophe** to approach the tower in the current light. From there **Tab** starts a walk from Charing Cross Road to Howland Street, followed by a climb to the aerial galleries. **M** opens the map with 31 destinations. In a standard build you start at the Shard. The local review copy starts at BT Tower at dusk.
 
 ## From the bookshop to the tower
 
@@ -158,11 +158,9 @@ The [tower model](Tools/angel_court.py) uses the mapped 101 m part above the ori
 
 The app is signed locally and has no Apple notarisation. If macOS blocks it, review the source or [Apple’s guidance on opening an app from an unidentified developer](https://support.apple.com/guide/mac-help/open-a-mac-app-from-an-unidentified-developer-mh40616/mac). Only open software you trust.
 
-**Or build from source** with Xcode 26 or the corresponding command line tools.
+**Build the preview** from the root of this checkout with Xcode 26 or the corresponding command line tools.
 
 ```sh
-git clone https://github.com/fletchert131-sudo/london-3d.git
-cd london-3d
 ./run.sh
 ```
 
