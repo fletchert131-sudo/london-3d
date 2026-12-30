@@ -1,4 +1,4 @@
-"""Five existing plots, each with its own measured street frontage and profile.
+"""Six existing plots, each with its own modelled street frontage and profile.
 Local x runs into a building. See Tests/Elevations.md for the reference register.
 """
 
@@ -177,19 +177,19 @@ def park_modern(p, _):
                 if abs(y) < length * 0.5 - 2.85:
                     b.block(-0.073, y, 0.16, 0.172, 0.098, 3.88, BRONZE)
             if length > 50:
-                dining(b, w)
+                dining(b.child(1.044, 0), w)
                 b.block(-0.365, 0, 3.15, 1.07, length - 5.9, 0.808, BLACK)
                 letters(b, "THE PARK", -0.914, w * 0.36, 3.35, 5.64, 0.414, IVORY)
                 for i in range(8):
                     q = b.child(0, w * 0.36 - 3.5 + i)
                     q.face(
-                        (-0.922, -0.497, 3.27),
-                        (-2.48, -0.497, 2.83),
-                        (-2.48, 0.497, 2.83),
-                        (-0.922, 0.497, 3.27),
+                        (-0.922, -0.497, 3.254),
+                        (-2.48, -0.497, 3.232),
+                        (-2.48, 0.497, 3.232),
+                        (-0.922, 0.497, 3.254),
                         RUBY,
                     )
-                    q.block(-2.48, 0, 2.677, 0.039, 0.993, 0.16, RUBY)
+                    q.block(-2.48, 0, 3.078, 0.039, 0.993, 0.16, RUBY)
     for k in range(9):
         z = 4.1 + 3.36 * k
         step = 0.36 if k < 5 else 0.751 if k < 7 else 1.78
@@ -325,7 +325,17 @@ def victoria(p, h):
     pitch = (h - 8.3) / storeys
     # Set back the penthouses, keeping the zig-zag plan of the offices.
     shoulder = h - pitch * 2
-    prism(p, 0.001, shoulder, GLASS, key, LEAD)
+    if kings:
+        # Recess the lower glass beside the rear service road.
+        from shapely import LineString
+
+        drive = LineString(
+            [(-3684.94, -1356.94), (-3690.56, -1357.74), (-3698, -1360.55), (-3721.47, -1373.95)]
+        )
+        prism(p.difference(drive.buffer(2.23)), 0.001, 4.138, GLASS, key, LEAD)
+        prism(p, 4.138, shoulder, GLASS, key, LEAD)
+    else:
+        prism(p, 0.001, shoulder, GLASS, key, LEAD)
     for perimeter, lo, hi in (
         (p, 0, storeys - 2),
         (p.buffer(-1.36, join_style="mitre"), storeys - 2, storeys),
@@ -348,7 +358,8 @@ def victoria(p, h):
                     f.block(-0.131, y, 4.242, 0.31, 0.109, 3.526, IRON)
                     # The east edge of the office meets the narrow pedestrian route.
                     east = not kings and f.c < -0.92
-                    if i % 3 == 1 and not front and not east:
+                    rear = kings and (f.s < -0.4 or f.c > 0.82)
+                    if i % 3 == 1 and not front and not east and not rear:
                         f.block(-0.598, y, 0.001, 1.235, 0.446, 7.746, TRIM if kings else SHADE)
                         f.block(-0.604, y, 0.001, 1.276, 0.488, 0.457, LEAD)
                 if front and w > 3.6:
@@ -445,8 +456,17 @@ def one_two_three(p, _):
     main, _width = max(edges(p, key), key=lambda pair: pair[1])
     portal = main.child(0, -16.12)
     opening = rect(portal, 6.47, 0, 18, 10.54)
-    for pier in pieces(p.difference(opening)):
+    # Set the glazing behind the public footpaths along both retail wings.
+    arcades = [
+        rect(t, 0.531, 0, 1.661, width + 0.13) for t, width in edges(p, key) if t.s < -0.92 and width > 30
+    ]
+    from shapely import unary_union
+
+    for pier in pieces(p.difference(opening).difference(unary_union(arcades))):
         prism(pier, 0.001, 5.07, GLASS, key, LEAD)
+    for part in pieces(p.difference(opening).intersection(unary_union(arcades))):
+        if part.area > 0.01:
+            prism(part, 4.082, 5.07, GLASS, key, LEAD)
     prism(p, 5.07, 18.64, GLASS, key, LEAD)
     portal.block(6.465, 0, 4.979, 13.93, 10.61, 0.112, LEAD)
     for s in (-1, 1):
@@ -511,7 +531,7 @@ def one_two_three(p, _):
                 else:
                     lower = -10.66
                 y, width = (lower + upper) / 2, upper - lower
-            shop(f.child(0, y), width, signs.get(j), [BLACK, BRONZE, ENAMEL, BLACK][j % 4], False)
+            shop(f.child(1.354, y), width, signs.get(j), [BLACK, BRONZE, ENAMEL, BLACK][j % 4], False)
         if w > 100:
             for a, b, height in ((-62, -16, 2), (-15, 19, 4), (20, 61, 3)):
                 for k in range(height):
@@ -551,57 +571,95 @@ SITES[118705197] = one_two_three
 def foregarden(f, w):
     # Enclosed planted courts between the pedestrian walk and the terrace.
     # Leave the pavement by the public road clear for the existing stops.
+    import json
+
     from fleet import rect
+    from mesh import cap, pieces, plan, root
     from park_fittings import leaf
+
+    # Keep the mapped drive clear from Leinster Terrace round the turning
+    # circle. Cut planting back to the outside of its full 4.2 m strip.
+    from shapely import LineString, Point, unary_union
     from trees import plane
 
+    tile = json.loads((root / "Model/royal.json").read_bytes())
+    drives = [
+        LineString(q)
+        for _, r, q in tile["roads"]
+        if r == 2.1 and LineString(q).distance(Point(f.x, f.y)) < 25
+    ]
+    lane = unary_union([q.buffer(2.13, quad_segs=6) for q in drives])
+    for part in pieces(lane):
+        cap(plan(part, 0.242), 105, 61029)
+    for part in pieces(lane.difference(lane.buffer(-0.162))):
+        cap(plan(part, 0.246), 106, f.key)
+    garden = rect(f, -10.59, 0, 15.37, w - 7.36).difference(lane.buffer(0.258))
+    for part in pieces(garden):
+        cap(plan(part, 0.232), 105, 61029)
     for side in (-1, 1):
-        f.block(-10.51, side * (w / 2 - 3.31), 0.205, 14.594, 0.287, 0.533, SHADE)
-    f.block(-17.69, 0, 0.213, 0.34, w - 6.39, 0.417, ASH)
-    railings(f, -17.69, 0, 0.627, w - 6.42, 1.131, 0.154)
+        ends = rect(f, -11.61, side * (w / 2 - 3.31), 17.964, 0.287).difference(lane.buffer(0.09))
+        for piece in pieces(ends):
+            prism(piece, 0.057, 0.739, SHADE, f.key, TRIM)
+    for y, a, b in ((-29.84, -58.72, -0.96), (7.52, -0.96, 16.0), (37.36, 16.0, 58.72)):
+        x = -21.04 if y == 7.52 else -19.46
+        f.block(x, y, 0.047, 0.347, b - a, 0.571, ASH)
+        railings(f, x, y, 0.619, b - a, 0.985, 0.156)
+        for v in (a + 0.23, b - 0.23):
+            f.block(x, v, 0.02, 0.547, 0.522, 1.701, ASH)
+            f.block(x, v, 1.684, 0.674, 0.663, 0.172, TRIM)
+    for v in (-0.96, 16.0):
+        f.block(-20.23, v, 0.063, 1.57, 0.349, 0.56, ASH)
     for i in range(5):
         y = (i - 2) * w / 5.39
         t = f.child(0, y)
-        for s in (-1, 1):
-            t.block(-17.69, s * 10.93, 0.221, 0.571, 0.594, 1.708, ASH)
-            t.block(-17.69, s * 10.93, 1.862, 0.733, 0.729, 0.17, TRIM)
         for a in (-1, 1):
             x = -10.73 + 3.27 * a
-            prism(rect(t, x, 0, 5.49, 20.83), 0.206, 0.32, SHADE, f.key, 2)
-            for s in (-1, 1):
-                t.block(x + s * 2.507, 0, 0.303, 0.456, 20.72, 0.459, 141)
-                t.block(x, s * 10.133, 0.302, 4.68, 0.381, 0.452, 141)
-                t.block(x + 1.72 * a, s * 5, 0.324, 0.937, 9.887, 0.127, 47)
+            bed = rect(t, x, 0, 5.49, 20.83).intersection(garden)
+            for part in pieces(bed):
+                if part.area < 1:
+                    continue
+                prism(part, 0.18, 0.32, SHADE, f.key, 2)
+                for hedge in pieces(part.difference(part.buffer(-0.358))):
+                    if hedge.area > 0.09:
+                        prism(hedge, 0.315, 0.767, 141, f.key, 141)
             for j in range(5):
                 v = (j - 2) * 4.814
-                t.ball(x + 1.695 * a, v, 0.93, 0.513, 0.551, 0.649, 141, 10, 5)
-                for k in range(38):
+                if not garden.contains(Point(t.p(x, v)[:2]).buffer(0.886)):
+                    continue
+                t.ball(x, v, 0.963, 0.517, 0.551, 0.649, 141, 10, 5)
+                for k in range(23):
                     b = k * 2.399
-                    leaf(
-                        t,
-                        x + 1.711 * a + 0.27 * cos(b),
-                        v - 2.2 + k * 0.119,
-                        0.655 + 0.16 * sin(3 * b),
-                        b,
-                        0.71,
-                        0.103,
-                        0.135,
-                        0.018,
-                        43 if k % 4 else 45,
-                    )
-        for s in (-1, 1):
-            y0 = s * 7.32
-            t.lathe(
-                -10.47,
-                y0,
-                [(0.218, 1.12), (0.726, 1.24), (0.76, 1.341), (0.869, 1.34), (0.872, 0.057)],
-                TRIM,
-                18,
-            )
-            t.ball(-10.47, y0, 1.192, 1.14, 1.13, 0.934, 141, 13, 6)
-            x0, y1, _ = t.p(-14.17, s * 6.126)
-            plane(x0, y1, 41254 + i * 5 + s, 0.58 + 0.037 * ((i + s) % 4))
-        t.block(-16.862, 0, 0.228, 1.139, 20.814, 1.17, 141)
+                    pos = t.p(x + 0.709 * cos(b), v + 0.679 * sin(b))
+                    if garden.contains(Point(*pos[:2])):
+                        leaf(
+                            t,
+                            x + 0.709 * cos(b),
+                            v + 0.679 * sin(b),
+                            0.529 + 0.107 * sin(3 * b),
+                            b,
+                            0.71,
+                            0.098,
+                            0.136,
+                            0.018,
+                            43 if k % 4 else 45,
+                        )
+        for side in (-1, 1):
+            v = side * 6.3
+            if garden.contains(Point(t.p(-10.47, v)[:2]).buffer(1.392)):
+                t.lathe(
+                    -10.47,
+                    v,
+                    [(0.18, 1.12), (0.726, 1.24), (0.76, 1.341), (0.869, 1.34), (0.872, 0.057)],
+                    TRIM,
+                    18,
+                )
+                t.ball(-10.47, v, 1.192, 1.14, 1.13, 0.934, 141, 13, 6)
+            x0, y1, _ = t.p(-14.17, v)
+            if garden.contains(Point(x0, y1).buffer(1.33)):
+                plane(x0, y1, 41254 + i * 5 + side, 0.58 + 0.037 * ((i + side) % 4))
+        for part in pieces(rect(t, -17.226, 0, 1.119, 20.877).intersection(garden)):
+            if part.area > 0.12:
+                prism(part, 0.062, 1.293, 141, f.key, 141)
         # Skylights with narrow raised seams across the lead roof.
         for j in (-1, 0, 1):
             roof = t.child(10.341, j * 6.98, z=21.62)
@@ -632,4 +690,5 @@ def dining(f, w):
                 for b in (-1, 1):
                     t.block(a * 0.171, b * 0.174, 0.206, 0.036, 0.036, 0.46, IRON)
     for i in range(-2, 3):
-        planter(f.child(-2.835, w * 0.36 + i * 1.722, z=0.218))
+        if abs(i) == 2:
+            planter(f.child(-1.757, w * 0.36 + i * 1.722, z=0.218))

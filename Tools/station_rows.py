@@ -130,11 +130,17 @@ def draw(tile, plots, lines, points):
     tree = STRtree([Point(x, y) for x, y, _ in shops])
     counts = Counter()
     used = set()
+    from fleet import rect
+
+    paths = STRtree([c for _, _, c in lines if not c.is_closed])
     for road, index, f, w, dist in terraces.candidates(plots, lines, RETAIL | RESIDENTIAL):
         way, _, h = tile["plots"][index]
         if not 8.5 <= h < 29 or way in OMIT:
             continue
         if road == "Gloucester Terrace" and not 397 < f.y < 586:
+            continue
+        # The public front may have a mews crossing its opposite end.
+        if len(paths.query(rect(f, -0.57, 0, 1.31, w), predicate="dwithin", distance=1.066)):
             continue
         label = None
         retail = road in RETAIL

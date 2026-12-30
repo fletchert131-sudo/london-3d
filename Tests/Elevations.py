@@ -18,7 +18,10 @@ sites = [
     (61605, 118705197, 32, 33, "123 Victoria Street"),
 ]
 positions = np.concatenate(
-    [np.fromfile(d / f"city{s}.bin", "<f4", offset=0 if s else 16) for s in ("", ".xyz", ".end")]
+    [
+        np.fromfile(d / f"city{s}.bin", "<f4", offset=0 if s else 16)
+        for s in ("", ".xyz", ".end")
+    ]
 ).reshape(-1, 3)
 tags = np.memmap(d / "city.tags.bin", "<u4", "r")
 indices = np.concatenate(
@@ -40,7 +43,9 @@ stop = (material == 108) & (key == 61610)
 paint = positions[indices[stop]]
 assert len(paint) == 29 * 140
 assert np.all(np.isin(paint[:, :, 2], np.array([0.166, 0.168], dtype="f4")))
-other = ((key == 2310) & (material == 108)) | (np.isin(key, [60550, 60551]) & (material == 107))
+other = ((key == 2310) & (material == 108)) | (
+    np.isin(key, [60550, 60551]) & (material == 107)
+)
 other |= (
     (material == 107)
     & (key >= 47000)
@@ -75,3 +80,27 @@ for tag in (61603, 61604):
     piers = z[(z.min(axis=1) < 0.4) & (z.max(axis=1) > 7)]
     assert len(piers) > 8 and (piers.min(axis=1) < 0.005).all(), tag
     print(tag, len(piers), "pier faces reach the ground")
+
+# Project solids in the camera's clearance band. Include vertical faces, which
+# collapse to lines in plan. Closed pedestrian area outlines are not routes.
+routes = [
+    sh.LineString(c) for _, w, c in tile["roads"] if not (w == 2.8 and c[0] == c[-1])
+]
+new_sites = (key >= 61600) & (key <= 61605)
+windows = (key >= 61700) & (key <= 61952) & np.isin(material, [120, 125, 126, 127, 181])
+solid = (new_sites | windows) & ((tags >> 24) == 1)
+faces = positions[indices[solid]]
+band = (faces[:, :, 2].min(axis=1) < 3.05) & (faces[:, :, 2].max(axis=1) > 0.95)
+assert band.sum() > 1000
+plan = sh.convex_hull(sh.polygons(faces[band, :, :2].astype(float)))
+paths, blocked = sh.STRtree(plan).query(routes, predicate="dwithin", distance=1.05)
+assert not len(paths), (
+    len(paths),
+    routes[paths[0]].bounds,
+    plan[blocked[0]].bounds,
+    key[solid][band][blocked[0]],
+)
+print(
+    len(routes),
+    "road and path centre lines clear the six sites and new shop windows at eye level",
+)
