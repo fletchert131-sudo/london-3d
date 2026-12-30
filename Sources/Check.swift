@@ -86,6 +86,13 @@ final class LiveCheck {
                                     a.r.walls.clear(a.pilot.camera.eye), "Palace walk")
                         }
                         print("All", streets.count, "street views passed from Buckingham Palace")
+                        for stop in streets + sites {
+                            let title = (stop.name as NSString).size(withAttributes: [
+                                .font: NSFont.systemFont(ofSize: 13, weight: .semibold)])
+                            let width = Overlay.locationWidth(stop.name)
+                            require(width - 60 >= 16 + title.width + 18 && width <= 340, "Location label")
+                        }
+                        print("All street and map title widths clear the altitude at minimum window size")
                         a.pilot.camera = camera
                         a.pilot.anchor = anchor
                         a.hud.message = ""
@@ -149,6 +156,12 @@ final class LiveCheck {
                     require(a.pilot.anchor == i && !a.hud.mapping, "District pin")
                     key(48,"\t")
                     require(a.streetName != nil, "Street walk from district")
+                    if j == 5 {
+                        key(48,"\t")
+                        key(48,"\t")
+                        require(a.streetName == "Victoria and Albert Museum")
+                        capture("long-title")
+                    }
                     key(keys[j],String((j+1)%10),option: true)
                     require(a.pilot.anchor == i, "Option-number shortcut")
                     key(46,"m")

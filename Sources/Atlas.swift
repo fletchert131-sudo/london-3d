@@ -176,6 +176,12 @@ final class Overlay: NSView {
     override var isFlipped: Bool { true }
     override var isOpaque: Bool { false }
     override func hitTest(_ point: NSPoint) -> NSView? { nil }
+    static func locationWidth(_ name: String) -> CGFloat {
+        let font = NSFont.systemFont(ofSize: 13, weight: .semibold)
+        let title = (name as NSString).size(withAttributes: [.font: font])
+        // Left margin, measured title, space, a three-digit altitude and right margin.
+        return max(232, 16 + ceil(title.width) + 20 + 44 + 16)
+    }
     func pinLabel(_ n: Int) -> NSRect {
         let p = labelOrigins[n]
         if n >= originalPinCount {
@@ -305,11 +311,12 @@ final class Overlay: NSView {
             }
         } else {
             let name = app.pilot.anchor.map { sites[$0].name } ?? app.streetName ?? "Free flight"
+            let width = Self.locationWidth(name)
             card(
-                NSRect(x: 23, y: H - 66, width: 232, height: 42), radius: 14, color: ink.withAlphaComponent(0.79))
+                NSRect(x: 23, y: H - 66, width: width, height: 42), radius: 14, color: ink.withAlphaComponent(0.79))
             label(name, 39, H - 53, 13, .white, .semibold)
             label(
-                String(format: "%3d m", Int(app.pilot.camera.eye.z)), 177, H - 53, 12, amber, .medium, mono: true)
+                String(format: "%3d m", Int(app.pilot.camera.eye.z)), 23 + width - 60, H - 53, 12, amber, .medium, mono: true)
         }
         if !mapping && (metrics || !message.isEmpty) {
             let info =
