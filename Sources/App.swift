@@ -6,6 +6,7 @@ final class Stage: NSView {
     weak var app: CityApp!
     let layer3D = CAMetalLayer()
     var dragging = false
+    private(set) var pressUntil = 0.0
     override var acceptsFirstResponder: Bool { true }
     override var isFlipped: Bool { true }
     override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
@@ -19,13 +20,18 @@ final class Stage: NSView {
     }
     override func mouseDown(with e: NSEvent) {
         dragging = !app.click(convert(e.locationInWindow, from: nil))
+        // Avoid starting another expensive still between a press and
+        // the first drag delta. A press alone must not stall convergence.
+        pressUntil = dragging ? CACurrentMediaTime() + 0.18 : 0
     }
     override func mouseUp(with e: NSEvent) {
         dragging = false
+        pressUntil = 0
         app.pilot.cadence = TurnCadence()
     }
     override func mouseDragged(with e: NSEvent) {
         guard dragging else { return }
+        pressUntil = 0
         if app.earlyHelp { app.hud.help = false }
         app.pilot.rotate(Float(e.deltaX), Float(e.deltaY))
         app.wakeForInput()
@@ -521,6 +527,8 @@ final class CityApp: NSObject, NSApplicationDelegate, NSWindowDelegate {
             lastReport = t
             return
         }
+        if stage.dragging && t < stage.pressUntil && !r.reset && !hud.metrics && !pendingPhoto &&
+            r.settledFrames >= 3 && r.matches(pilot.camera) { return }
         // Keep the GPU free between the last full-size refinement samples.
         // A new pose, resize, light change, photo or metrics request bypasses this.
         if check == nil && r.settledFrames >= 12 && !hud.metrics && !pendingPhoto &&
