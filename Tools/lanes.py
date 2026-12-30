@@ -20,6 +20,14 @@ from wren import GILT, IRON, LEAD, TRIM
 MAIN = {
     "Brompton Road",
     "Baker Street",
+    "Gloucester Terrace",
+    "Wilton Road",
+    "Vauxhall Bridge Road",
+    "Craven Road",
+    "Queensway",
+    "London Street",
+    "Spring Street",
+    "Leinster Terrace",
     "Oxford Street",
     "Park Lane",
     "Edgware Road",
@@ -296,6 +304,48 @@ def detail(lines, street, pavement, plots, points, clearways):
     )
     mapped = lane_paint.lookup()
     bays = []
+    # Reserve the yellow clearways before choosing white arrows and cab locations.
+    # Turn each stop to face its own direction of travel (UK left-hand traffic).
+    for x, y in points["stops"]:
+        p = Point(x, y)
+        n, w, c = transit[index.nearest(p)]
+        if (
+            n
+            not in {
+                "Bayswater Road",
+                "Praed Street",
+                "Victoria Street",
+                "Buckingham Palace Road",
+                "Vauxhall Bridge Road",
+                "Craven Road",
+                "Sussex Gardens",
+                "Wilton Road",
+                "Queensway",
+            }
+            or w < 4.5
+        ):
+            continue
+        along = c.project(p)
+        if not 9.5 < along < c.length - 9.5 or abs(c.distance(p) - w) > 2.27:
+            continue
+        f = station(c, along)
+        side = (y - f.y) * f.c - (x - f.x) * f.s
+        entry = mapped.get((n, w, c.coords[0], c.coords[-1]))
+        if side < 0 and entry and entry[0]:
+            continue
+        g = f.child(0, 0, 0 if side > 0 else pi, key=61610)
+        reserve = rect(g, 0, w - 1.48, 18.28, 3.42)
+        if gaps.intersects(reserve) or any(q.intersects(reserve) for q in bays):
+            continue
+        if not street.covers(rect(g, 0, w - 1.564, 17.99, 2.847)):
+            continue
+        if any(contains_xy(street, *g.p(k, w + 0.39)[:2]) for k in range(-9, 10, 2)):
+            continue
+        brompton_road.markings(g, w)
+        bays.append(reserve)
+        counts["marked stops"] += 1
+    gaps = unary_union([gaps, *bays])
+    prepare(gaps)
     from ned_street import taxi
 
     for n, w, c in transit:
@@ -402,6 +452,10 @@ def detail(lines, street, pavement, plots, points, clearways):
             "Praed Street",
             "Sussex Gardens",
             "Kensington Road",
+            "Bayswater Road",
+            "Craven Road",
+            "Queensway",
+            "Wilton Road",
             "Victoria Street",
         }:
             for d in range(14, int(c.length - 5), 28):
@@ -417,7 +471,20 @@ def detail(lines, street, pavement, plots, points, clearways):
     centres = [(-6471, 1008), (-6085, 1197), (-3954, -1391)]
 
     def approach(x, y):
-        return min(hypot(x - a, y - b) for a, b in centres) < 249 or hypot(x + 5833, y - 834) < 88
+        return (
+            min(hypot(x - a, y - b) for a, b in centres) < 249
+            or hypot(x + 5833, y - 834) < 88
+            or (
+                -7220 < x < -6560
+                and 5 < y < 160
+                or -6410 < x < -6085
+                and 523 < y < 799
+                or -3880 < x < -3574
+                and -1512 < y < -1347
+                or -4140 < x < -3880
+                and -1830 < y < -1580
+            )
+        )
 
     for i, (x, y) in enumerate(points["trees"]):
         if not approach(x, y):

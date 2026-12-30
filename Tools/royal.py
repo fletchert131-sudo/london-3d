@@ -13,6 +13,8 @@ import gardens
 import knightsbridge
 import lanes
 import mesh
+import park_edge
+import station_rows
 import terraces
 import west_towers
 import western_forms
@@ -178,7 +180,11 @@ def district():
     # The main shopping streets have deeper flagstone aprons. Carry them
     # up to the shop thresholds without paving park grass or lakes.
     aprons = unary_union(
-        [c.buffer(w + 5.15, quad_segs=2) for name, w, c in lines if w > 2.5 and name in terraces.SHOPS]
+        [
+            c.buffer(w + 5.15, quad_segs=2)
+            for name, w, c in lines
+            if w > 2.5 and name in terraces.SHOPS | station_rows.RETAIL | {"Bayswater Road"}
+        ]
     )
     pavement = pavement.union(aprons.intersection(land).difference(parks).difference(water))
     face(paths, 0.098, 105)
@@ -252,12 +258,16 @@ def district():
     lanes.detail(lines, street, pavement, tree, points, clearways)
     gardens.parkland(tile, older, points, parks, paths, street, avoid, tree)
     terraces.frontages(tile, plots, lines, points)
+    station_rows.draw(tile, plots, lines, points)
     for (i, r, h), q in zip(tile["plots"], plots):
         if i == 27186037:
             continue
         detail = i in {54478457, 4266524, 120316250, 211484721, 26706806, 3848545}
         for p in pieces(q):
             # Brick and stucco predominate in the low terraces of the West End.
+            if i in park_edge.SITES:
+                park_edge.SITES[i](p, h)
+                continue
             if i == west_towers.QUEEN:
                 west_towers.queens_tower(p, h)
                 continue

@@ -8,6 +8,10 @@ Run `./check.sh` with the same model that will be packaged. FlightCheck reads th
 
 These checks catch missing layers and overlaps. They cannot tell which direction a real lane runs, whether an entrance matches the street or whether a façade resembles its reference. Inspect the daylight, dusk and night views before accepting changes. When correcting a street, check the next junction at both ends.
 
+## Park edge and station streets
+
+[Check these six buildings against their references](Elevations.md). Run `python Tests/Elevations.py` for independent measurements of their packed geometry and the bus stop markings. Keep individual addresses separate from representative stretches of street.
+
 ## Western tower references
 
 - [Brunel Building, structural steel award](https://steelconstruction.info/structural-steel-design-awards/brunel-building-london) and [façade contractor](https://www.permasteelisagroup.com/project/brunel-building/). Follow the exposed diagrid past the top of the glass, leaving both terraces open. The node plates, webs, ties and splice positions interpret the frame.

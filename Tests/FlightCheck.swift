@@ -175,8 +175,14 @@ import simd
         var storeTraffic = [Int:Int]()
         var royalBusGlass = 0, taxiGlass = 0, westBusGlass = 0, westCabGlass = 0
         var northGlass: [Int: Int] = [:]
-        let approaches = [V(-4095.78,-1326.99,1.33),V(-6559.29,774.33,1.33),V(-6628.14,1200.27,1.33)]
-        var approachingCabs = [0,0,0]
+        let approaches = [
+            V(-4095.78,-1326.99,1.33), V(-6559.29,774.33,1.33), V(-6628.14,1200.27,1.33),
+            // Bayswater Road, Eastbourne Terrace, Praed Street and Sussex Gardens.
+            V(-7219.62,28.36,1.52), V(-6859.92,67.97,1.52), V(-6597.45,126.55,1.52),
+            V(-6772.28,83.09,1.52), V(-6408.96,607.43,1.52), V(-6249.56,698.14,1.52),
+            V(-6177.71,762.11,1.52), V(-6093.86,602.23,1.52)
+        ]
+        var approachingCabs = Array(repeating: 0, count: approaches.count)
         var buses = Set<Int>(), street = Set<Int>(), exchange = Set<Int>()
         pack.eachFace { f in
             switch f.material {
@@ -330,8 +336,8 @@ import simd
         precondition(westBusGlass == 13 * 184 && westCabGlass == 23 * 108)
         precondition(northGlass == [32004:184, 32005:108, 32006:108, 32007:108, 32008:184, 32009:108, 32010:108])
         precondition(storeTraffic == [60802:184,60823:108,60906:108,60930:108], "Brompton Road bus and three cabs")
-        precondition(approachingCabs == [108,108,108], "Check all three western approach cabs")
-        print("Three approach cab glazing sets passed")
+        precondition(approachingCabs == Array(repeating: 108, count: 11), "Check each western approach cab")
+        print("Eleven approach cab glazing sets passed")
         precondition(royalBusGlass == 4 * 184)
         precondition(bedding == Set([27,28,40]+Array(42...49)), "Water, gravel and plant materials")
         precondition(kerbsideCabs.count == 24 && kerbsideCabs.values.allSatisfy { $0 == 108 })

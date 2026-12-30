@@ -1,0 +1,58 @@
+"""Measure the distributed geometry independently of the generators."""
+
+import json
+from pathlib import Path
+
+import numpy as np
+import shapely as sh
+
+d = Path("Model")
+tile = json.loads((d / "royal.json").read_bytes())
+ways = {i: sh.Polygon(rings[0], rings[1:]) for i, rings, _ in tile["plots"]}
+sites = [
+    (61600, 95307276, 23, 25, "The Lancasters"),
+    (61601, 753293010, 32, 33, "Park Modern"),
+    (61602, 732443283, 28, 29, "Great Western Hotel"),
+    (61603, 385880916, 46, 47, "Zig Zag"),
+    (61604, 385880915, 53, 54, "Kings Gate"),
+    (61605, 118705197, 32, 33, "123 Victoria Street"),
+]
+positions = np.concatenate(
+    [np.fromfile(d / f"city{s}.bin", "<f4", offset=0 if s else 16) for s in ("", ".xyz", ".end")]
+).reshape(-1, 3)
+tags = np.memmap(d / "city.tags.bin", "<u4", "r")
+indices = np.concatenate(
+    [np.fromfile(d / f"city.{s}.bin", "<u4") for s in ("faces", "more", "last")]
+).reshape(-1, 3)
+material, key = tags & 255, tags >> 8 & 65535
+for tag, way, low, high, name in sites:
+    keep = (key == tag) & (material != 41)
+    vertices = positions[indices[keep]].reshape(-1, 3)
+    windows = positions[indices[keep & (material == 120)]].reshape(-1, 3)
+    top = vertices[:, 2].max()
+    assert low <= top <= high and vertices[:, 2].min() < 0.22, (name, top)
+    assert len(windows) > 100 and windows[:, 2].max() > 13
+    footprint = ways[way]
+    assert sh.contains_xy(footprint.buffer(3), windows[:, 0], windows[:, 1]).all(), name
+    assert not np.any((tags[keep & (material == 120)] >> 24) == 0)
+    print(name, way, "top", round(float(top), 2), "metres", keep.sum(), "triangles")
+stop = (material == 108) & (key == 61610)
+paint = positions[indices[stop]]
+assert len(paint) == 29 * 140
+assert np.all(np.isin(paint[:, :, 2], np.array([0.166, 0.168], dtype="f4")))
+other = ((key == 2310) & (material == 108)) | (np.isin(key, [60550, 60551]) & (material == 107))
+other |= (
+    (material == 107)
+    & (key >= 47000)
+    & (key < 47000 + len(json.loads((d / "places.json").read_bytes())["crossings"]))
+)
+areas = sh.polygons(paint[:, :, :2].astype(float))
+existing = sh.polygons(positions[indices[other]][:, :, :2].astype(float))
+a, b = sh.STRtree(existing).query(areas, predicate="intersects")
+overlap = sh.area(sh.intersection(areas[a], existing[b])).sum()
+assert overlap < 0.001, overlap
+print(
+    "29 bus stop clearways. Overlap with crossings, lane lines, arrows and kerb paint",
+    overlap,
+    "square metres",
+)

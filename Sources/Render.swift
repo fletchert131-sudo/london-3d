@@ -134,6 +134,21 @@ let streets = [
     Site("Precast window bays", V(-3921, -1380, 65), V(-3943, -1380, 67), 42),
     Site("The turning lanes", V(-3982.289, -1432.169, 11), V(-3981.079, -1449.515, 0.2), 53),
     Site("Kensington Road", V(-7074.974, -865.145, 2.7), V(-7066.88, -865.66, 0.65), 53),
+    Site("Park Modern", V(-7124, 5, 22), V(-7074, 56, 15), 44),
+    Site("The Park", V(-7089, 38, 2.25), V(-7097, 50, 3.07), 56),
+    Site("The Lancasters", V(-6806, 62, 14), V(-6749, 104, 10), 45),
+    Site("The garden walk", V(-6814, 84, 7), V(-6769, 109, 6), 49),
+    Site("The eastern houses", V(-6711, 112, 7), V(-6730, 122, 10), 55),
+    Site("Bayswater Road", V(-6777, 75, 6), V(-6773, 86, 0.5), 52),
+    Site("Great Western Hotel", V(-6319, 626, 3), V(-6339, 633, 11), 60),
+    Site("The station canopy", V(-6325, 619, 2), V(-6339, 636, 5), 55),
+    Site("Praed Street", V(-6265, 684, 2), V(-6253, 679, 3), 55),
+    Site("The bus stop", V(-6199, 741, 4), V(-6179, 763, 1), 54),
+    Site("Zig Zag Building", V(-3771, -1434, 16), V(-3725, -1413, 17), 50),
+    Site("Kings Gate", V(-3677, -1412, 28), V(-3697, -1405, 26), 53),
+    Site("The Ivy", V(-3683, -1415, 3), V(-3696, -1406, 5), 58),
+    Site("123 Victoria Street", V(-3741, -1419, 3), V(-3756, -1444, 4), 53),
+    Site("Victoria Street", V(-3685, -1418, 6), V(-3707, -1427, 1), 51),
 ]
 let originalPinCount = 31
 let sites = [

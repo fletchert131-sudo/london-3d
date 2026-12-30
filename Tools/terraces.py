@@ -67,8 +67,8 @@ GEORGIAN = {
 }
 
 
-def candidates(plots, lines):
-    use = SHOPS | STUCCO | GEORGIAN
+def candidates(plots, lines, streets=None):
+    use = streets or SHOPS | STUCCO | GEORGIAN
     roads = [(n, w, q) for n, w, q in lines if n in use]
     tree = STRtree([q for _, _, q in roads])
     walls = STRtree(plots)
@@ -80,14 +80,14 @@ def candidates(plots, lines):
         points = list(orient(p.simplify(0.09)).exterior.coords)
         for a, b in zip(points, points[1:]):
             span = hypot(b[0] - a[0], b[1] - a[1])
-            if span < 5.98 or span > 51:
+            if span < (3.92 if streets else 5.98) or span > (73 if streets else 51):
                 continue
             f = Frame((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, atan2(b[0] - a[0], a[1] - b[1]))
             mid = Point(f.x, f.y)
             n, w, q = roads[tree.nearest(mid)]
             dist = q.distance(mid)
             if (
-                dist - w < (1.6 if n in SHOPS else 2.48)
+                dist - w < (1.6 if streets or n in SHOPS else 2.48)
                 or dist > 21
                 or q.distance(Point(*f.p(-4, 0)[:2])) > dist - 3.7
             ):
@@ -99,7 +99,7 @@ def candidates(plots, lines):
                 continue
             if segment.distance(q) < w + 0.48:
                 continue
-            count = max(1, round(span / 8.7))
+            count = max(1, round(span / (6.53 if streets else 8.7)))
             for j in range(count):
                 m = f.child(0, span * ((j + 0.5) / count - 0.5))
                 yield n, i, m, span / count, dist
@@ -168,6 +168,8 @@ def frontages(tile, plots, lines, points):
             continue
         f.key = 29100 + (key * 7 + int(f.x * 11) + int(f.y * 5)) % 16200
         kind = 1 if n in STUCCO else 2 if n in SHOPS else 0
+        if n in {"Westbourne Terrace", "Sussex Gardens"}:
+            continue
         if n not in premium:
             silhouette(f, w, h, kind)
             counts["rooflines"] += 1

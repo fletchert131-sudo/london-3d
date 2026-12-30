@@ -284,6 +284,82 @@ __attribute__((noinline)) Finish building(float3 p, float3 n, float3 d, int m, u
         Finish sign={tone*.35,tone*grain*(.78+.57*l.dusk),.05,.37};
         return sign;
     }
+    // The park edge and the two station districts. Keep these finishes exclusive
+    // to their geometry. Floor lines use the same datums as the actual ledges.
+    if ((id>=61600u && id<=61605u) || (id>=61700u && id<61953u)) {
+        bool terrace=id==61600u, bronze=id==61601u, hotel=id==61602u;
+        bool office=id==61603u || id==61605u;
+        float2 axis=float2(-n.y,n.x);
+        float2 anchor=bronze?float2(-7073.,66.):terrace?float2(-6765.,125.):
+                      hotel?float2(-6338.,636.):float2(-3740.,-1418.);
+        float x=dot(p.xy-anchor,axis);
+        if (m==120) {
+            float foot=bronze?4.1:hotel?4.43:terrace?4.37:id==61603u || id==61604u?8.3:4.21;
+            float pitch=bronze?3.36:hotel?4.:id==61603u?36.58/11.:id==61604u?43.3/13.:id==61605u?3.571:3.36;
+            bool shop=p.z<4.1 && !terrace;
+            float2 slope=float2(dot(d.xy,axis),d.z)/max(.228,abs(dot(d,n)));
+            float2 panel=float2(shop?1.74:terrace?2.77:office?1.482:1.951,shop?3.18:pitch);
+            float z=shop?p.z-.19:p.z-foot;
+            if(terrace && !shop) z=p.z<4.37?p.z-.8:p.z<8.45?p.z-4.42:p.z-8.46+6.72;
+            float2 uv=float2(x,z)/panel;
+            Suite inner=rooms(uv+.073*slope/panel,slope,panel,fp,id,office,shop,l);
+            float3 base=(office?float3(.024,.056,.073):float3(.029,.041,.053))+
+                       (.344+.124*inner.blinds)*inner.daylight;
+            float3 lit=inner.radiance*(.072+1.19*l.dusk);
+            if(shop) {
+                // Shelves at two depths, book spines, labels and warm recessed spots.
+                float2 q=float2(x,p.z)+slope*.854;
+                bool cafe=bronze || id==61604u || id==61937u ||
+                          (p.y>665. && p.y<695. && (p.x< -6254.6 || p.x> -6246.5));
+                float mode=hash(floor(p.xy/5.),id+51u);
+                float view=1.-smoothstep(.037,.219,fp);
+                if (!hotel && !cafe && mode>.674) {
+                    float2 cell=q/float2(.108+.122*rand(id),.369+.091*rand(id+7u));
+                    float h=hash(cell,id+43u);
+                    float rack=view*step(.71,q.y)*step(q.y,2.32);
+                    float box=slot(fract(cell.x),.5,.227+h*.167,fp*2.1)*
+                              slot(fract(cell.y),.374,.106+h*.212,fp)*step(.16,h);
+                    float shelf=slot(fract(cell.y),.046,.039,fp);
+                    float3 stock=mix(float3(.198,.047,.016),float3(.672,.516,.297),h);
+                    lit+=rack*(box*stock+float3(.67,.42,.27)*shelf)*(.069+.27*l.dusk);
+                } else if (!hotel) {
+                    // A second parallax plane places pendants behind the counter.
+                    float2 back=q+.932*slope;
+                    float u=fract(back.x/(1.21+.361*rand(id)));
+                    float ht=2.29+.17*hash(float2(floor(back.x),0.),id+53u);
+                    float cord=slot(u,.5,.009,fp)*step(ht,back.y);
+                    float shade=slot(u,.5,.113+.22*(ht-back.y),fp*.7)*slot(back.y,ht,.112,fp);
+                    float glow=slot(u,.5,.111,fp*.67)*slot(back.y,ht-.098,.036,fp);
+                    float line=slot(q.y,1.081,.044,fp);
+                    float counter=slot(q.y,.892,.157,fp);
+                    float hut=slot(fract(q.x*.39),.5,.29,fp)*slot(q.y,1.58,.287,fp);
+                    float menu=hut*slot(fract(q.y*12.),.516,.052,fp*7.)*step(.24,hash(q*19.,id));
+                    lit*=1.-view*.63*saturate(hut+counter+cord);
+                    lit+=view*float3(.774,.426,.201)*(.17+.89*l.dusk)*
+                         (.35*shade+glow+.104*counter+.22*line+.42*menu);
+                }
+                lit+=float3(.18,.101,.039)*slot(p.z,2.89,.036,fp)*(.38+l.dusk);
+            }
+            Finish glass={base,lit,(shop?.237:office?.438:.376)-.092*inner.blinds,.113};
+            return glass;
+        }
+        if(m==125 || m==126 || m==127 || m==181 || (bronze && m==115)){
+            float3 c=m==125?float3(.225,.023,.023):m==126?float3(.017,.087,.058):
+                     m==127?float3(.213,.352,.157):m==115?float3(.45,.256,.145):float3(.188,.091,.042);
+            c*=.916+.119*noise(p.xy*.77+p.z*1.3);
+            Finish coat={c,c*.058*l.dusk,m==181?.238:.081,m==181?.272:.419};
+            return coat;
+        }
+        if((terrace || hotel || id==61604u) && (m==171 || m==172 || m==173)) {
+            float3 pale=terrace?float3(.758,.72,.637):hotel?float3(.663,.547,.396):float3(.649,.583,.488);
+            float join=gridLine(p.z/(p.z<4.11?.391:.621),.012,fp);
+            float wear=.944+.051*noise(float2(x*.721,p.z*3.2))+.045*noise(p.xy*5.7);
+            pale*=wear*(m==172?1.098:m==173?.674:1.)*(1.-(p.z<4.1?.269:.102)*join);
+            float pool=pow(max(.0,cos(x*1.43)),6.)*exp(-.337*abs(p.z-4.11));
+            Finish stucco={pale,pale*float3(1.,.674,.409)*l.dusk*(.057+.291*pool),.042,.609};
+            return stucco;
+        }
+    }
     if (id>=60500u && id<=60502u && (m==171 || m==172 || m==173 || m==175)) {
         float2 axis=id==60500u?float2(.216,-.976):id==60501u?float2(.998,.063):float2(.541,-.841);
         float2 q=float2(dot(p.xy,axis),dot(p.xy,float2(-axis.y,axis.x)));
