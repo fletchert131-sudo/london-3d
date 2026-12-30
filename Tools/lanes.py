@@ -239,10 +239,7 @@ def detail(lines, street, pavement, plots, points, clearways):
         if (
             not pavement.contains(p)
             or len(drives.query(p, predicate="dwithin", distance=2.12 + r))
-            or (
-                f.key in (60611, 60616, 60619)
-                and len(walks.query(p, predicate="dwithin", distance=1.089 + r))
-            )
+            or len(walks.query(p, predicate="dwithin", distance=1.089 + r))
             or street.contains(p)
             or len(plots.query(p, predicate="dwithin", distance=r + 0.29))
         ):
@@ -434,7 +431,15 @@ def detail(lines, street, pavement, plots, points, clearways):
             )
             if label == "posts":
                 f = f.child(0, 0, pi / 2)
-            if fit(f, radius):
+            # A mapped stop may land directly in the pavement centre line.
+            # Try the kerb edge and short offsets along the same apron.
+            trial = [f]
+            if label == "stops":
+                kerb = q.child(0, s * (w + 0.59), 0 if s == 1 else pi, 0.224, key=f.key)
+                trial += [kerb.child(d, 0) for d in (0, -0.91, 0.91, -1.82, 1.82)]
+            placed = next((t for t in trial if fit(t, radius)), None)
+            if placed is not None:
+                f = placed
                 build(f)
                 counts[label] += 1
                 if label == "stops" and (x, y) in covered:
@@ -446,7 +451,7 @@ def detail(lines, street, pavement, plots, points, clearways):
                             or street.intersects(shelter)
                             or len(plots.query(shelter, predicate="dwithin", distance=1.43))
                             or gaps.intersects(shelter)
-                            or not fit(t, 2.22)
+                            or not fit(t, 2.36)
                         ):
                             continue
                         brompton_road.shelter(t)

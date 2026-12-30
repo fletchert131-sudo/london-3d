@@ -101,8 +101,13 @@ print(
 # Check the actual lower parts of the fixtures, including scenery that does
 # not stop a camera. Keep the full width of a service drive and a 2.1 m
 # corridor on every narrower path, also at the junction with the main road.
-for tag, name in [(60616, "bollards"), (60617, "planters"), (60619, "lamps")]:
-    fittings = positions[indices[key == tag]]
+for select, name in [
+    (key == 60616, "bollards"),
+    (key == 60617, "planters"),
+    (key == 60619, "lamps"),
+    ((key >= 54500) & (key < 55600), "stops, shelters, postboxes and stands"),
+]:
+    fittings = positions[indices[select]]
     foot = fittings[fittings[:, :, 2].min(axis=1) <= 2.4]
     assert len(foot) > 100
     footprint = sh.STRtree(sh.convex_hull(sh.polygons(foot[:, :, :2].astype(float))))
