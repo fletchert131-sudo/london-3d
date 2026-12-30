@@ -2,6 +2,7 @@
 
 from collections import Counter
 
+import praed
 import terraces
 from bank_forms import AMBER, BLACK, ENAMEL, GLASS, GOLD, GREEN, RUBY
 from lettering import glyphs
@@ -25,18 +26,23 @@ RETAIL = {
     "Leinster Terrace",
 }
 RESIDENTIAL = {"Sussex Gardens", "Westbourne Terrace", "Chilworth Street", "Gloucester Terrace"}
-OMIT = set(SITES) | {
-    107160897,
-    219800264,
-    140328710,
-    170332136,
-    451259201,
-    107063630,
-    16409717,
-    130385024,
-    130873534,
-    307895771,
-}
+OMIT = (
+    set(SITES)
+    | set(praed.SITES)
+    | set(praed.NEIGHBOURS)
+    | {
+        107160897,
+        219800264,
+        140328710,
+        170332136,
+        451259201,
+        107063630,
+        16409717,
+        130385024,
+        130873534,
+        307895771,
+    }
+)
 
 
 def fitout(f, w, h, shopfront, style, label):

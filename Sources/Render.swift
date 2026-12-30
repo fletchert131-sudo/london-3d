@@ -151,6 +151,18 @@ let streets = [
     Site("Angela Hooper Place", V(-3714, -1419, 2), V(-3719, -1387, 7), 57),
     Site("Thirleby Road", V(-3805, -1446, 2.1), V(-3798, -1458, 2.2), 58),
     Site("Victoria Street", V(-3685, -1418, 6), V(-3707, -1427, 1), 51),
+    Site("Four shopfronts", V(-6263.368, 687.012, 2.16), V(-6251.352, 681.823, 3.72), 56),
+    Site("The terrace", V(-6259.148, 692.203, 5.74), V(-6250.49, 682.6, 6.7), 59),
+    Site("The coffee bar", V(-6258.029, 681.808, 1.83), V(-6256.693, 676.846, 2.128), 48),
+    Site("Through the glass", V(-6259.76, 676.559, 1.85), V(-6256.705, 677.024, 1.96), 57),
+    Site("The takeaway", V(-6256.6, 683.136, 1.829), V(-6252.555, 680.59, 2.18), 51),
+    Site("British Collections", V(-6249.187, 689.834, 1.88), V(-6248.589, 684.314, 2.22), 49),
+    Site("Mihbaj", V(-6248.346, 690.325, 1.81), V(-6244.041, 688.414, 2.207), 50),
+    Site("The upper sashes", V(-6249.222, 691.647, 4.94), V(-6250.616, 682.486, 8.621), 58),
+    Site("The Mercure", V(-6248.828, 687.822, 4.91), V(-6271.653, 683.716, 8.227), 54),
+    Site("Along the gutter", V(-6245.32, 692.068, 1.677), V(-6260.637, 679.115, 2.56), 55),
+    Site("The corner", V(-6278.911, 670.709, 3.214), V(-6264.393, 670.065, 6.64), 54),
+    Site("After dark", V(-6266.312, 679.241, 2.12), V(-6251.508, 681.683, 3.61), 56),
 ]
 let originalPinCount = 31
 let sites = [
@@ -295,7 +307,7 @@ final class Renderer {
         let q = d.makeCommandQueue()!
         queue = q
         var code = try String(contentsOf: root.appendingPathComponent("Sources/City.metal"), encoding: .utf8)
-        for source in ["Weather", "Windows", "Bank"] {
+        for source in ["Weather", "Windows", "Bank", "Praed"] {
             let sub = try String(
                 contentsOf: root.appendingPathComponent("Sources/\(source).metal"), encoding: .utf8)
             code = code.replacingOccurrences(of: "#include \"\(source).metal\"", with: sub)

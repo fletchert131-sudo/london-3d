@@ -304,6 +304,7 @@ import simd
             }
             print(name,"clear in both directions at 5 cm spacing",offsets)
         }
+        corridor("Praed Street pavement",V(-6260.928,675.585,1.891),V(-6243.474,691.321,1.891),[0])
         corridor("Angela Hooper Place",V(-3712.6,-1414.43,2),V(-3721.47,-1373.95,2),[0])
         corridor("Thirleby Road",V(-3800.51,-1449.79,2),V(-3796.15,-1467.49,2),[-3.74,-1.56,0,1.56,3.74])
         corridor("City Hall covered service drive",V(-3685.3,-1357.01,2),V(-3659.98,-1352.02,2),[-0.85,0,0.85])

@@ -271,7 +271,10 @@ struct Finish {
 };
 #include "Windows.metal"
 #include "Bank.metal"
+#include "Praed.metal"
 __attribute__((noinline)) Finish building(float3 p, float3 n, float3 d, int m, uint id, float fp, thread const Day &l) {
+    if(onPraed(id,p) && m>=200 && m<240)
+        return praedFinish(p,n,d,m,id,fp,l);
     // Reflected hits also need the City road mapping.
     if (m == 3 || m == 4 || m == 8) m = m==3 ? 104 : m==4 ? 107 : 108;
     if (m==120 && (id==59211u || id==59212u)) {
@@ -1064,6 +1067,17 @@ inline float3 bounce(float3 p, float3 d, World world, FaceTable faces, thread co
     Finish k = mat >= 96 && mat <= 103
                    ? court(pos, N, d, mat, courtStrip(b, hit.triangle_barycentric_coord), size, l)
                    : building(pos, N, d, mat, uint(b.b.w), size, l);
+    // Through plate glass the secondary ray hits real cabinets, merchandise
+    // and fittings. Enclosed surfaces receive local light instead of the sun.
+    if (onPraed(uint(b.b.w),pos) && mat>=200 && mat<240 && pos.z<3.245 && praedAxes(pos).x>.055) {
+        float2 uv=praedAxes(pos);
+        float edge=smoothstep(.25,.653,pos.z);
+        float3 diffuse=k.albedo*l.fill*(.22+.28*edge)*exp(-.36*uv.x);
+        float3 spot=normalize(float3(-.34,.25,.881));
+        float dist=min(1.39,max(.1,(3.18-pos.z)/spot.z));
+        float cover=shade(world,pos+.008*N,spot,dist) ? .419 : 1.;
+        return diffuse+(mat==211?1.:cover)*k.emission;
+    }
     if (int(b.a.w) == 41)
         k.albedo = planeLeaf(b, hit.triangle_barycentric_coord, pos, fp, l);
     float3 c = k.albedo * (l.fill * (.58 + .31 * N.z) + l.beam * saturate(dot(N, l.sun)) * .82) + k.emission;
@@ -1157,6 +1171,8 @@ inline float3 city(float3 eye, float3 d, World world, FaceTable faces, thread co
     bool isCourt = m >= 96 && m <= 103;
     float3 strip = isCourt ? courtStrip(a, hit.triangle_barycentric_coord) : float3(0.);
     Finish f = isCourt ? court(p, N, d, m, strip, fp, l) : building(p, N, d, m, id, fp, l);
+    if(m>=104 && m<=108 && abs(p.x+6250.)<30. && abs(p.y-683.)<30.)
+        praedRoad(f,p,m,fp,l);
     float3 o = p + N * .021;
     float lambert = saturate(dot(N, l.sun));
     float direct = 0.;
@@ -1347,6 +1363,12 @@ inline float3 city(float3 eye, float3 d, World world, FaceTable faces, thread co
         }
         if (direct > 0)
             c += l.beam * pow(saturate(dot(ref, l.sun)), 1600.) * f.glass * 6.;
+        if (m==221 && onPraed(id,p)) {
+            float3 room=bounce(p+d*.007,d,world,faces,l,fp);
+            float weight=(.783+.097*l.dusk)*(1.-pow(1.-nv,3.));
+            c=mix(c,room*float3(.968,.996,.977),weight);
+            c+=mid*(.152+.154*(1.-nv))*(1.-.41*l.dusk);
+        }
         if (m == 131) {
             float3 inside=bounce(p + d*.011,d,world,faces,l,fp);
             c=mix(c,inside*float3(.705,.834,.89),.62*(1.-fres));

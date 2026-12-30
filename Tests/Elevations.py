@@ -105,7 +105,7 @@ for select, name in [
     (key == 60616, "bollards"),
     (key == 60617, "planters"),
     (key == 60619, "lamps"),
-    ((key >= 54500) & (key < 55600), "stops, shelters, postboxes and stands"),
+    (((key >= 54500) & (key < 55600)) | ((key >= 55600) & (key < 55721) & (material == 175)), "stops, shelters, postboxes and stands"),
 ]:
     fittings = positions[indices[select]]
     foot = fittings[fittings[:, :, 2].min(axis=1) <= 2.4]

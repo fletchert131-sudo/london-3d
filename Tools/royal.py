@@ -14,6 +14,7 @@ import knightsbridge
 import lanes
 import mesh
 import park_edge
+import praed
 import station_rows
 import terraces
 import west_towers
@@ -274,12 +275,19 @@ def district():
     gardens.parkland(tile, older, points, parks, paths, street, avoid, tree)
     terraces.frontages(tile, plots, lines, points)
     station_rows.draw(tile, plots, lines, points)
+    praed.pavement()
     for (i, r, h), q in zip(tile["plots"], plots):
         if i == 27186037:
             continue
         detail = i in {54478457, 4266524, 120316250, 211484721, 26706806, 3848545}
         for p in pieces(q):
             # Brick and stucco predominate in the low terraces of the West End.
+            if i in praed.SITES:
+                praed.shop_house(i, p, h)
+                continue
+            if i in praed.NEIGHBOURS:
+                praed.neighbour(i, p, h)
+                continue
             if i in park_edge.SITES:
                 park_edge.SITES[i](p, h)
                 continue
