@@ -1,8 +1,8 @@
-# London · Knightsbridge and the western skyline
+# London 1.14 · Knightsbridge
 
-[London 1.13 for Mac](https://github.com/fletchert131-sudo/london-3d/releases/download/v1.13/London.zip) · [Full project](https://github.com/fletchert131-sudo/london-3d/archive/refs/tags/v1.13.zip) · [System requirements](#run-it)
+[London 1.14 for Mac](https://github.com/fletchert131-sudo/london-3d/releases/download/v1.14/London.zip) · [Full project](https://github.com/fletchert131-sudo/london-3d/archive/refs/tags/v1.14.zip) · [System requirements](#run-it)
 
-The downloads above are the public 1.13 release. Build this branch for the Knightsbridge preview. The 41 map destinations and the map boundary are unchanged.
+![Harrods on Brompton Road at dusk](Gallery/Harrods.jpg)
 
 ## Knightsbridge and the western skyline
 
@@ -11,6 +11,12 @@ From the Shard, press **Option 6** for Harrods. Press **L** twice for dusk. From
 The [listed façade](https://historicengland.org.uk/listing/the-list/list-entry/1294346/) guided the terracotta, curved sash windows, pilasters and copper roof. Look inside the windows for draped displays, lamps, bags and jewellery. Overhead, the roof lights, pipes and plant are an interpretation. The forecourt gives the doors more room and separates crossing paint from the bus stops. The bus, cabs and road markings illustrate the street. They do not establish present routes or traffic restrictions.
 
 Individual studies include [Queen’s Tower](https://www.imperial.ac.uk/about/history/queens-tower/) and the [Basil Spence Tower](https://www.mainstreammodern.co.uk/case-study/hyde-park-cavalry-barracks/). The other tall façades use mapped outlines with several families of glazing, balconies and roof details. The [Sunken Garden](https://www.hrp.org.uk/kensington-palace/whats-on/the-sunken-garden/) uses the existing pond and adds terraced planting, fountains and a covered walk. Positions, heights, interiors and finishes remain approximations.
+
+![The clock above the awnings](Gallery/Harrods-clock.jpg)
+
+![Queen’s Tower, Imperial College](Gallery/Queens-Tower.jpg)
+
+![The Sunken Garden at Kensington Palace](Gallery/Sunken-Garden.jpg)
 
 ![Mount Street at dusk](Gallery/Mount-Street.jpg)
 
@@ -52,7 +58,7 @@ The [Adelphi](https://historicengland.org.uk/listing/the-list/list-entry/1264304
 
 ## Tower lights
 
-**London 1.13** includes the full model from the Shard to Parliament and BT Tower. Start at the Shard, press **apostrophe** to fly to the tower and press **L** twice for dusk.
+**London 1.14** includes the full model from the Shard to Parliament and BT Tower. Start at the Shard, press **apostrophe** to fly to the tower and press **L** twice for dusk.
 
 ![BT Tower after dark](Gallery/Tower-Lights.jpg)
 
@@ -225,7 +231,7 @@ The [tower model](Tools/angel_court.py) uses the mapped 101 m part above the ori
 
 **Free to fly.** You don’t need a GitHub account or AI tokens. The app runs offline on an Apple silicon Mac with macOS 26 or later and Metal ray tracing. M3 or newer recommended.
 
-1. [Download London.zip](https://github.com/fletchert131-sudo/london-3d/releases/download/v1.13/London.zip), unzip it and open **London**.
+1. [Download London.zip](https://github.com/fletchert131-sudo/london-3d/releases/download/v1.14/London.zip), unzip it and open **London**.
 2. Press **R** for a tour or **7** to fly to Tower Bridge. Drag to look around and hold **W** to move forward.
 
 **Want to reuse it?** See the [model](Model/) and [source code](Sources/). The code uses the [MIT licence](LICENSE). The [map data has separate terms and credits](#map).

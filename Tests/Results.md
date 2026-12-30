@@ -1,4 +1,10 @@
-# London 1.13 · Streets and gardens
+# London 1.14 · Knightsbridge
+
+The city contains 24,352,980 triangles within the same bounds. Tests cover 41 map destinations, 92 street views and nine tour shots. All 6,560 directed flight tests passed at 30, 60 and 120 Hz and variable timing. None required an instant change of position. The previous 407 crossings remain in place.
+
+On an M5 Pro, two scripted runs per version on Brompton Road used a small inactive window rendering at 2,200 × 1,500. Across about 26 seconds per version, 1.14 averaged 85.52 displayed frames per second against 79.96 in 1.13. At display, the median age of the most recent drag event fell from 22.88 to 18.50 ms. Results varied between runs. Intervals above 25.1 ms increased from 15 to 21. The worst interval rose from 38.04 to 48.54 ms. These figures exclude hardware input latency. Stutters remain possible.
+
+## London 1.13 · Streets and gardens
 
 The same 41 map destinations now share a model of 21,546,619 triangles. All 75 street cameras, nine tour shots and 6,560 flights passed. Each directed flight was tested at 30, 60 and 120 Hz and with variable timing. None used an instant replacement.
 
