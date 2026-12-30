@@ -12,10 +12,9 @@ from wren import ASH, BRICK, BRONZE, GILT, IRON, LEAD, SHADE, TRIM, block, fan, 
 # Keep the high-rise exception list tied to open map way IDs.
 QUEEN = 788526940
 SPENCE = 33849701
-GLAZED = {25337197, 42030138, 107063630, 107063631, 1243118521, 16409717, 201297817}
+GLAZED = {42030138, 107063630, 107063631, 1243118521, 16409717, 201297817}
 TERRACES = {106458665, 106458680, 27113361, 41850345, 41859806, 137747997, 50957415, 137747993}
 TOWER_HEIGHTS = {
-    25337197: 29,
     33849701: 33,
     95425266: 27,
     137747997: 25,
@@ -118,7 +117,7 @@ def pane(f, x, y, z, w, h, m):
 
 
 def face(f, w, h, way, n):
-    curtain = way in GLAZED or way == 1099946405
+    curtain = way in GLAZED
     spence = way == SPENCE
     hotel = way == 95425266
     brick = spence or hotel or way in (27005820, 489797788)
@@ -151,7 +150,7 @@ def face(f, w, h, way, n):
             for d in (-0.33, 0.33):
                 q.block(-1.209, d * span, 4.3, 0.133, 0.165, h - 4.39, SHADE)
             continue
-        rail = (way in TERRACES or spence or way == 1099946405) and i % 3 != 1
+        rail = (way in TERRACES or spence) and i % 3 != 1
         d = span * (0.89 if rail else 0.699)
         for l in range(n - 1):
             z = 4.4 + l * levels
@@ -172,11 +171,6 @@ def face(f, w, h, way, n):
             f.block(-0.476, 0, rung, 1.735, w + 0.221, 0.283, SHADE)
         f.block(-0.322, 0, h - 3.24, 1.76, w, 2.96, BRICK)
         f.block(-0.358, 0, h - 0.398, 1.97, w + 0.16, 0.377, ASH)
-    if way == 25337197:
-        for i in range(0, n - 2, 4):
-            z = 4.41 + i * levels
-            a = (-1) ** (i // 4) * w * 0.486
-            f.rail((-0.33, a, z), (-0.33, -a, min(h - 0.27, z + 4 * levels)), 0.27, TRIM)
 
 
 def skyline(p, h, way):

@@ -4,15 +4,17 @@ from collections import Counter
 from math import atan2, hypot, pi
 
 import brompton_road
+import lane_paint
 from bank_forms import BLACK, ENAMEL, PAVING, RED, TACTILE, WHITE, YELLOW, Frame
-from bank_street import signal
+from bank_street import bollard, signal
 from fleet import face, rect
 from fleet_roads import kerbs
 from lettering import letters
 from mesh import cap, pieces, plan
-from park_fittings import lamp
+from park_fittings import lamp, planter
 from route import station
 from shapely import Point, STRtree, contains_xy, prepare, unary_union
+from trees import plane
 from wren import GILT, IRON, LEAD, TRIM
 
 MAIN = {
@@ -42,6 +44,20 @@ MAIN = {
     "Gloucester Place",
     "South Audley Street",
     "Park Road",
+    "North Wharf Road",
+    "Bishop's Bridge",
+    "Bishops Bridge Road",
+    "Sussex Gardens",
+    "Westbourne Terrace",
+    "Bressenden Place",
+    "Victoria Street",
+    "Allington Street",
+    "Praed Street",
+    "Harrow Road",
+    "Paddington Green",
+    "Old Marylebone Road",
+    "Newcastle Place",
+    "Eastbourne Terrace",
     "Regent Street",
     "South Carriage Drive",
 }
@@ -278,13 +294,17 @@ def detail(lines, street, pavement, plots, points, clearways):
             if n in MAIN | quiet and n not in ("Regent Street", "Pall Mall")
         ]
     )
+    mapped = lane_paint.lookup()
     bays = []
     from ned_street import taxi
 
     for n, w, c in transit:
         if c.length < 12 or n in ("Regent Street", "Pall Mall"):
             continue
-        if w >= 3.3:
+        entry = mapped.get((n, w, c.coords[0], c.coords[-1]))
+        if entry and n not in quiet and n != "Brompton Road":
+            lane_paint.divide(n, w, c, entry, street, gaps, counts, panel)
+        elif w >= 3.3:
             for d in range(5, int(c.length - 3), 9):
                 f = station(c, d)
                 if not gaps.intersects(rect(f, 0, 0, 6.4, 0.16)) and not any(
@@ -373,11 +393,81 @@ def detail(lines, street, pavement, plots, points, clearways):
                         counts["shelters"] += 1
                         break
     for n, w, c in transit:
-        if n in quiet:
+        if n in quiet or n in {
+            "North Wharf Road",
+            "Newcastle Place",
+            "Bishops Bridge Road",
+            "Bressenden Place",
+            "Edgware Road",
+            "Praed Street",
+            "Victoria Street",
+        }:
             for d in range(14, int(c.length - 5), 28):
                 f = station(c, d)
                 s = 1 if d % 56 == 14 else -1
                 t = f.child(0, s * (w + 0.84), 0, 0.221, key=44245 + d)
                 if fit(t, 0.44):
                     lamp(t)
+    # The park generator only visits trees inside the park boundary.
+    # Reinstate mapped street trees here with pavement grilles and guards.
+    centres = [(-6471, 1008), (-6085, 1197), (-3954, -1391)]
+
+    def approach(x, y):
+        return min(hypot(x - a, y - b) for a, b in centres) < 249
+
+    for i, (x, y) in enumerate(points["trees"]):
+        if not approach(x, y):
+            continue
+        n, w, c = transit[index.nearest(Point(x, y))]
+        f = station(c, c.project(Point(x, y)))
+        t = Frame(x, y, f.a, 0.228, key=60611)
+        if not pavement.contains(rect(t, 0, 0, 1.2, 1.2)) or street.intersects(rect(t, 0, 0, 1.2, 1.2)):
+            continue
+        if gaps.intersects(Point(x, y).buffer(3.6)) or not fit(t, 1.78):
+            continue
+        plane(x, y, 31231 + i, 0.847 + 0.116 * (i % 3))
+        panel(t, 0, 0, 1.17, 1.17, 0.008, 110)
+        for j in range(-6, 7):
+            panel(t, 0, j * 0.084, 1.05, 0.034, 0.012, 106)
+        counts["tree grilles"] += 1
+    cars = []
+    for n, w, c in transit:
+        if c.length < 17 or not n or w < 3.15:
+            continue
+        for k in range(9, int(c.length - 6), 16):
+            f = station(c, k)
+            if not approach(f.x, f.y) or gaps.intersects(rect(f, 0, 0, 8, 2 * w + 1)):
+                continue
+            for side in (-1, 1):
+                g = f.child(0, side * (w + 0.99), 0, 0.228, key=60616)
+                if not pavement.contains(rect(g, 0, 0, 1.02, 1.02)) or street.intersects(
+                    rect(g, 0, 0, 1.02, 1.02)
+                ):
+                    continue
+                if not fit(g, 0.87):
+                    continue
+                if (k // 16 + side + int(c.length)) % 3 == 0:
+                    planter(g)
+                    counts["planters"] += 1
+                else:
+                    bollard(g, 0, 0)
+                    counts["bollards"] += 1
+            entry = mapped.get((n, w, c.coords[0], c.coords[-1]))
+            if not entry or k < 16 or k > c.length - 14 or n not in MAIN:
+                continue
+            one, num, forward, backward = entry
+            if forward or backward or num not in (2, 4) or (w * 2 / num) < 2.62:
+                continue
+            if any(hypot(f.x - x, f.y - y) < 78 for x, y in cars):
+                continue
+            if any(
+                contains_xy(street, *f.p(dx, side * (w + 0.5))[:2]) for side in (-1, 1) for dx in (-6, 0, 6)
+            ):
+                continue
+            cab = f.child(0, w - w / num, 0, 0.152, key=60618)
+            if not street.contains(rect(cab, 0, 0, 5.6, 2.48)) or breaks.intersects(rect(cab, 0, 0, 6, 2.8)):
+                continue
+            taxi(cab)
+            cars.append((cab.x, cab.y))
+            counts["approach taxis"] += 1
     print("Kerbs and crossings", dict(counts), flush=True)

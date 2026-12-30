@@ -793,12 +793,27 @@ inline Finish bankSurface(float3 p, float3 n, float3 d, int m, uint id, float fp
             a.glass = .012+.006*track+(.084+.061*l.dusk)*puddle;
         }
         if (m==104 && fp<.23) {
-            // Repairs sit within the aggregate and fade out before they alias.
-            float2 slab = ((towerBlock || strandBlock) ? q : p.xy)*float2(.339,.267);
-            float patchwork = hash(floor(slab),17);
-            float edge = max(gridLine(slab.x,.006,fp*.22),gridLine(slab.y,.006,fp*.188));
-            float mark = (1.-smoothstep(.055,.23,fp))*smoothstep(.869,.888,patchwork);
-            a.albedo *= 1.-mark*(.131+.26*edge);
+            float w=max(.001,fp);
+            // Saw cuts, bitumen seals and weathered patches. Leave the
+            // ceremonial red surface intact. A subpixel seal fades to grey.
+            if (id!=59200u) {
+                float2 span=float2(aligned || strandBlock || towerBlock ? 8.8 : 4.31, 3.27);
+                float2 g=q/span, cell=floor(g);
+                float pick=hash(cell,41);
+                float2 u=(fract(g)-.5)*span;
+                float2 offset=float2(.48,.57)*(hash(cell,42)-.5);
+                float2 edge=abs(u-offset)-float2(span.x*(.21+.19*hash(cell,43)),.24+.93*hash(cell,47));
+                float sd=max(edge.x,edge.y);
+                float fill=1.-smoothstep(-w,w,sd);
+                float seal=(1.-smoothstep(.019,.019+w,abs(sd)))*min(1.,.038/w);
+                float mark=(1.-smoothstep(.055,.23,w))*step(.696,pick);
+                a.albedo*=1.+mark*(fill*(pick>.90?.14:-.185)-.39*seal);
+                if(w<.032) {
+                    float cut=abs(noise(q*.89)+.31*(noise(q*5.6)-.5)-.5);
+                    float fissure=(1.-smoothstep(.006,.006+w,cut))*min(1.,.006/w);
+                    a.albedo*=1.-.421*(1.-smoothstep(.008,.032,w))*fissure*smoothstep(.53,.68,patch);
+                }
+            }
             a.albedo *= 1.+fine*(.178*(noise(p.xy*21.)-.5)+.136*(grain-.5));
         }
         if (p.x>=-740. && m==104) {
@@ -838,10 +853,31 @@ inline Finish bankSurface(float3 p, float3 n, float3 d, int m, uint id, float fp
             float slab=hash(cell,13);
             float3 base=m==105 ? float3(.364,.34,.302) : m==106 ? float3(.368,.367,.348) : float3(.147,.145,.136);
             if (m==113)base=float3(.109,.113,.121);
-            if (strandBlock) slab=hash(floor(cell),13);
             float w=.59+.249*slab+.224*patch+.072*noise(q*12.)+wear*.56;
             a.albedo=base*w*(1.-joint*.59);
             a.glass=(.036+(.051+.16*l.dusk)*puddle)*(.61+.39*slab)*(1.-.94*joint);
+            if(fp<.18) {
+                // Use the same local joints as the paving above. Dirt
+                // collects in the arris, newer stones catch more light.
+                float2 u=(fract(cell)-.5)*size;
+                float2 margin=.5*size-abs(u);
+                float inset=min(margin.x,margin.y);
+                float fade=1.-smoothstep(.018,.078,fp);
+                float tone=1.+.18*(step(.894,slab)-.106)*(1.-smoothstep(.06,.18,fp));
+                if (fade>0.) {
+                    tone*=1.-.27*fade*(1.-smoothstep(0.,.046,inset))*(.4+noise(q*9.));
+                    if(m==105) tone*=1.+.24*fade*(noise(u*float2(4.,17.)+slab*61.)-.5);
+                }
+                a.albedo*=tone;
+                if(m==105 && slab>.993) {
+                    float r=length(u);
+                    float w0=max(.001,fp);
+                    float cover=(1.-smoothstep(.166-w0,.166+w0,r))*(1.-smoothstep(.05,.18,fp));
+                    float rim=1.-smoothstep(.005,.005+w0,abs(r-.143));
+                    float grip=(1.-smoothstep(.004,.019,fp))*cos(u.x*167.)*cos(u.y*167.);
+                    a.albedo=mix(a.albedo,float3(.057,.061,.067)*(1.+.49*grip+.7*rim),cover);
+                }
+            }
         }
         if (p.x < -1912. && m==106) {
             float soot=noise(p.xy*float2(3.11,2.3));

@@ -1,0 +1,88 @@
+"""Read the distributed files independently. Test the surfaces of the triangles that reach Metal."""
+
+import json
+import struct
+from pathlib import Path
+
+import numpy as np
+import shapely as sh
+
+d = Path("Model")
+names = [
+    "city.bin",
+    "city.xyz.bin",
+    "city.end.bin",
+    "city.faces.bin",
+    "city.more.bin",
+    "city.last.bin",
+    "city.tags.bin",
+]
+sizes = [(d / file).stat().st_size for file in names]
+with (d / names[0]).open("rb") as src:
+    magic, v, n, spare = struct.unpack("<4sIII", src.read(16))
+assert magic == b"LND2" and spare == 0 and max(sizes) < 100 * 2**20
+expected = [12 * (v * (i + 1) // 3 - v * i // 3) for i in range(3)] + [n * 4] * 4
+expected[0] += 16
+assert sizes == expected
+pos = np.concatenate(
+    [np.fromfile(d / file, "<f4", offset=16 if i == 0 else 0) for i, file in enumerate(names[:3])]
+).reshape(v, 3)
+assert np.isfinite(pos).all()
+extent = np.stack([pos.min(axis=0), pos.max(axis=0)])
+reference = np.array([[-7490.0, -1850.0, -8.2], [1392.408, 1710.0, 310.02716]], dtype="<f4")
+assert np.array_equal(extent, reference), extent
+print("sections", sizes, "total", sum(sizes), "extent", extent)
+attr = np.memmap(d / names[6], "<u4", "r")
+assert np.all((attr >> 24) <= 1)
+indices = np.concatenate([np.fromfile(d / file, "<u4") for file in names[3:6]]).reshape(n, 3)
+assert indices.max() < v
+mat = attr & 255
+seed = (attr >> 8) & 65535
+cross = (
+    (mat == 107)
+    & (seed >= 47000)
+    & (seed < 47000 + len(json.loads((d / "places.json").read_bytes())["crossings"]))
+)
+gold = (mat == 108) & (seed == 2310)
+
+
+def paint(filter, heights):
+    tris = pos[indices[filter]]
+    matches = np.isin(tris[:, :, 2], np.array(heights, dtype=np.float32)).all(axis=1)
+    assert not (attr[filter][matches] >> 24).any()
+    return sh.polygons(tris[matches, :, :2]), seed[filter][matches]
+
+
+white, keys = paint(cross, [0.155, 0.156, 0.157])
+yellow, _ = paint(gold, [0.156])
+assert len(yellow) > 300 and len(white) > 15000
+ix, iy = sh.STRtree(yellow).query(white, predicate="intersects")
+areas = sh.area(sh.intersection(white[ix], yellow[iy]))
+print(
+    len(np.unique(keys)), "distinct crossings", len(white), "white triangles", len(yellow), "yellow triangles"
+)
+print(
+    "White crossing paint vs double yellow lines",
+    len(ix),
+    "contact pairs",
+    round(areas.sum(), 6),
+    "square metres overlap",
+)
+assert len(np.unique(keys)) == 407 and areas.sum() < 0.001
+
+# Lane paint and arrows must survive the final pack without falling on
+# either white crossing marks or yellow kerb lines.
+lane, _ = paint((mat == 107) & (seed == 60550), [0.155])
+arrows, _ = paint((mat == 107) & (seed == 60551), [0.155])
+assert len(lane) > 11000 and len(arrows) > 140
+for first, second, label in [
+    (lane, white, "lane/crossing"),
+    (lane, yellow, "lane/yellow"),
+    (arrows, lane, "arrow/lane"),
+    (arrows, white, "arrow/crossing"),
+    (arrows, yellow, "arrow/yellow"),
+]:
+    i, j = sh.STRtree(second).query(first, predicate="intersects")
+    areas = sh.area(sh.intersection(first[i], second[j]))
+    print(label, len(i), "pairs", round(areas.sum(), 6), "square metres overlap")
+    assert areas.sum() < 0.001

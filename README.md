@@ -1,4 +1,12 @@
-# London 1.14 · Knightsbridge
+# London · Western towers and streets
+
+This working preview follows London 1.14. The public downloads below contain the approved Knightsbridge edition.
+
+## Paddington to Victoria
+
+Use **Shift Tab** from Leadenhall Market to reach the new street views. Look up through the Brunel Building’s steel frame over the canal, follow the changing curve of Westmark and compare the precast bays at Portland House. The rooms behind the glass share the Gherkin and 20 Fenchurch Street lighting model. **L** changes the light.
+
+Around the towers, look for the kerb details, lane separators and turn arrows. Across London, the paving shows individual repairs, iron covers and worn joints. [Architectural references, assumptions and scenery tests](Tests/Scenery.md) describe what the model represents.
 
 [London 1.14 for Mac](https://github.com/fletchert131-sudo/london-3d/releases/download/v1.14/London.zip) · [Full project](https://github.com/fletchert131-sudo/london-3d/archive/refs/tags/v1.14.zip) · [System requirements](#run-it)
 
@@ -40,7 +48,7 @@ The walk takes in the [Italian Gardens](https://www.royalparks.org.uk/visit/park
 
 Start at the Shard. Press **Option 1** to fly to **Buckingham Palace** and **L** twice for dusk. Press **Tab** for the gates, balcony, Victoria Memorial, The Mall and Admiralty Arch. Keep going to Piccadilly Circus, the Quadrant, Pall Mall, Bloomsbury, Knightsbridge and the South Bank. **Shift Tab** reverses the sequence. **L** changes the light.
 
-Open **M** for a choice of two maps. City & Westminster retains its 31 destinations. Wider London adds ten. **Option 1** through **Option 0** fly to Buckingham Palace, Piccadilly Circus, the British Museum, Marble Arch, Wellington Arch, Harrods, Royal Albert Hall, the Natural History Museum, Tate Modern and the Tower of London. Tab from a new pin starts the corresponding street views. The sequence contains 92 viewpoints in total, including the earlier Strand and Fitzrovia walks.
+Open **M** for a choice of two maps. City & Westminster retains its 31 destinations. Wider London adds ten. **Option 1** through **Option 0** fly to Buckingham Palace, Piccadilly Circus, the British Museum, Marble Arch, Wellington Arch, Harrods, Royal Albert Hall, the Natural History Museum, Tate Modern and the Tower of London. Tab from a new pin starts the corresponding street views. The sequence contains 107 viewpoints in total, including the earlier Strand and Fitzrovia walks.
 
 The east front and gates, monuments, landmarks and selected street elevations use purpose-built geometry. The wider area uses mapped plots with estimated heights where records are missing. Materials, statuary, shops, planting, lighting and road details are interpretations. The White Tower is modelled in detail within a simpler fortress. The interiors of the palaces and museums are outside this study.
 
@@ -98,7 +106,7 @@ Manual flight accelerates and stops more quickly. With a 120 Hz display and a st
 
 ![Looking up through the crossing of Leadenhall Market](Gallery/Market.jpg)
 
-Press **Tab** to step through 92 views. **Shift Tab** takes you back. Drag, turn and fly from any of them. From a fresh start at the Shard, the first stop is Leadenhall Market.
+Press **Tab** to step through 107 views. **Shift Tab** takes you back. Drag, turn and fly from any of them. From a fresh start at the Shard, the first stop is Leadenhall Market.
 
 Fly under the [Gracechurch Street entrance](https://historicengland.org.uk/listing/the-list/list-entry/1286182) into Leadenhall Market. Follow the painted iron columns to the central clock faces and look up at the [octagonal crossing](https://programme.openhouse.org.uk/listings/3348). The church fronts on Cornhill belong to [St Peter’s](https://www.londonparishclerks.com/Parishes-Churches/Individual-Parish-Info/St-Peter-upon-Cornhill) and [St Michael’s](https://historicengland.org.uk/listing/the-list/list-entry/1286688).
 
@@ -297,7 +305,7 @@ Try **Tour** for nine camera moves in the selected light. The film above follows
 
 The loader assembles the seven sections directly in shared memory. The camera uses the same indexed positions as Metal. A grid of bounds over short runs of neighbouring triangles filters collision candidates. A final test checks the original faces in their original order. During a turn, the renderer can recover a slightly late frame without queueing a backlog of old camera poses. At rest it returns to the native window resolution. Large views can still drop frames.
 
-The scene packs 24,352,980 triangles into an indexed mesh. Python builds the geometry. Swift loads the packed data and Metal traces rays through the scene. At Tower Bridge you can follow the road through both arches. The height limit near the edge of the map eases over the bridge, while the stonework still blocks the camera.
+The scene packs 24,851,101 triangles into an indexed mesh. Python builds the geometry. Swift loads the packed data and Metal traces rays through the scene. At Tower Bridge you can follow the road through both arches. The height limit near the edge of the map eases over the bridge, while the stonework still blocks the camera.
 
 * [The landmarks](Tools/landmarks.py) include the Shard’s overlapping blades, the Gherkin’s staggered triangular glazing and six dark spirals, the braces on the Leadenhall Building, the sky garden at 20 Fenchurch Street and the Scalpel's angled roof. [Stepped towers](Tools/centre.py) combine several surveyed outlines. The [station and river](Tools/detail.py) use custom geometry.
 * [Tower Bridge](Tools/bridge.py) has octagonal turrets, separate suspension chords, two high walkways and open road arches. [HMS Belfast](Tools/belfast.py) has a hull built from cross sections, lattice masts, four main gun turrets, deck lighting, two funnels and a gangway to the south bank. She stays moored. Reference photographs from [Tower Bridge](https://www.towerbridge.org.uk/stories/top-facts-of-tower-bridge), [Rafael Viñoly Architects](https://www.rvapc.com/works/20-fenchurch-street/) and [Imperial War Museums](https://www.iwm.org.uk/visits/hms-belfast) informed the forms.
@@ -320,7 +328,7 @@ For the camera and collision checks, run `./check.sh`. Run `London.app/Contents/
 
 The [renderer](Sources/Render.swift) reduces the ray grid during movement in large windows. It restores native sampling at rest and for photographs. During movement the renderer alternates ambient lighting samples between frames and keeps the same buffers through brief gaps in mouse input. [Response.swift](Tests/Response.swift) tests interrupted drags, braking and recovery of native resolution. Run the [GPU pan test](Tests/Bench.swift) with and without `--native` to compare both modes.
 
-Regenerate the triangle pack with `python Tools/centre.py` after installing [the dependencies](Tools/requirements.txt) in an isolated environment. This reads Model/map.json, Model/horizon.json, Model/fleet.json, Model/west.json, Model/north.json, Model/howland.json, Model/royal.json and Model/places.json and writes Model/city.bin, Model/city.xyz.bin, Model/city.end.bin, Model/city.faces.bin, Model/city.more.bin, Model/city.last.bin, Model/city.tags.bin, Model/lighting.bin and Model/leaves.bin. The light field contains direct light, indirect light, entrance lighting and ground occlusion. The leaf atlas contains four variations with mipmaps generated on load. Rebuild the app afterwards. The GPU and the camera read the same little-endian mesh. The seven mesh files join in that order. The first three contain the header and positions. The next three contain indices and the last contains face records. The 16-byte header holds the four bytes `LND2`, two UInt32 counts for positions and triangles, and a zero UInt32. Float32 XYZ triples come first, then three UInt32 position indices per triangle. The final array holds one UInt32 per face with an eight-bit material, a sixteen-bit seed and a collision bit at bit 24. The 1.0 reader expects the older layout. Keep the app and model at matching versions.
+Regenerate the triangle pack with `python Tools/centre.py` after installing [the dependencies](Tools/requirements.txt) in an isolated environment. This reads Model/map.json, Model/horizon.json, Model/fleet.json, Model/west.json, Model/north.json, Model/howland.json, Model/royal.json, Model/places.json and Model/directions.json and writes Model/city.bin, Model/city.xyz.bin, Model/city.end.bin, Model/city.faces.bin, Model/city.more.bin, Model/city.last.bin, Model/city.tags.bin, Model/lighting.bin and Model/leaves.bin. The light field contains direct light, indirect light, entrance lighting and ground occlusion. The leaf atlas contains four variations with mipmaps generated on load. Rebuild the app afterwards. The GPU and the camera read the same little-endian mesh. The seven mesh files join in that order. The first three contain the header and positions. The next three contain indices and the last contains face records. The 16-byte header holds the four bytes `LND2`, two UInt32 counts for positions and triangles, and a zero UInt32. Float32 XYZ triples come first, then three UInt32 position indices per triangle. The final array holds one UInt32 per face with an eight-bit material, a sixteen-bit seed and a collision bit at bit 24. The 1.0 reader expects the older layout. Keep the app and model at matching versions.
 
 ## Licence
 
@@ -328,9 +336,11 @@ The original code is available under the [MIT licence](LICENSE). Map data and de
 
 ## Map
 
+The street direction layer is derived from the same Greater London extract as royal.json. To recreate it, run `python Tools/directions_map.py /path/to/london.osm.pbf` before regenerating the mesh. The geometry and street materials are interpretations.
+
 The point layer in [places.json](Model/places.json) is derived from the same Greater London extract dated 28 December 2026. The generator reads only points in the existing area. To regenerate that layer from the same file, run `python Tools/places_map.py /path/to/greater-london.osm.pbf` before rebuilding the mesh. The app needs no map service at runtime.
 
-The map data is in Model/map.json, Model/horizon.json, Model/fleet.json, Model/west.json, Model/north.json, Model/howland.json, Model/royal.json and Model/places.json. Coordinates are local east, north in metres relative to 51.50995° N, 0.0845° W. It is a simplified interpretation for visualisation, with mixed data dates. No survey-grade accuracy is implied.
+The map data is in Model/map.json, Model/horizon.json, Model/fleet.json, Model/west.json, Model/north.json, Model/howland.json, Model/royal.json, Model/places.json and Model/directions.json. Coordinates are local east, north in metres relative to 51.50995° N, 0.0845° W. It is a simplified interpretation for visualisation, with mixed data dates. No survey-grade accuracy is implied.
 
 © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/). Map database offered under ODbL 1.0. [Greater London extract](https://download.geofabrik.de/europe/united-kingdom/england/greater-london.html) from Geofabrik, retrieved 27 December 2026 for the original tiles and 29 December 2026 for Fleet Street and the extension to Westminster. The northern strip uses the 30 December 2026 extract. Contains Environment Agency information © Environment Agency and/or database right. [DSM](https://www.data.gov.uk/dataset/cf3f1137-c12b-44a1-a835-e80fe4a60b92/lidar-composite-dsm-2022-1m) and [DTM](https://www.data.gov.uk/dataset/01b3ee39-da3f-47b6-83da-dc98e73a461f/lidar-composite-dtm-1m), 2022 composites under [Open Government Licence v3.0](https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/). Credit sources in any viewer.
 

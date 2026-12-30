@@ -46,6 +46,84 @@ import simd
     }
 
 
+    // Measure the shipped triangles, including the old City material IDs.
+    // These are projected areas of painted/surfaced faces, not unique road
+    // coverage. A regression prompts visual inspection, never extra filler.
+    static func checkScenery(_ pack: CityMesh) {
+        typealias D = SIMD4<Double>
+        let samples: [(name: String, bounds: Q, minimum: D)] = [
+            ("City", Q(-740,-400,1100,1100), D(330000,30000,1000,5600)),
+            ("South Bank", Q(-2650,-1500,850,-465), D(370000,6500,285,1200)),
+            ("St Paul’s", Q(-1630,90,-740,880), D(105000,30000,110,540)),
+            ("Fleet Street", Q(-2480,120,-1630,880), D(70000,34500,185,540)),
+            ("Strand", Q(-3290,-355,-2480,496), D(88000,39000,170,800)),
+            ("Westminster", Q(-3590,-1570,-2720,-465), D(112000,74500,440,1200)),
+            ("Fitzrovia", Q(-4180,700,-2920,1585), D(140000,250000,226,2200)),
+            ("West End", Q(-5150,-660,-3570,651), D(330000,375000,1400,2250)),
+            ("Marylebone", Q(-5500,650,-4060,1650), D(265000,165000,1650,1100)),
+            ("Victoria", Q(-4820,-1820,-3571,-1050), D(160000,130000,730,290)),
+            ("Knightsbridge", Q(-6000,-1630,-4850,-700), D(165000,175000,810,1380)),
+            ("Kensington", Q(-7470,-1800,-6000,-680), D(200000,210000,810,1580)),
+            ("Paddington", Q(-7360,440,-5500,1620), D(370000,190000,1420,540))
+        ]
+        var areas = Array(repeating: D.zero, count: samples.count)
+        let towers = [101,202,303,60500,60501,60502]
+        let centres = [V(-139,-610,310),V(289,503,180),V(66,144,160),
+                       V(-3954,-1391,101),V(-6085,1197,100),V(-6471,1008,58.32)]
+        var heights = Array(repeating: Set<Int>(), count: towers.count)
+        var peaks = Array(repeating: Float(0), count: towers.count)
+        var palette = Array(repeating: Set<Int>(), count: towers.count)
+        var paint = [0,0]
+        pack.eachFace { face in
+            let tag = Int(face.b.w)
+            let m = face.material
+            if face.c.w == 1 {
+                if let i = towers.firstIndex(of: tag) {
+                    let p = face.A - centres[i]
+                    if abs(p.x) < 55 && abs(p.y) < 55 {
+                        peaks[i] = max(peaks[i], face.A.z, face.B.z, face.C.z)
+                        heights[i].insert(Int(face.A.z/5))
+                        palette[i].insert(m)
+                    }
+                }
+                return
+            }
+            let category: Int
+            switch m {
+            case 3,104: category = 0
+            case 105,106,111,113: category = 1
+            case 4,107: category = 2
+            case 8,108: category = 3
+            default: return
+            }
+            if m == 107 && (tag == 60550 || tag == 60551) { paint[tag-60550] += 1 }
+            let u = face.B - face.A, v = face.C - face.A
+            let area = Double(abs(u.x*v.y - v.x*u.y)) * 0.5
+            let p = (face.A + face.B + face.C) / 3
+            for i in samples.indices {
+                let b = samples[i].bounds
+                if p.x > b.x && p.y > b.y && p.x < b.z && p.y < b.w {
+                    areas[i][category] += area
+                }
+            }
+        }
+        print("Street samples in square metres (carriageway, paving, white, yellow)")
+        for (i, sample) in samples.enumerated() {
+            print(sample.name, (0..<4).map { Int(areas[i][$0]) })
+            for j in 0..<4 {
+                precondition(areas[i][j] >= sample.minimum[j], "Inspect \(sample.name), surface \(j)")
+            }
+        }
+        print("Top elevations", peaks, "5m bands", heights.map { $0.count }, "materials", palette.map { $0.count }, "lane paint", paint)
+        for i in towers.indices {
+            precondition(peaks[i] >= centres[i].z - 2 && heights[i].count >= [16,34,30,19,19,11][i]
+                         && palette[i].count >= 4,
+                         "Inspect tower \(towers[i]) including its roof and street entrance")
+        }
+        precondition(paint[0] > 500 && paint[1] > 40, "Check lane dividers and turn arrows")
+    }
+
+
     static func main() throws {
         try checkParts()
         setbuf(stdout, nil)
@@ -97,6 +175,8 @@ import simd
         var storeTraffic = [Int:Int]()
         var royalBusGlass = 0, taxiGlass = 0, westBusGlass = 0, westCabGlass = 0
         var northGlass: [Int: Int] = [:]
+        let approaches = [V(-4095.78,-1326.99,1.33),V(-6559.29,774.33,1.33),V(-6628.14,1200.27,1.33)]
+        var approachingCabs = [0,0,0]
         var buses = Set<Int>(), street = Set<Int>(), exchange = Set<Int>()
         pack.eachFace { f in
             switch f.material {
@@ -133,6 +213,12 @@ import simd
                     else if (32004...32010).contains(Int(f.b.w)) { northGlass[Int(f.b.w), default: 0] += 1 }
                     else if (53123...53450).contains(Int(f.b.w)) { kerbsideCabs[Int(f.b.w),default:0] += 1 }
                     else if [60802,60823,60906,60930].contains(Int(f.b.w)) { storeTraffic[Int(f.b.w), default:0] += 1 }
+                    else if f.b.w == 60618 {
+                        guard let i = approaches.firstIndex(where: { length(f.A - $0) < 3 }) else {
+                            preconditionFailure("Unexpected approach cab")
+                        }
+                        approachingCabs[i] += 1
+                    }
                     else if f.A.x < -3570 { royalBusGlass += 1 }
                     else if f.A.x < -1912 { westBusGlass += 1 }
                     else { buses.insert(Int(f.b.w)) }
@@ -169,6 +255,7 @@ import simd
         precondition(leaves > 170000 && branches > 150000)
         print("Gherkin glass triangles", glazing, "widest diameter", radius * 2, "lens", lens * 2, "m")
         print("Tree sprays", leaves, "solid trunk and branch triangles", branches)
+        checkScenery(pack)
         let walls = Solids(pack)
         for stop in streets { precondition(walls.clear(stop.view.eye), stop.name) }
         print(streets.count,"street cameras clear")
@@ -243,6 +330,8 @@ import simd
         precondition(westBusGlass == 13 * 184 && westCabGlass == 23 * 108)
         precondition(northGlass == [32004:184, 32005:108, 32006:108, 32007:108, 32008:184, 32009:108, 32010:108])
         precondition(storeTraffic == [60802:184,60823:108,60906:108,60930:108], "Brompton Road bus and three cabs")
+        precondition(approachingCabs == [108,108,108], "Check all three western approach cabs")
+        print("Three approach cab glazing sets passed")
         precondition(royalBusGlass == 4 * 184)
         precondition(bedding == Set([27,28,40]+Array(42...49)), "Water, gravel and plant materials")
         precondition(kerbsideCabs.count == 24 && kerbsideCabs.values.allSatisfy { $0 == 108 })

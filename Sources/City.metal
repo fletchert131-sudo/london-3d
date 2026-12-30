@@ -284,6 +284,52 @@ __attribute__((noinline)) Finish building(float3 p, float3 n, float3 d, int m, u
         Finish sign={tone*.35,tone*grain*(.78+.57*l.dusk),.05,.37};
         return sign;
     }
+    if (id>=60500u && id<=60502u && (m==171 || m==172 || m==173 || m==175)) {
+        float2 axis=id==60500u?float2(.216,-.976):id==60501u?float2(.998,.063):float2(.541,-.841);
+        float2 q=float2(dot(p.xy,axis),dot(p.xy,float2(-axis.y,axis.x)));
+        if (abs(n.z)>.9 && p.z>(id==60502u?50.9:95.8)) {
+            float2 cell=q/(m==175 ? float2(2.67,.59):float2(.673,.673));
+            float seam=max(gridLine(cell.x,.014,fp*.69),gridLine(cell.y,.021,fp*.96));
+            float3 roof=m==175?float3(.13,.154,.174):float3(.379,.354,.302);
+            roof*=(.75+.2*noise(q*.89)+.231*hash(cell,15))*(1.-.48*seam);
+            Finish deck={roof,roof*l.dusk*.044,.032,.74};
+            return deck;
+        }
+        if (m==175 && id==60502u) {
+            float3 steel=float3(.304,.323,.333)*(.934+.116*noise(p.xy*6.+p.z));
+            Finish web={steel,steel*l.dusk*.105,.103,.28};
+            return web;
+        }
+    }
+    // Floor heights follow the actual three model envelopes. Read
+    // the blinds and partitions behind the glass from the view direction.
+    if (id>=60500u && id<=60502u && m==120) {
+        bool homes=id==60501u, steel=id==60502u;
+        float foot=steel?8.:homes?5.82:6.56;
+        float pitch=steel?43./12.:homes?90.39/28.:89.34/26.;
+        float2 centre=steel?float2(-6471.,1008.):homes?float2(-6085.,1197.):float2(-3954.,-1391.);
+        float2 axis=float2(-n.y,n.x);
+        float along=dot(p.xy-centre,axis);
+        float2 slope=float2(dot(d.xy,axis),d.z)/max(.21,abs(dot(d,n)));
+        // The same view-dependent rooms as the Gherkin and 20 Fenchurch
+        // Street, with glazing and occupancy specific to each elevation.
+        bool ground=p.z<foot;
+        float2 panel=float2(homes?1.491:steel?1.484:2.337,ground?foot:pitch);
+        float2 uv=float2(along,ground?p.z:p.z-foot)/panel;
+        if(ground) uv.y-=1.;
+        Suite interior=rooms(uv+.099*slope/panel,slope,panel,fp,id,!homes,ground,l);
+        float shade=hash(uv,id+3u);
+        float transom=gridLine(uv.y,.044,fp/panel.y);
+        float3 tint=steel?float3(.022,.062,.079):homes?float3(.036,.055,.073):float3(.039,.051,.056);
+        float3 base=tint*(.79+.343*shade)+interior.daylight*(homes?.51:.415);
+        float3 lit=interior.radiance*(.031+(homes?1.43:1.21)*l.dusk);
+        float strip=slot(fract(uv.y),.798,.027,fp/panel.y);
+        float active=step(.58,hash(float2(uv.x*.24,uv.y),id+21u));
+        lit+=float3(1.,.75,.49)*l.dusk*strip*(ground?.159:homes?.016:.088*active);
+        float glass=(steel?.47:.387)+.057*shade-.062*interior.blinds;
+        Finish f={base*(1.-.46*transom),lit*(1.-.89*transom),glass*(1.-.63*transom),.104};
+        return f;
+    }
     // Pink-buff Doulton faience, moulded reveals and beaten copper.
     // Limit these finishes to the store and the Imperial Institute tower.
     if (id==58190u && (m==174 || m==171 || m==172)) {

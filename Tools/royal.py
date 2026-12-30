@@ -15,6 +15,7 @@ import lanes
 import mesh
 import terraces
 import west_towers
+import western_forms
 from bank_forms import Frame
 from bank_street import lamp
 from fleet import face, rect
@@ -259,6 +260,11 @@ def district():
             # Brick and stucco predominate in the low terraces of the West End.
             if i == west_towers.QUEEN:
                 west_towers.queens_tower(p, h)
+                continue
+            if i in western_forms.SITES:
+                build = western_forms.SITES[i]
+                build(p, h)
+                west_towers.counts[build.__name__] += 1
                 continue
             west_towers.skyline(p, h, i)
             period = h < 29 and i % 8 < 7
