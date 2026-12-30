@@ -148,6 +148,8 @@ let streets = [
     Site("Kings Gate", V(-3677, -1412, 28), V(-3697, -1405, 26), 53),
     Site("The Ivy", V(-3683, -1415, 3), V(-3696, -1406, 5), 58),
     Site("123 Victoria Street", V(-3741, -1419, 3), V(-3756, -1444, 4), 53),
+    Site("Angela Hooper Place", V(-3714, -1419, 2), V(-3719, -1387, 7), 57),
+    Site("Thirleby Road", V(-3805, -1446, 2.1), V(-3798, -1458, 2.2), 58),
     Site("Victoria Street", V(-3685, -1418, 6), V(-3707, -1427, 1), 51),
 ]
 let originalPinCount = 31

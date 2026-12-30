@@ -346,8 +346,11 @@ def victoria(p, h):
                 for i in range(count):
                     y = (i + 0.5) * width - w / 2
                     f.block(-0.131, y, 4.242, 0.31, 0.109, 3.526, IRON)
-                    if i % 3 == 1 and not front:
-                        f.block(-0.598, y, 0.18, 1.235, 0.446, 7.567, TRIM if kings else SHADE)
+                    # The east edge of the office meets the narrow pedestrian route.
+                    east = not kings and f.c < -0.92
+                    if i % 3 == 1 and not front and not east:
+                        f.block(-0.598, y, 0.001, 1.235, 0.446, 7.746, TRIM if kings else SHADE)
+                        f.block(-0.604, y, 0.001, 1.276, 0.488, 0.457, LEAD)
                 if front and w > 3.6:
                     # Tenancy anchors in places.json, projected along the public
                     # edge. Names refer to this source snapshot, not a live directory.
@@ -434,7 +437,33 @@ def one_two_three(p, _):
     # The four-tier street grid continues across the shop line. The upper
     # storeys retreat in shorter lengths rather than filling a single slab.
     key = 61605
-    prism(p, 0.001, 18.64, GLASS, key, LEAD)
+    from fleet import rect
+    from mesh import pieces
+
+    # The Thirleby Road centre line crosses the north frontage 16.19 m
+    # west of its midpoint. Keep both lanes and both pavements open.
+    main, _width = max(edges(p, key), key=lambda pair: pair[1])
+    portal = main.child(0, -16.12)
+    opening = rect(portal, 6.47, 0, 18, 10.54)
+    for pier in pieces(p.difference(opening)):
+        prism(pier, 0.001, 5.07, GLASS, key, LEAD)
+    prism(p, 5.07, 18.64, GLASS, key, LEAD)
+    portal.block(6.465, 0, 4.979, 13.93, 10.61, 0.112, LEAD)
+    for s in (-1, 1):
+        portal.block(6.455, 5.216 * s, 0.191, 12.966, 0.13, 4.89, SHADE)
+        for j in range(10):
+            portal.block(0.647 + 1.293 * j, 5.126 * s, 0.235, 1.273, 0.054, 4.724, PALE)
+        portal.block(6.452, 5.026 * s, 0.226, 12.94, 0.163, 0.442, LEAD)
+        portal.block(6.452, 5.06 * s, 4.297, 12.94, 0.218, 0.139, BRONZE)
+        for j in range(5):
+            portal.block(1.366 + 2.56 * j, s * 3.694, 4.873, 1.427, 0.303, 0.125, BLACK)
+            portal.block(1.366 + 2.56 * j, s * 3.694, 4.861, 1.318, 0.205, 0.021, IVORY)
+    for end in (0, 12.93):
+        portal.block(end, 0, 4.869, 1.156, 10.891, 0.316, PALE)
+        for s in (-1, 1):
+            portal.block(end, 5.238 * s, 0.195, 1.151, 0.327, 4.736, TRIM)
+    letters(portal, "THIRLEBY ROAD", -0.593, 0, 4.914, 3.681, 0.211, BLACK)
+
     for f, w in edges(p, key):
         if w < 1.14:
             continue
@@ -443,15 +472,25 @@ def one_two_three(p, _):
         north = f.s < -0.92
         for j in range(count):
             t = f.child(0, (j + 0.5) * bay - w * 0.5)
-            t.block(-0.208, -bay / 2 + 0.187, 4.095, 0.453, 0.371, 14.694, PALE)
+            # Raise the lower edge of the facade grid across the opening.
+            mouth = opening.intersects(rect(t, 0, 0, 1, bay))
+            start = 5.08 if mouth else 4.095
+            t.block(-0.208, -bay / 2 + 0.187, start, 0.453, 0.371, 18.789 - start, PALE)
             for k in range(4):
                 z = 4.269 + k * 3.571
+                if k == 0 and mouth:
+                    pane(t, -0.04, 0, 5.121, bay - 0.339, 0.271, LEAD)
+                    continue
                 for d in (-0.183, 0.183):
                     t.block(-0.091, bay * d, z, 0.196, 0.072, 3.567, BRONZE)
                 pane(t, -0.04, 0, z + 0.471, bay - 0.339, 0.485, LEAD)
                 if (k * 3 + j * 7) % 11 < 3:
                     t.block(-0.147, 0.27 * bay, z + 0.443, 0.306, bay * 0.29, 2.993, BRONZE)
         for z in (4.1, 7.671, 11.242, 14.813, 18.384):
+            if z < 5 and opening.intersects(rect(f, 0, 0, 1, w)):
+                for piece in pieces(rect(f, 0, 0, 0.52, w).difference(opening)):
+                    prism(piece, z, z + 0.426, PALE, key, PALE)
+                continue
             f.block(-0.23, 0, z, 0.526, w, 0.426, PALE)
             f.block(-0.213, 0, z + 0.411, 0.473, w, 0.117, LEAD)
         if not north or w < 30:
@@ -464,7 +503,15 @@ def one_two_three(p, _):
         units = 13 if w > 100 else 4
         for j in range(units):
             y = (j + 0.5) * w / units - w * 0.5
-            shop(f.child(0, y), w / units - 0.06, signs.get(j), [BLACK, BRONZE, ENAMEL, BLACK][j % 4], False)
+            width = w / units - 0.06
+            if w > 100 and j in (4, 5):
+                lower, upper = y - width / 2, y + width / 2
+                if j == 4:
+                    upper = -21.58
+                else:
+                    lower = -10.66
+                y, width = (lower + upper) / 2, upper - lower
+            shop(f.child(0, y), width, signs.get(j), [BLACK, BRONZE, ENAMEL, BLACK][j % 4], False)
         if w > 100:
             for a, b, height in ((-62, -16, 2), (-15, 19, 4), (20, 61, 3)):
                 for k in range(height):

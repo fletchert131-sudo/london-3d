@@ -283,6 +283,29 @@ import simd
             }
         }
         print("Both directions across the Blue Bridge and the deck collision passed")
+        // Check the whole pedestrian route and the former sealed building portal.
+        // Sample every five centimetres and sweep with the actual flight controller.
+        func corridor(_ name:String,_ a:V,_ b:V,_ offsets:[Float]) {
+            let tangent=normalize(b-a), side=V(-tangent.y,tangent.x,0)
+            let steps=Int(ceil(length(b-a)/0.05))
+            for shift in offsets {
+                for (u,v) in [(a,b),(b,a)] {
+                    var eye=u+side*shift
+                    for k in 0...steps {
+                        let target=u+side*shift+(v-u)*(Float(k)/Float(steps))
+                        let reached=walls.moved(eye,by:target-eye)
+                        guard walls.clear(target) && length(reached-target)<0.004 else {
+                            print(name,"blocked at",target,"reached",reached)
+                            exit(1)
+                        }
+                        eye=reached
+                    }
+                }
+            }
+            print(name,"clear in both directions at 5 cm spacing",offsets)
+        }
+        corridor("Angela Hooper Place",V(-3712.6,-1414.43,2),V(-3721.47,-1373.95,2),[0])
+        corridor("Thirleby Road",V(-3800.51,-1449.79,2),V(-3796.15,-1467.49,2),[-3.74,-1.56,0,1.56,3.74])
         let lines:[(String,[V])] = [
             ("Leadenhall Market", [V(3.1,334.38,2.21),V(15.49,331.19,2),V(70.05,317.18,2),V(78.95,314.61,2),V(89.16,308.11,2),V(99.71,302.37,2)]),
             ("Market crossing", [V(63.17,290.26,2),V(70.05,317.18,2),V(72.15,326.16,2),V(73.65,331.63,2)]),

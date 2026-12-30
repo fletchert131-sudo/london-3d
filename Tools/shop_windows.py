@@ -57,9 +57,14 @@ def shop(f, w, name, finish, classic):
         b(0, 3.88, 3.99, 2 * e - 0.04, 0.56, finish)
     b(0, 3.97 if classic else 4.00, 4.10, 2 * e, 0.64 if classic else 0.48, finish if classic else BLACK)
     sw = 2 * i - 0.24  # framed sign
-    b(0, 3.27, 3.81, sw, fd + 0.025, metal)
-    q(-sw / 2 + 0.035, sw / 2 - 0.035, 3.305, 3.775, -fd - 0.035, finish)
-    if name:
+    if not name:
+        # Use recessed ventilation above unlettered units.
+        q(-sw / 2, sw / 2, 3.277, 3.827, -fd - 0.017, BLACK)
+        for j in range(6):
+            f.block(-fd - 0.046, 0, 3.302 + j * 0.092, 0.088, sw, 0.026, metal)
+    else:
+        b(0, 3.27, 3.81, sw, fd + 0.025, metal)
+        q(-sw / 2 + 0.035, sw / 2 - 0.035, 3.305, 3.775, -fd - 0.035, finish)
         h = 0.28 if classic else 0.32
         ink = BLACK if finish in (IVORY, PALE, WHITE, GOLD, STONE) else GOLD if classic else IVORY
         letters(f, name, -fd - 0.047, 0, 3.54 - h / 2, min(sw - 0.3, len(name) * h * 0.75), h, ink)

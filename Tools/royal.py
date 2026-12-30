@@ -174,6 +174,8 @@ def district():
     lines = [(name, w, LineString(coords)) for name, w, coords in tile["roads"]]
     points = json.loads((root / "Model/places.json").read_bytes())
     lines = brompton_road.road(harrods, lines, points)
+    # Angela Hooper Place is a paved pedestrian passage, not a traffic lane.
+    lines = [(n, 2.47 if n == "Angela Hooper Place" else w, c) for n, w, c in lines]
     street = unary_union([q.buffer(w, quad_segs=3) for _, w, q in lines if w > 2.5]).intersection(land)
     paths = unary_union([q.buffer(w, quad_segs=2) for _, w, q in lines if w <= 2.5]).intersection(land)
     pavement = street.buffer(2.06, quad_segs=2).intersection(land)
@@ -187,8 +189,21 @@ def district():
         ]
     )
     pavement = pavement.union(aprons.intersection(land).difference(parks).difference(water))
+    for n, _, c in lines:
+        if n == "Angela Hooper Place":
+            pavement = pavement.union(c.buffer(3.75, quad_segs=2))
     face(paths, 0.098, 105)
-    face(pavement.difference(street), 0.219, 105)
+    # Connect the recessed shop entrances and the columns at the edges
+    # of the paved court, including where the footway widens at either end.
+    forecourts = unary_union(
+        [
+            poly(r).buffer(2.2, quad_segs=2)
+            for i, r, _ in tile["plots"]
+            if i in (385880915, 385880916, 118705197, 732443283, 753293010)
+        ]
+    )
+    surface = pavement.union(forecourts.intersection(land).difference(parks).difference(water))
+    face(surface.difference(street), 0.219, 105)
     face(street, 0.151, 104)
     face(street.difference(street.buffer(-0.21, quad_segs=1)), 0.157, 113)
     # Water takes precedence over paths except at actual crossings.

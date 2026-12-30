@@ -56,3 +56,22 @@ print(
     overlap,
     "square metres",
 )
+
+# Check against the rendered carriageway, including where the road bends.
+asphalt = positions[indices[material == 104]]
+asphalt = asphalt[np.all(asphalt[:, :, 2] == np.float32(0.151), axis=1)]
+road = sh.polygons(asphalt[:, :, :2].astype(float))
+_, hits = sh.STRtree(road).query(areas, predicate="intersects")
+surface = sh.union_all(road[np.unique(hits)])
+outside = sh.area(sh.difference(areas, surface)).sum()
+assert outside < 0.001, outside
+print("Clearway paint outside the carriageway", outside, "square metres")
+
+# Lower edges of the tall side piers must meet the ground even where a
+# pavement turns away. Exclude glazing and short shopfront fittings.
+for tag in (61603, 61604):
+    faces = positions[indices[(key == tag) & np.isin(material, [172, 173])]]
+    z = faces[:, :, 2]
+    piers = z[(z.min(axis=1) < 0.4) & (z.max(axis=1) > 7)]
+    assert len(piers) > 8 and (piers.min(axis=1) < 0.005).all(), tag
+    print(tag, len(piers), "pier faces reach the ground")

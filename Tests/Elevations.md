@@ -19,6 +19,8 @@ The model uses the existing OpenStreetMap footprint for each site. The heights b
 
 ## Other frontage and road checks
 
+The [Westminster Cathedral conservation area audit, figure 63](https://www.westminster.gov.uk/sites/default/files/media/documents/Westminster%20Cathedral%20conservation%20area%20audit%20SPd.pdf#page=34) records the Thirleby Road opening. The mapped covered section has two lanes and sidewalks. The model cuts this through the base of 123 Victoria Street with estimated headroom, light fittings and signage. The map records Angela Hooper Place as pedestrian paving. The flight checks cover both directions on the pedestrian route and on five paths through the opening.
+
 The surrounding rows use the mapped plots and nearest street-facing edges. The model fits 100 shopfronts to nearby shop points and adds 150 residential elevations. Treat those as representative treatments. They have not all been checked against individual photographs. Signs, displays and the furniture along the roads are illustrative. The bus stops come from the same map layer. Local paint, planting and vehicle positions are estimates.
 
 Run `python Tests/Elevations.py` alongside `python Tests/Paint.py` and `./check.sh`. Check the packed building tops, glazed openings and new clearways. Inspect the same cameras against the last approved model by day, at dusk and after dark. Recheck the site photographs if the silhouette, window rhythm, entrances or neighbouring buildings still look generic.
