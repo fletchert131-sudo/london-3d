@@ -1,4 +1,4 @@
-// Materials 104–220 correspond to bank_forms.py, mansion.py, poultry.py, ned.py, wren.py cheapside.py and press.py. Stone and metal
+// Materials 104–229 correspond to bank_forms.py, mansion.py, poultry.py, ned.py, wren.py cheapside.py and press.py. Stone and metal
 // use real turns for the principal highlights. Fade the finer detail over distance.
 inline Finish bankSurface(float3 p, float3 n, float3 d, int m, uint id, float fp, thread const Day &l) {
     float2 e = float2(.983826,.179123);
@@ -14,6 +14,32 @@ inline Finish bankSurface(float3 p, float3 n, float3 d, int m, uint id, float fp
     // Fleet Street. Separate the polished black glass and stainless steel of
     // the Express from recessed timber sashes on earlier, narrower plots.
     // Westminster. Ashlar blocks, patinated copperwork, dials and painted iron.
+    if (m >= 221) {
+        if (m == 221) {
+            // Lead roof rolls and staggered sheet laps.
+            float2 sheet = float2(s*.915,p.z*1.493);
+            float seam = max(gridLine(sheet.x,.023,fp*.5),gridLine(sheet.y,.032,fp*.81));
+            a.albedo = float3(.209,.239,.257)*(.803+.29*hash(floor(sheet),id)+.116*noise(st*3.))*(1.-.47*seam);
+            a.glass = .072;
+            a.emission = a.albedo * l.dusk * .118;
+        } else if (m == 225) {
+            float row = p.z*2.34;
+            float block = s+.5*floor(row);
+            float mortar = max(gridLine(row,.044,fp),gridLine(block,.021,fp*.6));
+            a.albedo = float3(.158,.165,.117)*(.53+.34*noise(st)+.38*hash(float2(block,row),id))*(1.-.34*mortar);
+            a.glass = .13;
+        } else if (m>=227) {
+            a.albedo = m==227 ? float3(.393,.444,.476) : m==228 ? float3(.038,.051,.062) : float3(.142,.177,.206);
+            a.glass = m==227 ? .181 : .06;
+            a.rough = .164;
+        } else {
+            a.albedo = m==222 ? float3(.849,.806,.692) : m==223 ? float3(.312,.025,.061) :
+                       m==224 ? float3(.016,.179,.099) : float3(.737,.024,.021);
+            a.albedo *= .92+.14*noise(st*7.);
+            a.emission = a.albedo * l.dusk * (m==226 ? .28 : .091);
+        }
+        return a;
+    }
     if(m>=211) {
         if(m==220){a.albedo=float3(.81,.837,.888);a.emission=float3(1.46,.048,.074)*l.dusk;return a;}
         if(m==219){a.albedo=float3(.69,.04,.037);a.emission=float3(1.66,.031,.03)*l.dusk; return a;}
@@ -24,9 +50,9 @@ inline Finish bankSurface(float3 p, float3 n, float3 d, int m, uint id, float fp
             float row=uv.y/.415;
             float joint=uv.x/.91+.5*fmod(floor(row),2.);
             float seams=max(gridLine(row,.029,1.1*fp),gridLine(joint,.014,.48*fp));
-            float3 stone=(m==211 ? float3(.592,.408,.248) : float3(.49,.449,.377));
+            float3 stone=(m==211 ? float3(.697,.523,.329) : float3(.49,.449,.377));
             a.albedo=stone*(.845+.268*hash(floor(float2(joint,row)),id))*age*(1.-.245*seams);
-            a.emission=a.albedo*float3(1.,.677,.317)*l.dusk*halo*(m==211?(.27+.24*exp(-.14*abs(p.z-6.))+.14*exp(-.16*abs(p.z-48.))):.119);
+            a.emission=a.albedo*float3(1.,.677,.317)*l.dusk*halo*(m==211?(.341+.24*exp(-.14*abs(p.z-6.))+.14*exp(-.16*abs(p.z-48.))):.119);
         } else if (m==214) {
             a.albedo=float3(.956,.91,.799)*age;
             a.emission=float3(1.,.801,.57)*(.072+1.13*l.dusk);
@@ -36,10 +62,10 @@ inline Finish bankSurface(float3 p, float3 n, float3 d, int m, uint id, float fp
             a.glass=.27;
             a.emission=float3(.013,.214,.205)*l.dusk*(.56+.55*wave);
         } else {
-            a.albedo=(m==213?float3(.08,.201,.168):m==215?float3(.006,.028,.092):
-                       m==217?float3(.95,.511,.086):float3(.047,.244,.191))*age;
+            a.albedo=(m==213?float3(.08,.201,.168):m==215?float3(.008,.061,.223):
+                       m==217?float3(.982,.618,.124):float3(.047,.244,.191))*age;
             a.glass=m==217?.185:m==215?.012:.047;
-            a.emission=a.albedo*l.dusk*(m==217?.338:m==215?.01:.15)*halo;
+            a.emission=a.albedo*l.dusk*(m==217?.472:m==215?.01:.15)*halo;
         }
         return a;
     }
@@ -118,18 +144,40 @@ inline Finish bankSurface(float3 p, float3 n, float3 d, int m, uint id, float fp
             a.albedo=base*wear*(1.-dirt*rain);
             float arch=.6+.4*pow(abs(sin(uv.x*.433)),4.);
             float lamp=.041+.14*exp(-.15*abs(p.z-4.))+.125*exp(-.43*abs(p.z-18.))+.148*exp(-.259*abs(p.z-34.));
-            if(p.z>37.)lamp=.13+.18*exp(-.235*abs(p.z-43.));
-            a.emission=a.albedo*mix(float3(1.,.827,.607),honey,.39*rain)*night*lamp*arch;
+            if(p.z>37.)lamp=.121+.17*exp(-.235*abs(p.z-43.));
+            if (id>=2010 && id<=2018 && !brick) {
+                // Wash each order from its foot and allow the soffits to stay in shadow.
+                float2 radial = p.xy - float2(-959.,426.);
+                float az = atan2(radial.y,radial.x) - .106;
+                float fluting = .5+.5*cos(32.*az);
+                float falloff = id==2011 ? exp(-abs(p.z-43.)*.109)+.79*exp(-abs(p.z-58.)*.308) :
+                                .83*exp(-abs(p.z-18.)*.158)+.61*exp(-abs(p.z-32.)*.279)+.78*exp(-abs(p.z-42.)*.237);
+                float grime = noise(uv*float2(4.21,.27));
+                a.albedo *= (.877+.164*grime)*(m==173 ? .806 : 1.);
+                lamp += falloff*(id==2011 ? .102+.204*(1.-fluting) : .243)*smoothstep(-.84,.05,n.z);
+                if (p.z<12.) lamp *= .79;
+                arch = .87+.13*arch;
+            }
+            a.emission=a.albedo*mix(float3(1.,.864,.675),honey,.39*rain)*night*lamp*arch;
         } else if(m==175 || m==176) {
             // Oxidised lead with narrow standing seams around the dome.
             float2 radial=p.xy-float2(-959.,426.);
-            float ribs=atan2(radial.y,radial.x)*10.18592;
+            float ribs=(atan2(radial.y,radial.x)-.106)*10.18592;
             float plate=hash(float2(ribs,floor(p.z*.51)),71);
             float seam=gridLine(ribs,.039,fp*.45);
             a.albedo=(m==176?float3(.246,.261,.262):float3(.244,.247,.243))*(.951+.023*plate+.039*rain)*wear;
-            if(p.z>65. && id==2011)a.albedo*=1.13-.45*seam;
+            if(p.z>65. && id==2011) {
+                float arc = atan2(p.z-65.5,1.127*length(radial))*11.42;
+                float lap = gridLine(arc,.028,fp*.46);
+                float course = hash(floor(float2(ribs,arc)),2011);
+                a.albedo *= float3(.974,1.,1.029)*(.957+.193*course)*(1.11-.38*seam-.244*lap);
+                if (m==176) a.albedo *= 1.48;
+            }
             a.glass=(m==175 && id==2011)?.057:.117;
             a.emission=a.albedo*night*float3(.72,.811,1.)*(.105+.18*max(0.,n.z));
+            if(id==2011 && p.z>65.)
+                a.emission += a.albedo * night * float3(.763,.819,.892) *
+                    (.043+.119*exp(-abs(p.z-65.7)*.15)+.097*exp(-abs(p.z-84.)*.58));
         } else if(m==177) {
             a.albedo=float3(.89,.505,.097)*wear;
             a.glass=.24;
@@ -353,6 +401,19 @@ inline Finish bankSurface(float3 p, float3 n, float3 d, int m, uint id, float fp
             a.albedo *= 1.20 + .36 * fine * (grain-.5);
             a.glass = .012+.006*track+(.084+.061*l.dusk)*puddle;
         }
+        if (m==104 && fp<.23) {
+            // Repairs sit within the aggregate and fade out before they alias.
+            float2 slab = p.xy*float2(.339,.267);
+            float patchwork = hash(floor(slab),17);
+            float edge = max(gridLine(slab.x,.006,fp*.22),gridLine(slab.y,.006,fp*.188));
+            float mark = (1.-smoothstep(.055,.23,fp))*smoothstep(.869,.888,patchwork);
+            a.albedo *= 1.-mark*(.131+.26*edge);
+            a.albedo *= 1.+fine*(.178*(noise(p.xy*21.)-.5)+.136*(grain-.5));
+        }
+        if (p.x>=-740. && m==104) {
+            // Dry aggregate dominates. Trace reflections only in damp patches.
+            a.glass = .009 + (.053+.091*l.dusk)*smoothstep(.566,.718,patch+wear*.16);
+        }
         if (p.x < -1912. && m==104) {
             float repair=smoothstep(.61,.655,noise(floor(p.xy*float2(.67,.38))*.117));
             a.albedo*=.891+.172*repair+.081*noise(p.xy*2.12);
@@ -379,8 +440,10 @@ inline Finish bankSurface(float3 p, float3 n, float3 d, int m, uint id, float fp
             if(m!=104)a.albedo*=float3(.76,.81,.87);
         }
         if (m==107 || m==108){
-            float paint=smoothstep(.22,.46,.44*patch+.31*noise(p.xy*8.)+.25*grain);
+            float paint=smoothstep(.286,.474,.39*patch+.33*noise(p.xy*8.)+.28*grain);
+            paint *= 1.-fine*.68*smoothstep(.71,.91,noise(p.xy*55.));
             a.albedo=mix(a.albedo,m==107?float3(.736,.714,.634):float3(.755,.487,.06),.38+.59*paint);
+            if (m==108 && id==65520) a.albedo=mix(float3(.086),float3(.613,.047,.041),.38+.59*paint);
             a.glass*=.55;
         }
         if (m==109){

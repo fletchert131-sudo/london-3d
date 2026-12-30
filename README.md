@@ -6,6 +6,12 @@
 
 [Download for Mac](https://github.com/fletchert131-sudo/london-3d/releases/download/v1.7/London.zip) · [Full project](https://github.com/fletchert131-sudo/london-3d/archive/refs/tags/v1.7.zip) · [System requirements](#run-it)
 
+## Detail preview
+
+The comparison baseline is the 1.7 release above. On this branch **U** approaches the west steps of St Paul’s. Look up at the carved Conversion above the portico, then fly past the drum to inspect the leadwork. At Parliament look for the terrace, the tracery of the central spire and the blue and gold clock surrounds.
+
+The City keeps its existing building outlines. Look for the twin gables of St Helen’s, the south-west tower of St Andrew Undershaft and the coloured [entrance canopies at 22 Bishopsgate](https://www.sedak.com/en/references/glass-roofs/bishopsgate-22-london-uk/). The carving, printed glass, street markings, many façades and shop names are artistic interpretations. The model uses mixed survey dates.
+
 ## The Strand to the Palace
 
 ![Shops on the Strand](Gallery/Strand.jpg)
@@ -196,7 +202,7 @@ open London.app
 
 For the camera and collision checks, run `./check.sh`. To exercise the installed window, run `London.app/Contents/MacOS/London --live-check .build/window-check`. It drives its own window, writes the test image and timing report there, then closes. For a still use `London.app/Contents/MacOS/London --photo 1 1920 0 .build/view.png`. The arguments are view, width, lighting index and output file. View 10 corresponds to key 0 with 11 for C, 12 for B, 19 for I and 20 for V. The ten new views follow the table above, from 21 for Royal Courts to 30 for the London Eye. Lights run from 0 for sunset to 3 for night. The optional `./capture.sh` streams the in-app tour to FFmpeg for a 1080p60 MP4.
 
-The [renderer](Sources/Render.swift) reduces the ray grid during movement in large windows. It restores native sampling at rest and for photographs. Run the [GPU pan test](Tests/Bench.swift) with and without `--native` to compare both modes.
+The [renderer](Sources/Render.swift) reduces the ray grid during movement in large windows. It restores native sampling at rest and for photographs. During movement the renderer alternates ambient lighting samples between frames and keeps the same buffers through brief gaps in mouse input. [Response.swift](Tests/Response.swift) tests interrupted drags, braking and recovery of native resolution. Run the [GPU pan test](Tests/Bench.swift) with and without `--native` to compare both modes.
 
 Regenerate the triangle pack with `python Tools/centre.py` after installing [the dependencies](Tools/requirements.txt) in an isolated environment. This reads Model/map.json, Model/horizon.json, Model/fleet.json and Model/west.json and writes Model/city.bin, Model/city.xyz.bin, Model/city.faces.bin, Model/city.more.bin, Model/lighting.bin and Model/leaves.bin. The light field contains direct light, indirect light, entrance lighting and ground occlusion. The leaf atlas contains four variations with mipmaps generated on load. Rebuild the app afterwards. The GPU and the camera read the same little-endian mesh. The four mesh files join in that order. The first two contain the header and positions. The last two contain indices and face records. The 16-byte header holds the four bytes `LND2`, two UInt32 counts for positions and triangles, and a zero UInt32. Float32 XYZ triples come first, then three UInt32 position indices per triangle. The final array holds one UInt32 per face with an eight-bit material, a sixteen-bit seed and a collision bit at bit 24. The 1.0 reader expects the older layout. Keep the app and model at matching versions.
 

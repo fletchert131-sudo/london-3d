@@ -11,7 +11,7 @@ from elizabeth import ogive, pinnacle, lozenge
 from abbey import win
 from horse import union
 
-HONEY, CARVED, SLATE, GOLD = 211, 212, 204, 217
+HONEY, CARVED, SLATE, GOLD = 211, 212, 221, 217
 P = Frame(-2781.84, -1028.98, -0.124, key=2722)
 
 
@@ -207,6 +207,16 @@ def victoria(g):
                 b(t, 0.044, j * 1.26, z, 0.848, 0.16, h, 207 if z > 50 else 212)
                 b(t, 0.019, j * 1.26 + 0.568, z, 0.13, 0.358, h, TRIM)
                 ogive(t, -0.223, j * 1.26, z + h - 0.631, 0.86, 0.647, 0.143)
+        # The stone screen beneath the upper cornices.
+        for z in (47.04,74.91):
+            for y in (-4.75,0,4.75):
+                for s in (-1,1):
+                    lozenge(t,-.29,y+s*.875,z+1,1.414,1.669,.158,TRIM)
+                    t.disk(-.302,y+s*.875,z+1,.267,212,8)
+                ogive(t,-.386,y,z-.72,3.831,2.62,.22,TRIM)
+        for s in (-1,1):
+            for y in (1.814,4.38,6.78):
+                pinnacle(t,-.248,y*s,81.16,5.83,.259,HONEY)
         crest(t, 81.45, 22.28, 12)
         for j in range(-2, 3):
             pinnacle(t, 0, j * 2.38, 81.38, 3.57, 0.242)
@@ -228,6 +238,8 @@ def victoria(g):
 
 
 def central(g):
+    from riverfront import octagon
+    octagon(g)
     g.lathe(
         0,
         0,
@@ -298,6 +310,8 @@ def margaret():
 
 
 def draw():
+    from riverfront import terrace
+    terrace(P)
     # The terrace is recessed behind the projecting Speaker's and Lord Chancellor's houses.
     P.block(60, -144, -5.96, 14, 267, 6.23, CARVED)
     P.block(66.82, -144, -0.376, 1.22, 266, 0.819, TRIM)

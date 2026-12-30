@@ -64,7 +64,9 @@ final class CityApp: NSObject, NSApplicationDelegate, NSWindowDelegate {
     var frames = 0
     var pendingPhoto = false
     var earlyHelp = true
-    let semaphore = DispatchSemaphore(value: 2)
+    // Leave the main thread free to collect input. Never queue another
+    // outdated camera move behind a frame that is still rendering.
+    let semaphore = DispatchSemaphore(value: 1)
     var check: LiveCheck?
     init(_ renderer: Renderer, _ map: Atlas) {
         r = renderer
@@ -101,6 +103,7 @@ final class CityApp: NSObject, NSApplicationDelegate, NSWindowDelegate {
         stage.layer3D.pixelFormat = .bgra8Unorm
         stage.layer3D.framebufferOnly = false
         stage.layer3D.maximumDrawableCount = 3
+        stage.layer3D.displaySyncEnabled = false
         stage.layer3D.isOpaque = true
         stage.layer = stage.layer3D
         stage.wantsLayer = true
@@ -134,7 +137,7 @@ final class CityApp: NSObject, NSApplicationDelegate, NSWindowDelegate {
         start = CACurrentMediaTime()
         lastReport = start
         link = stage.displayLink(target: self, selector: #selector(tick))
-        link.preferredFrameRateRange = CAFrameRateRange(minimum: 30, maximum: 60, preferred: 60)
+        link.preferredFrameRateRange = CAFrameRateRange(minimum: 60, maximum: 120, preferred: 120)
         link.add(to: .main, forMode: .common)
     }
     func resize() {
@@ -339,7 +342,7 @@ final class CityApp: NSObject, NSApplicationDelegate, NSWindowDelegate {
         if t > noticeUntil { hud.message = "" }
         // Once the still view has converged, the compositor can keep it. No repeated
         // full-frame ray tracing while the user reads the map or leaves the window open.
-        let mayIdle = check == nil && !hud.metrics && !pendingPhoto && !r.reset && r.settledFrames >= 72
+        let mayIdle = check == nil && !hud.metrics && !pendingPhoto && !r.reset && r.settledFrames >= 48
         if mayIdle && r.matches(pilot.camera) {
             if t > nextHUD {
                 hud.needsDisplay = true

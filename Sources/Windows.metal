@@ -191,6 +191,24 @@ inline Finish frontage(float3 p, float3 n, float3 d, int m, uint id, float x, fl
         rail = gridLine(g.y - .616, .015, df.y * .5);
     }
     float bar = classic ? max(post * step(.27, seed), rail) : max(post * .84, rail * step(.71, seed));
+    if (fp<.57 && classic) {
+        // Recessed timber sash stops, glazing bars and short stone stools.
+        float close = 1.-smoothstep(.068,.57,fp);
+        float2 reach = abs(g-centre)/halfSpan;
+        float stops = smoothstep(.85,.975,max(reach.x,reach.y));
+        float astragal = max(gridLine((g.x-.5)/halfSpan.x*1.5+.5,.021,df.x*3.),
+                             gridLine((g.y-centre.y)/halfSpan.y*2.,.023,df.y*3.));
+        if (!base) bar = max(bar,close*max(stops,.718*astragal));
+        float span = 1.-smoothstep(halfSpan.x+.041,halfSpan.x+.075,abs(f.x-.5));
+        wall = mix(wall,sill*1.18,close*span*slot(f.y,bottom-.019,.022,df.y));
+        wall *= 1.-.27*close*span*slot(f.y,bottom-.055,.018,df.y);
+        if (base) {
+            float3 fascia=mix(float3(.019,.068,.061),float3(.095,.035,.023),seed);
+            float mask=slot(f.y,.884,.084,df.y)*span;
+            wall=mix(wall,fascia,mask*close);
+            wall+=.26*float3(.99,.794,.46)*slot(f.y,.807,.006,df.y)*close*span;
+        }
+    }
     float glass = paneArea * (1. - bar * .91);
     Suite room = rooms(cell + inset, slope, float2(width, height), fp, id, !brick, base, l);
     float3 pane = mix(float3(.013, .020, .027), float3(.04, .077, .093), seed);
@@ -413,5 +431,55 @@ inline Finish court(float3 p, float3 n, float3 d, int m, float3 strip, float fp,
     float3 fill = lamps * (.009 + .109 * occupancy) * (.49 + .55 * pane + 1.3 * band) * (1. - .56 * room.blinds);
     a.emission += (room.radiance * (.06 + 1.18 * l.dusk) + l.dusk * fill) * clear *
                  (1. - .91 * seal) * (1. - .86 * column);
+    return a;
+}
+
+// The faceted double skin of 22 Bishopsgate and the black reveals of No. 8.
+// The floor module also drives the steelwork in Tools/bishopsgate.py.
+inline Finish bishopsgate(float3 p, float3 n, float3 d, uint id, float x, float fp, thread const Day &l) {
+    Finish a = {float3(.1),float3(0.),0.,.086};
+    bool eight = id==62490;
+    bool lobby = p.z < 8.38;
+    float2 scale = float2(eight ? 1.48 : 1.505, eight ? 3.815 : 4.04);
+    float2 uv = float2(x,p.z-.3)/scale;
+    float2 du = fp/scale, f = fract(uv);
+    float2 slope = float2(dot(d.xy,float2(-n.y,n.x)),d.z)/max(.21,abs(dot(n,d)));
+    float2 inner = uv + slope * (eight ? .143 : .372) / scale;
+    float2 cell = floor(inner);
+    float room = hash(float2(floor(cell.x/5.),cell.y),id);
+    float level = hash(float2(7.,cell.y),id+121);
+    float blind = smoothstep(.47,.93,hash(float2(floor(cell.x/2.),cell.y),id+94));
+    float cover = smoothstep(.971-.58*blind-du.y,.985-.58*blind+du.y,fract(inner.y));
+    float variation = hash(floor(uv),id);
+    float transom = gridLine(uv.y,.018,.53*du.y);
+    float mullion = gridLine(inner.x,.036,.55*du.x);
+    float belt = slot(f.y,eight?.121:.093,eight?.112:.087,du.y);
+    float frame = max(transom,mullion);
+    float3 glass = eight ? float3(.053,.091,.111) : float3(.041,.088,.122);
+    glass *= .912+.19*variation;
+    float3 trim = eight ? float3(.095,.118,.143) : float3(.279,.353,.408);
+    float3 lining = eight ? float3(.016,.022,.027) : float3(.076,.122,.158);
+    Suite suite = rooms(inner,slope,scale,fp,id,true,lobby,l);
+    float3 roomLight = suite.daylight*(.183+.247*room)*(1.-l.dusk);
+    float3 blindTint = float3(.206,.261,.291)*(.801+.247*room);
+    float slats = gridLine(inner.y*41.,.178,du.y*22.);
+    float3 pane = mix(glass+roomLight,blindTint*(1.-.19*slats),.743*cover);
+    a.albedo = mix(mix(pane,lining,belt),trim,frame);
+    a.glass = (eight?.386:.516) * (1.-.72*frame) * (1.-.39*belt) * (.94+.08*variation);
+    float ceiling = slot(fract(inner.y),.771,.034,du.y);
+    float3 office = mix(float3(.731,.875,1.),float3(1.,.806,.576),level);
+    float occupied = smoothstep(.34,.73,.42*level+.58*room);
+    float3 lit = suite.radiance*(.34+.39*occupied) + office*occupied*(.042+.31*ceiling);
+    a.emission = (1.-frame)*(1.-.934*belt)*(1.-.67*cover)*lit*l.dusk;
+    // The crown is screened mechanical plant with a separate viewing floor.
+    if (!eight && p.z>259.) {
+        float fin = gridLine(uv.x*.25,.017,.172*du.x);
+        float line = gridLine(p.z*3.8,.17,fp*2.);
+        a.albedo = mix(glass*(.79+.32*line),trim,max(fin,mullion*.42));
+        a.glass = .341*(1.-.63*fin);
+        a.emission *= .043;
+    } else if (!eight && p.z>251. && p.z<255.) {
+        a.emission += l.dusk*float3(.248,.186,.111)*(.223+.79*room)*(1.-frame)*(1.-belt);
+    }
     return a;
 }

@@ -120,6 +120,8 @@ def dome():
         for z in [57.797, 61.844]:
             block(g, -0.148, 1.626, z, 0.731, 0.341, 0.31, TRIM)
 
+    from stonework import gallery_relief
+    gallery_relief(f)
     # The dome swells from a vertical spring. Meridional rolls run to the lantern.
     def profile(i):
         a = i / 40 * 1.401
@@ -287,6 +289,8 @@ def tower(f, clockside):
                 y = s * 5.608
                 block(g, 0, y, 31.43, 1.097, 0.754, 1.465, ASH)
                 figure(g.child(-0.443, y, 0, 32.87), 2.977, TRIM)
+    from stonework import bell_tower
+    bell_tower(f)
     # Alternating broad and narrow openings on the two lantern stages.
     f.lathe(0, 0, [(37.584, 6.701), (39.14, 6.18), (40.131, 6.312)], ASH, 8, pi / 8)
     f.lathe(0, 0, [(39.31, 3.205), (49.89, 3.205)], IRON, 12)
@@ -356,6 +360,8 @@ def tower(f, clockside):
 
 def front():
     f = crossing.child(-85.84, 0, key=2013)
+    from stonework import portico
+    portico(f)
     # The steps meet the western edge of the portico.
     for j in range(18):
         f.block(-11.734 + 0.615 * j, 0, 0.083 + 0.102 * j, 2.513, 34.33 - 0.104 * j, 0.103, SHADE)
@@ -397,19 +403,8 @@ def front():
         for k in [-1, 1]:
             block(f, x, k * (w * 0.5 - 0.11), z, 0.396, 0.372, 1.873, TRIM)
     pediment(f, -0.433, 31.026, 26.46, 6.413, 6.262)
-    for j in range(-8, 9):
-        h = 0.703 + (8 - abs(j)) * 0.386 + 0.277 * cos(j * 4.12)
-        figure(f.child(-0.72 - 0.134 * cos(j * 1.62), j * 1.343, 0.467 * sin(j * 1.47), 31.079), h, MARBLE)
-        if abs(j) < 6:
-            f.limb(
-                (-0.71, j * 1.343, 31.2),
-                (-0.845, j * 1.343 + 0.971, 31.721 + h * 0.442),
-                0.233,
-                0.142,
-                TRIM,
-                6,
-            )
-            f.ball(-0.898, j * 1.343 + 0.661, 31.43 + 0.246 * cos(j), 0.273, 0.492, 0.329, ASH, 6, 4)
+    import grinling
+    grinling.draw(f)
     for y, z in [(0, 37.63), (-12.501, 31.97), (12.501, 31.97)]:
         f.block(0.028, y, z, 0.961, 0.952, 0.537, TRIM)
         figure(f.child(0.024, y, 0, z + 0.476), 3.451, TRIM)

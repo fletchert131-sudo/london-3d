@@ -256,8 +256,10 @@ struct Finish {
 };
 #include "Windows.metal"
 #include "Bank.metal"
-inline Finish building(float3 p, float3 n, float3 d, int m, uint id, float fp, thread const Day &l) {
-    if (m >= 104 && m <= 220) return bankSurface(p,n,d,m,id,fp,l);
+__attribute__((noinline)) Finish building(float3 p, float3 n, float3 d, int m, uint id, float fp, thread const Day &l) {
+    // Reflected hits also need the City road mapping.
+    if (m == 3 || m == 4 || m == 8) m = m==3 ? 104 : m==4 ? 107 : 108;
+    if (m >= 104 && m <= 229) return bankSurface(p,n,d,m,id,fp,l);
     Finish a = {float3(.25), float3(0), 0., .5};
     float v = rand(id);
     float x = abs(n.z) < .99 ? dot(p.xy, normalize(float2(-n.y, n.x))) : p.x;
@@ -589,6 +591,8 @@ inline Finish building(float3 p, float3 n, float3 d, int m, uint id, float fp, t
         }
         if (!hi)
             return frontage(p, n, d, m, id, x, fp, l);
+        if ((id == 8439 || id == 62490) && p.x > 41. && p.x < 149. && p.y > 391. && p.y < 542.)
+            return bishopsgate(p,n,d,id,x,fp,l);
         float pitch = id == 101 ? 3.53 : 4.06;
         if (m == 20)
             pitch = 5.8;
@@ -643,7 +647,7 @@ inline Finish building(float3 p, float3 n, float3 d, int m, uint id, float fp, t
             float2 slope = float2(dot(d.xy, float2(-n.y, n.x)), d.z) * depth;
             Suite opt = rooms(u, slope, float2(width, pitch), fp, id, true, m == 20 || p.z < 4.6, l);
             a.emission = (1. - frame) * (1. - band * .82) * opt.radiance;
-            if (id == 8439 || id == 62490 || id == 404 || id == 505 || id == 32039) {
+            if (id == 404 || id == 505 || id == 32039) {
                 float storey = floor(u.y);
                 float level = hash(float2(storey, 8.), id);
                 float interior = hash(float2(floor(u.x / 5.), storey), id + 219);
@@ -653,10 +657,6 @@ inline Finish building(float3 p, float3 n, float3 d, int m, uint id, float fp, t
                 float3 office =
                     mix(float3(.673, .818, 1.), float3(1., .891, .653), hash(float2(storey, 81.), id));
                 a.emission += (1. - frame) * office * rim;
-                if (id == 8439) {
-                    float crown = exp(-abs(p.z - 249.) * .17) + .27 * exp(-abs(p.z - 274.) * .412);
-                    a.emission += float3(.507, .493, .407) * crown * (.479 + .47 * interior) * (1. - frame);
-                }
                 if (id == 404)
                     a.emission += float3(.046, .136, .374) * exp(-abs(p.z - 208.) * .52);
             }
@@ -692,15 +692,6 @@ inline Finish building(float3 p, float3 n, float3 d, int m, uint id, float fp, t
     }
     if (m == 2)
         a.albedo = float3(.085, .14, .056) * (.54 + .83 * noise(p.xy * .22));
-    if (m == 3) {
-        float grain = hash(p.xy * 34);
-        float patch = layers(p.xy * .35);
-        a.albedo = float3(.079, .084, .09) * (.55 + .54 * patch + (.15 + .23 * saturate(1. - fp * 4)) * grain);
-    }
-    if (m == 4)
-        a.albedo = float3(.65, .62, .54);
-    if (m == 8)
-        a.albedo = float3(.7, .45, .095);
     if (m == 69) {
         float bark = layers(p.xy * 6.37 + p.z * .735);
         a.albedo = mix(float3(.059, .047, .035), float3(.378, .329, .247), smoothstep(.38, .71, bark));
@@ -852,7 +843,7 @@ inline float3 bounce(float3 p, float3 d, World world, FaceTable faces, thread co
 }
 
 inline float3 city(float3 eye, float3 d, World world, FaceTable faces, thread const Day &l, float cone,
-                   thread float &t) {
+                   thread float &t, int motionPhase) {
     auto hit = visibleHit(eye, d, .085, 6000., cone, world, faces, l);
     t = hit.type == intersection_type::none ? 14500. : hit.distance;
     float water = (-5.68 - eye.z) / min(d.z, -.0001);
@@ -927,6 +918,8 @@ inline float3 city(float3 eye, float3 d, World world, FaceTable faces, thread co
     Face a = faces[hit.primitive_id];
     float3 N = norm(a, d);
     int m = int(a.a.w);
+    // Apply the same roughness and Fresnel falloff on either side of the tile edge.
+    if (m == 3 || m == 4 || m == 8) m = m==3 ? 104 : m==4 ? 107 : 108;
     uint id = uint(a.b.w);
     p = eye + d * t;
 
@@ -958,7 +951,10 @@ inline float3 city(float3 eye, float3 d, World world, FaceTable faces, thread co
         proximity.assume_geometry_type(geometry_type::triangle);
         float visibility = 0.;
         float contact = 0.;
-        for (int j = 0; j < 4; j++) {
+        // Split opposite ambient directions between consecutive reprojected
+        // frames. Full lighting remains in place for stills and photographs.
+        int stride = motionPhase == 0 ? 1 : 2;
+        for (int j = max(0, motionPhase - 1); j < 4; j += stride) {
             float a = 1.57 * float(j) + .329;
             float3 dir = normalize(N * .79 + axis * cos(a) + side * sin(a));
             auto obstacle = proximity.intersect(ray(o, dir, .014, 34.), world);
@@ -980,6 +976,9 @@ inline float3 city(float3 eye, float3 d, World world, FaceTable faces, thread co
                 }
             }
         }
+        visibility *= float(stride);
+        contact *= float(stride);
+        bounceLight *= float(stride);
         ao *= .23 + .77 * .25 * visibility;
         float seam = 1. - .208 * contact;
         ao *= seam;
@@ -1100,6 +1099,7 @@ inline float3 city(float3 eye, float3 d, World world, FaceTable faces, thread co
             float wet=smoothstep(.03,.194,f.glass);
             fres*=mix(.12+.31*wet,.39+.49*wet,l.dusk);
             if(m==105 || m==106) fres*=.73;
+            if(m==104 && p.x>=-740.) fres*=.49+.26*wet;
             if(p.x < -808. && p.y > 255. && p.y < 609.) fres *= .21 + .65 * wet;
         }
         c = mix(c, mid * tint, fres) + f.emission * fres;
@@ -1191,7 +1191,11 @@ kernel void traceCity(constant Frame &f [[buffer(0)]], device const uint *pack [
     float cone = 2. * eye.up.w / size.y;
     float3 c;
     if (mesh) c = inspectMesh(eye.eye.xyz, D, world, faces, sun, cone, t);
-    else c = city(eye.eye.xyz, D, world, faces, sun, cone, t);
+    else {
+        // Offset neighbours by one phase to avoid a whole-frame brightness pulse.
+        int phase = f.jitter.w < .5 ? 0 : 1 + ((int(f.jitter.w) - 1 + int((at.x >> 3) ^ (at.y >> 2))) & 1);
+        c = city(eye.eye.xyz, D, world, faces, sun, cone, t, phase);
+    }
     if (!mesh && sun.dusk > .5)
         c += redLights(eye.eye.xyz, D, t);
     if (f.options.w > .01) {

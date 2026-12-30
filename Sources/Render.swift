@@ -42,7 +42,7 @@ let sites = [
     Site("The Ned", V(-362.1399, 360.3205, 3.27), V(-385.4416, 399.5867, 17.17), 56),
     Site("Cheapside", V(-584, 439, 1.909), V(-599, 435, 2.188), 56),
     Site("St Mary-le-Bow", V(-679, 472, 34), V(-632, 438, 32), 67),
-    Site("St Paul’s", V(-1132, 412.5, 43.2), V(-987, 423, 28.8), 59),
+    Site("St Paul’s", V(-1100, 411, 21), V(-1035, 418, 27), 70),
     Site("Ludgate Hill", V(-1261, 451.4, 2.11), V(-1184, 435.9, 11), 43),
     Site("Fleet Street", V(-1588, 477, 1.97), V(-1555, 484, 4.931), 46),
     Site("Royal Courts", V(-1994, 372, 5), V(-1984, 408, 17), 66),
@@ -74,6 +74,22 @@ final class Renderer {
     // During movement, spend fewer rays on high-resolution screens and
     // reconstruct at the drawable size. Static views and exports stay native.
     var motionScale: Float = 0.76
+    private var graceFrames = 0
+    private var pressure = 0
+    private var constrained = false
+
+    // Timing feedback arrives on the main thread only for interactive drawables.
+    // Use separate entry and exit thresholds so a single expensive view or resize
+    // cannot make adjacent frames alternate between different texture sizes.
+    func observeMotion(milliseconds: Double) {
+        if constrained {
+            pressure = milliseconds < 8.5 ? pressure + 1 : 0
+            if pressure >= 42 { constrained = false; pressure = 0 }
+        } else {
+            pressure = milliseconds > 13.7 ? pressure + 1 : max(0, pressure - 1)
+            if pressure >= 4 { constrained = true; pressure = 0 }
+        }
+    }
     private(set) var traceWidth = 0
     var frame = 0
     private var previous: CameraBlock?
@@ -192,8 +208,19 @@ final class Renderer {
         let prev = previous ?? now
         let motion =
             length(now.eye - prev.eye) + length(now.forward - prev.forward) * 90 + abs(now.up.w - prev.up.w) * 140
-        let moving = !native && !showMesh && motion >= 0.0005 && previous != nil
-        let factor = moving ? min(1, max(motionScale, 1280 / Float(dst.width))) : 1
+        let changed = motion >= 0.0005 && previous != nil
+        // Mouse events may be coalesced. Do not switch buffers, invalidate
+        // history and restart a native accumulation in the middle of a drag.
+        if native || showMesh || (reset && !changed) { graceFrames = 0 }
+        else if changed { graceFrames = 5 }
+        else if graceFrames > 0 { graceFrames -= 1 }
+        let moving = graceFrames > 0
+        if !moving && settledFrames >= 12 {
+            constrained = false
+            pressure = 0
+        }
+        let scale = constrained && drawable != nil && motionScale < 1 ? min(motionScale, 0.66) : motionScale
+        let factor = moving ? min(1, max(scale, 1280 / Float(dst.width))) : 1
         let w = Int((Float(dst.width) * factor).rounded())
         let h = Int((Float(dst.height) * factor).rounded())
         traceWidth = w
@@ -211,7 +238,8 @@ final class Renderer {
         var u = Frame(
             now: now, last: prev,
             options: Q(Float(w), Float(h), light, (reset || motion > 50) ? 0 : (motion < 0.0005 ? 0.935 : 0.72)),
-            jitter: Q(Float(n) * 0.754877666, Float(n) * 0.56984029, showMesh ? 1 : 0, 0))
+            jitter: Q(Float(n) * 0.754877666, Float(n) * 0.56984029, showMesh ? 1 : 0,
+                      moving && motionScale < 1 ? Float(1 + (n & 1)) : 0))
         let cb = queue.makeCommandBuffer()!
         let enc = cb.makeComputeCommandEncoder()!
         func dispatch(_ ps: MTLComputePipelineState, _ x: Int, _ y: Int) {
@@ -249,7 +277,15 @@ final class Renderer {
         enc.setTexture(dst, index: 1)
         dispatch(present, dst.width, dst.height)
         enc.endEncoding()
-        if let dr = drawable { cb.present(dr) }
+        if let dr = drawable {
+            cb.present(dr)
+            if moving {
+                cb.addCompletedHandler { [weak self] c in
+                    let ms = (c.gpuEndTime - c.gpuStartTime) * 1000
+                    DispatchQueue.main.async { self?.observeMotion(milliseconds: ms) }
+                }
+            }
+        }
         if let f = done { cb.addCompletedHandler(f) }
         cb.commit()
         previous = now

@@ -1,7 +1,7 @@
 """One square mile across the river. Layered roofs, streets, quays and major buildings."""
 
 from mesh import *
-from mesh import prism
+from mesh import prism, unary_union, pieces
 from landmarks import towers
 from bridge import tower_bridge
 from angel_court import angel_court
@@ -68,6 +68,7 @@ def structures():
     for i in parts:
         if 1254723834 <= i <= 1254723856:
             upper(i, 36, 143, 23)
+    import bishopsgate
     for i, r, h, k, n, source, material in data["buildings"]:
         if i in landmarks:
             continue
@@ -82,6 +83,9 @@ def structures():
         if i in cheapside.retail:
             prism(p, 5.13, h, 31 if h < 24 else 32, i, 19)
             continue
+        if i in (bishopsgate.HELEN, bishopsgate.ANDREW):
+            bishopsgate.church(i,p,h)
+            continue
         if i in groups:
             prism(p, 0, 24 if i != 166431059 else 15, 11, i)
             mat = {717332347: 10, 1136851840: 36, 166431059: 35, 96937598: 10, 143113934: 11, 665615923: 36}[
@@ -93,9 +97,16 @@ def structures():
                 shaft(233, 694, 202.5, 27.6, 0.56, 13, 8)
                 for z in range(14, 170, 20):
                     beam((240, 681, z), (265, 681, z + 20), 0.6, 13, 8)
+            if i in (717332347,1136851840,166431059,665615923,96937598):
+                bishopsgate.curtain(i,parts,groups[i])
+            if i == 717332347:
+                bishopsgate.entrance(p,i)
             if i == 1136851840:
-                box(65, 414, 23, 33, 38, 44, 36, i, -0.075)
-                box(81, 450, 103, 48, 20, 70, 10, i)
+                # Lower south block, confined to the parent footprint.
+                south = p.difference(unary_union([parts[j][0] for j in groups[i]]))
+                for plot in pieces(south):
+                    if plot.area > 85:
+                        prism(plot,23.99,67,36,i)
             if i == 166431059:
                 for j in range(3):
                     shaft(48 + j * 3, 580, 183, 8 - j, 0.28, 13, 9)
@@ -197,6 +208,7 @@ def streets():
     import public_realm
 
     roads = []
+    markings = []
     board = rectangle(*data["bounds"])
     river = unary_union([poly(p) for p in data["river"]])
     for p in pieces(board.difference(river).difference(bank.station_cut)):
@@ -236,6 +248,7 @@ def streets():
         )
         if k != "pedestrian":
             roads.append(g)
+            markings.append((LineString(pts),min(9,w*.48),k,i))
         for p in pieces(g):
             cap(plan(p, 0.047), 3 if k != "pedestrian" else 1, i)
         if w >= 6:
@@ -261,24 +274,8 @@ def streets():
                             26,
                             i,
                         )
-            for p1, p2 in zip(pts, pts[1:]):
-                if math.dist(p1, p2) < 0.1:
-                    continue
-                x, y = p1
-                X, Y = p2
-                L = math.hypot(X - x, Y - y)
-                if not river.disjoint(LineString([p1, p2])):
-                    continue
-                for off in (0, 0.42 * w, -0.42 * w):
-                    t = (X - x) / L
-                    u = (Y - y) / L
-
-                    def P(s, a):
-                        return (x + t * s - u * (off + a), y + u * s + t * (off + a), 0.061)
-
-                    for a in range(0, int(L), 7) if off == 0 else [0]:
-                        b = min(a + 2.8, L) if off == 0 else L
-                        quad(P(a, -0.075), P(b, -0.075), P(b, 0.075), P(a, 0.075), 4 if off == 0 else 8, 0)
+    from lining import paint
+    paint(roads,markings)
 
     public_realm.pavement(roads, river)
     import trees

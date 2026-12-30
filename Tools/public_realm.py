@@ -153,15 +153,6 @@ def pavement(roads, river):
                 if L < 0.29:
                     continue
                 x, y = (a[0] + b[0]) * 0.5, (a[1] + b[1]) * 0.5
-                near = (
-                    min(
-                        math.dist((x, y), pt)
-                        for pt in [(289, 503), (66, 144), (-140, -609), (-193, -84), (162, -136)]
-                    )
-                    < 205
-                )
-                if not near:
-                    continue
                 dx, dy = (b[0] - a[0]) / L, (b[1] - a[1]) / L
                 if max(abs(x), abs(y)) >= 733.8:
                     continue

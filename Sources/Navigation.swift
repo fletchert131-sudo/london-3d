@@ -145,7 +145,7 @@ final class Pilot {
         desired.z += held(14) - held(12)
         let speed = slow ? 4.2 : min(70, 15 + camera.eye.z * 0.29) * (shift ? 3.4 : 1)
         desired *= speed / max(1, length(desired))
-        velocity += (desired - velocity) * (1 - exp(-dt * (length_squared(desired) > 0 ? 7.8 : 15.5)))
+        velocity += (desired - velocity) * (1 - exp(-dt * (length_squared(desired) > 0 ? 16 : 26)))
         if length_squared(velocity) < 0.0001 {
             velocity = .zero
             return

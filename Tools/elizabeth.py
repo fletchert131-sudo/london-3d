@@ -2,7 +2,7 @@
 from math import cos, sin, pi, tau
 
 from mesh import loft
-from bank_forms import Frame, ENAMEL, LANTERN
+from bank_forms import Frame, LANTERN
 from lettering import letters
 from wren import TRIM, SHADE, LEAD, IRON, around, block, panel, bezel
 
@@ -114,8 +114,8 @@ def numeral(g, a, text):
 
 
 def dial(g):
-    # The dark board carries opal glass, blue castings and gilt mouldings in separate planes.
-    block(g, 0.4, 0, -4.1, 8.2, 0.4, 8.2, BLACK)
+    # The warm stone spandrels frame the opal glass and blue castings.
+    block(g,0.4,0,-4.1,8.2,.4,8.2,HONEY)
     g.disk(-0.035, 0, 0, R, OPAL, 72)
     for r, w, m, x in [
         (3.76, 0.17, GOLD, -0.13),
@@ -258,18 +258,13 @@ def clock_stage(g):
         serif=True,
     )
     dial(g.child(-6.45, 0, 0, 55))
-    block(g, -6.03, 0, 59.27, 8.2, 0.4, 0.72, GREEN)
-    for j in range(6):
-        y = (j - 2.5) * 1.3
-        block(g, -6.43, y, 59.36, 0.46, 0.08, 0.55, ENAMEL)
-        block(g, -6.51, y, 59.36, 0.1, 0.03, 0.55, 196)
-        block(g, -6.51, y, 59.61, 0.46, 0.025, 0.1, 196)
-        g.ball(-6.46, y + 0.65, 59.63, 0.07, 0.17, 0.17, GOLD, 7, 4)
-    for s in (-1, 1):
-        y = s * 4.34
-        block(g, -6.03, y, 49.8, 0.42, 0.64, 11.7, BLACK)
-        for k in range(38):
-            block(g, -6.67, y + (0.1 if k % 2 else -0.1), 50.0 + k * 0.29, 0.18, 0.04, 0.2, GOLD)
+    from riverfront import jewels
+
+    block(g,-6.03,0,59.27,8.2,.4,.72,GOLD)
+    jewels(g)
+    for s in (-1,1):
+        y=s*4.34
+        block(g,-6.03,y,49.8,.42,.64,11.7,BLUE)
         for z in (49.8, 53.2, 56.7, 60.0, 61.4):
             block(g, -6.02, y, z, 0.54, 0.76, 0.14, GOLD)
         g.lathe(
@@ -306,8 +301,9 @@ def belfry(g):
         block(g, -5.05, y, 60.7, 0.07, 0.12, 3.0, TRIM)
     for z, d, h, m in [(64.4, 0.65, 0.18, TRIM), (64.58, 0.76, 0.34, GREEN), (64.92, 0.92, 0.13, GOLD)]:
         block(g, -5.0, 0, z, 10 + 2 * d, d, h, m)
-    for j in range(24):
-        g.ball(-5.78, (j - 11.5) * 0.46, 64.75, 0.05, 0.15, 0.11, GOLD, 6, 4)
+    from riverfront import heraldry
+
+    heraldry(g)
 
 
 def slope(g, z0, h0, z1, h1, step):

@@ -262,6 +262,23 @@ def draw():
                 face(rect(g, 0, s * (w - 0.263), 0.719, 0.401), 0.18, 110)
                 for k in range(9):
                     g.block((k - 4) * 0.077, s * (w - 0.263), 0.182, 0.035, 0.367, 0.007, 106)
+    # Access covers, gasket, rails and paired lifting keys around the west steps.
+    # Keep the markings and dropped kerbs clear.
+    for x in (-888,-937,-987,-1011,-1028,-1053,-1087,-1119,-1143,-1172):
+        g=station(locate(x))
+        for s in (-1,1):
+            t=g.child(s*1.65,s*1.438,.09*s)
+            plate=rect(t,0,0,.762,.656)
+            if not marks.contains(plate.buffer(.118)):
+                continue
+            face(plate,.165,113)
+            face(rect(t,0,0,.714,.61),.167,110)
+            for d in [-.268,.268]:
+                face(rect(t,d,0,.068,.117),.172,113)
+            for j in range(-2,3):
+                face(rect(t,0,j*.107,.421,.021),.169,113)
+            for k in (-1,1):
+                face(rect(t,0,k*.291,.68,.014),.171,106)
     for x in (-942, -1002, -1067, -1156, -1221, -1336, -1474, -1565, -1665, -1731, -1847):
         g = station(locate(x))
         for s in (-1, 1):
