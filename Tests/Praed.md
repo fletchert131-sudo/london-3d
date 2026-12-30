@@ -11,7 +11,7 @@ The study follows the south pavement from London Street towards the station hote
 
 ## Limits and checks
 
-This is a reconstruction using the existing [OpenStreetMap](https://www.openstreetmap.org/copyright) footprints. The photos span different dates. Trading names may have changed. Heights, signage, room layouts, displays, lighting, wear, covers and drains are interpretations. The neighbouring shop and corner return use the upper storeys visible in photographs where the tile has only a low volume. None of the photographs are used as textures.
+This is a reconstruction using the existing [OpenStreetMap](https://www.openstreetmap.org/copyright) footprints. The photos span different dates. Trading names may have changed. Heights, signage, room layouts, menu choices, displays, lighting, wear, covers and drains are interpretations. The neighbouring shop and corner return use the upper storeys visible in photographs where the tile has only a low volume. None of the photographs are used as textures.
 
 The four rooms have actual depth. A second ray through the windows finds the furniture while the reflected street changes with the camera. The takeaway hatch stays open. The pavement includes stone joints, drain slots, cast covers and repairs. This material treatment is local to the block. Shared scenery identifiers elsewhere keep their existing materials.
 

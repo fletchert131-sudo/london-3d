@@ -1,6 +1,9 @@
 """Praed Street interiors. Call furnish(f, w, kind); metres, x inward, z up."""
 
 import math
+from random import Random
+
+from lettering import letters
 
 DARK, OAK, WALNUT, CREAM, JADE, STEEL, BRASS, RED, INK, PAPER, HONEY, GLOW, CLAY, MINT, COCOA = range(
     200, 215
@@ -280,11 +283,26 @@ def coffee(f, w):
     for j, y in enumerate(spread(6, -h, h)):
         (stack if j % 2 else pouch)(f, 4.64, y, 1.65, j)
     v = 2 * h / 3 - 0.1
-    for y in spread(3, -h, h):  # menu boards, ruled but unlettered
+    drinks = [
+        ("COFFEE", "ESPRESSO", "FLAT WHITE", "LATTE"),
+        ("MATCHA", "STRAWBERRY", "VANILLA", "ICED MATCHA"),
+        ("BAKERY", "CROISSANT", "BANANA LOAF", "COOKIES"),
+    ]
+    for y, menu in zip(spread(3, -h, h), drinks):
         f.block(4.75, y, 2.05, 0.03, v, 0.62, WALNUT)
         f.block(4.73, y, 2.08, 0.01, v - 0.06, 0.56, DARK)
-        for k in range(4):
-            f.block(4.722, y, 2.17 + 0.11 * k, 0.006, v * (0.7 - 0.2 * (k % 2)), 0.01, CREAM)
+        for k, text in enumerate(menu):
+            letters(
+                f,
+                text,
+                4.717,
+                y,
+                2.509 - 0.115 * k,
+                min(v * 0.87, len(text) * 0.064),
+                0.066 if k else 0.081,
+                CREAM if k else MINT,
+                weight=0.141,
+            )
     for y in spread(3, -h + 0.9, h):
         pendant(f, 2.9, y, 2.2, MINT)
 
@@ -330,19 +348,47 @@ def grill(f, w):
     f.block(1.073, 0, 1.496, 0.024, w - 0.36, 0.02, GLOW)
     for j, y in enumerate(spread(10, -w / 2 + 0.18, w / 2 - 0.18)):
         q = f.child(1.195, y)
+        # A rolled steel lip and a recessed pan. Stable scatter never touches the city RNG.
+        rng = Random(15037 + j)
         q.block(0, 0, 0.967, 0.39, 0.313, 0.091, STEEL)
-        q.block(0, 0, 1.054, 0.34, 0.268, 0.048, [RED, CLAY, MINT, CREAM, HONEY][j % 5])
-        for i in range(4):
-            q.block(
-                0.04 * (i % 2),
-                0.056 * (i - 1.5),
-                1.1,
-                0.15,
-                0.053,
-                0.037,
-                [JADE, RED, HONEY][(j + i) % 3],
-                0.18 * i,
-            )
+        q.block(0, 0, 1.055, 0.346, 0.27, 0.005, DARK)
+        for side in (-1, 1):
+            q.block(0, side * 0.143, 1.055, 0.38, 0.013, 0.011, STEEL)
+            q.block(side * 0.178, 0, 1.055, 0.013, 0.281, 0.011, STEEL)
+        mix = [
+            (CLAY, CLAY, COCOA),
+            (RED, RED, CLAY),
+            (JADE, MINT, JADE),
+            (CREAM, CREAM, HONEY),
+            (COCOA, DARK, COCOA),
+            (HONEY, HONEY, CLAY),
+            (JADE, JADE, MINT),
+            (RED, CLAY, RED),
+            (OAK, CREAM, CREAM),
+            (CLAY, COCOA, CLAY),
+        ][j]
+        q.block(0, 0, 1.058, 0.332, 0.249, 0.007, mix[0])
+        for row in range(5):
+            for col in range(4):
+                x = (row - 2) * 0.061 + rng.uniform(-0.013, 0.013)
+                dy = (col - 1.5) * 0.059 + rng.uniform(-0.012, 0.012)
+                r = rng.uniform(0.023, 0.038)
+                h = r * (0.67 if j in (2, 3, 6, 8) else 1.25)
+                q.lathe(
+                    x,
+                    dy,
+                    [(1.061, r), (1.063 + h * 0.64, 0.86 * r), (1.061 + h, 0.004)],
+                    rng.choice(mix),
+                    6,
+                    phase=rng.random(),
+                )
+        if j in (0, 3, 5, 8):
+            q.rail((0.089, 0.036, 1.091), (0.175, 0.088, 1.245), 0.014, STEEL)
+            q.rail((0.175, 0.088, 1.241), (0.204, 0.106, 1.292), 0.021, DARK)
+        if j in (0, 2, 4, 6, 8):
+            word = ("LAMB", "MINT", "OLIVES", "HERBS", "HUMMUS")[j // 2]
+            q.block(-0.212, 0, 1.006, 0.019, 0.213, 0.079, DARK)
+            letters(q, word, -0.224, 0, 1.031, len(word) * 0.028, 0.029, CREAM, weight=0.14)
     counter(f, 3.96, 0, w - 0.05, DARK, STEEL, 12)
     for s in (-1, 1):
         q = f.child(3.87, s * 0.721)
@@ -356,8 +402,25 @@ def grill(f, w):
     for i in range(4):
         q = f.child(3.935, w * 0.238 * (i - 1.5))
         q.block(0, 0, 2.14, 0.085, w * 0.229, 0.583, DARK)
-        for j in range(6):
-            q.block(-0.047, 0.04, 2.183 + j * 0.081, 0.014, w * (0.11 + 0.037 * ((i + j) % 3)), 0.019, CREAM)
+        for j, text in enumerate(
+            (
+                ("WRAPS", "CHICKEN", "LAMB"),
+                ("SIDES", "HALLOUMI", "FALAFEL"),
+                ("MEZZE", "OLIVES", "HUMMUS"),
+                ("DRINKS", "WATER", "JUICES"),
+            )[i]
+        ):
+            letters(
+                q,
+                text,
+                -0.052,
+                0,
+                2.549 - 0.156 * j,
+                0.075 * len(text),
+                0.087,
+                CREAM if j else HONEY,
+                weight=0.142,
+            )
     for s in (-1, 1):
         for j in range(3):
             jx = s * (w * 0.5 - 0.25 - j * 0.136)

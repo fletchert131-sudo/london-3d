@@ -14,9 +14,23 @@ SITES = (155494890, 155494954, 155494914, 155494926)
 DARK, OAK, WALNUT, CREAM, JADE, STEEL, BRASS, RED, INK, PAPER, HONEY, GLOW, CLAY, MINT, COCOA = range(
     200, 215
 )
-STOCK, STUCCO, DRESS, SLATE, SOOT, WINDOW, GLAZING, SAGE, SEA, PLASTER, LETTER, TEAL, MAPLE, BUFF, BANNER = (
-    range(215, 230)
-)
+(
+    STOCK,
+    STUCCO,
+    DRESS,
+    SLATE,
+    SOOT,
+    WINDOW,
+    GLAZING,
+    SAGE,
+    SEA,
+    PLASTER,
+    LETTER,
+    TEAL,
+    MAPLE,
+    BUFF,
+    BANNER,
+) = range(215, 230)
 PLATE, FAWN, VEIL, PARQUET, GRILLE, LEAD, PIER, CHALK, OFFWHITE, CLARET = range(230, 240)
 
 
@@ -31,7 +45,11 @@ def arch(f, x, y, z, w, rise, d, m):
         k = z + rise * (1 - v * v)
         for edge, top, off in [(x, 0.116, 0.0), (x - 0.042, 0.038, 0.079)]:
             f.face(
-                (edge, a, h + off), (edge, b, k + off), (edge, b, k + top + off), (edge, a, h + top + off), m
+                (edge, a, h + off),
+                (edge, b, k + off),
+                (edge, b, k + top + off),
+                (edge, a, h + top + off),
+                m,
             )
             for dz in [off, top + off]:
                 f.face((edge, a, h + dz), (edge, b, k + dz), (x + d, b, k + dz), (x + d, a, h + dz), m)
@@ -504,7 +522,10 @@ def neighbour(way, p, h):
                     t.block(-0.129, 0, hh + 0.133, 0.526, ww + 0.532, 0.159, DRESS)
                     for s in (-1, 1):
                         t.rail(
-                            (-0.304, s * (ww * 0.5 + 0.29), hh + 0.292), (-0.304, 0, hh + 0.606), 0.101, DRESS
+                            (-0.304, s * (ww * 0.5 + 0.29), hh + 0.292),
+                            (-0.304, 0, hh + 0.606),
+                            0.101,
+                            DRESS,
                         )
                         t.block(-0.163, s * (ww * 0.5 + 0.086), hh - 0.205, 0.264, 0.21, 0.36, DRESS)
             for a in range(8):
@@ -612,19 +633,37 @@ def threshold(f):
         u = t.child(0, j * 1.256)
         u.block(0, 0, 2.167, 0.067, 1.239, 0.483, SOOT)
         u.block(-0.036, 0, 2.194, 0.026, 1.17, 0.427, CREAM)
-        u.disk(-0.061, 0.311, 2.391, 0.184, (CLAY, HONEY, CREAM)[j], 15)
-        for i in range(7):
+        # Illustrative menu and a plated dish. The lettering is geometry, like the fascias.
+        u.disk(-0.061, 0.316, 2.408, 0.184, MAPLE, 24)
+        u.disk(-0.064, 0.316, 2.408, 0.172, OFFWHITE, 24)
+        u.disk(-0.068, 0.316, 2.408, 0.141, BUFF, 24)
+        for i in range(31):
+            a = i * 2.4 + j
+            r = 0.021 * (i + 1) ** 0.5
+            color = (
+                (HONEY, COCOA, JADE, CLAY, COCOA),
+                (CLAY, COCOA, CLAY, RED, BUFF),
+                (RED, MINT, JADE, CREAM, JADE),
+            )[j]
             u.disk(
-                -0.072,
-                0.314 + 0.086 * cos(0.898 * i),
-                2.391 + 0.086 * sin(0.898 * i),
-                0.051,
-                (RED, COCOA, MINT, BUFF, DARK, CLAY, JADE)[i],
-                10,
+                -0.073 - 0.0015 * i,
+                0.316 + r * cos(a),
+                2.408 + r * sin(a),
+                0.02 + 0.013 * (i % 3),
+                color[(i * 7) % 5],
+                8,
             )
-        for i in range(5):
-            u.block(-0.067, -0.208, 2.235 + 0.052 * i, 0.024, 0.53 - 0.059 * (i % 3), 0.013, SOOT)
-        letters(u, ["FALAFEL", "GRILL", "SALADS"][j], -0.09, -0.211, 2.511, 0.47, 0.071, CLARET)
+        menu = (
+            ("FALAFEL", "CHICKPEA WRAP", "HALLOUMI", "MIXED MEZZE"),
+            ("GRILL", "LAMB SHAWARMA", "CHICKEN SHISH", "KOFTA WRAP"),
+            ("SALADS", "TABBOULEH", "FATTOUSH", "GREEK SALAD"),
+        )[j]
+        letters(u, menu[0], -0.057, -0.214, 2.511, len(menu[0]) * 0.069, 0.071, CLARET, weight=0.13)
+        u.block(-0.057, -0.214, 2.484, 0.006, 0.575, 0.008, MAPLE)
+        for i, text in enumerate(menu[1:]):
+            letters(
+                u, text, -0.058, -0.214, 2.409 - i * 0.078, len(text) * 0.039, 0.045, SOOT, weight=0.138
+            )
     # The takeaway has a different texture and use at every height.
     for j in range(24):
         y = (j - 11.5) * 0.155
@@ -635,6 +674,10 @@ def threshold(f):
         for j in range(3):
             q = t.child(x, 1.66 - j * 0.163, z=1.122)
             q.lathe(
-                0, 0, [(0, 0.057), (0.152, 0.057), (0.181, 0.027), (0.217, 0.027)], (RED, PAPER, HONEY)[j], 10
+                0,
+                0,
+                [(0, 0.057), (0.152, 0.057), (0.181, 0.027), (0.217, 0.027)],
+                (RED, PAPER, HONEY)[j],
+                10,
             )
             q.lathe(0, 0, [(0.216, 0.023), (0.251, 0.008)], SOOT, 9)
