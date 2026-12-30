@@ -149,6 +149,16 @@ def frontages(tile, plots, lines, points):
         "Montagu Square",
         "Elizabeth Street",
         "Kensington Gore",
+        "Marylebone High Street",
+        "South Audley Street",
+        "Knightsbridge",
+        "Motcomb Street",
+        "Exhibition Road",
+        "Bute Street",
+        "Eaton Square",
+        "Belgrave Square",
+        "Wilton Crescent",
+        "Harley Street",
     }
     scenes = []
     plaques = []
@@ -197,7 +207,7 @@ def frontages(tile, plots, lines, points):
                 "W1"
                 if n in GEORGIAN
                 else "SW1"
-                if n == "Chester Square"
+                if n in ("Chester Square", "Eaton Square", "Belgrave Square", "Wilton Crescent")
                 else "SW3"
                 if n == "Beaufort Gardens"
                 else "SW7",

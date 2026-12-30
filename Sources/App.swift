@@ -33,7 +33,11 @@ final class Stage: NSView {
         guard dragging else { return }
         pressUntil = 0
         if app.earlyHelp { app.hud.help = false }
-        app.pilot.rotate(Float(e.deltaX), Float(e.deltaY))
+        // Compare the AppKit event time with uptime before entering the
+        // renderer's monotonic clock domain. Ignore invalid synthetic stamps.
+        let age = ProcessInfo.processInfo.systemUptime - e.timestamp
+        let time = CACurrentMediaTime() - (e.timestamp > 0 ? min(0.1, max(0, age)) : 0)
+        app.pilot.rotate(Float(e.deltaX), Float(e.deltaY), at: time)
         app.wakeForInput()
     }
     override func mouseMoved(with e: NSEvent) {

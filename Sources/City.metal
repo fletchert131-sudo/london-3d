@@ -284,6 +284,44 @@ __attribute__((noinline)) Finish building(float3 p, float3 n, float3 d, int m, u
         Finish sign={tone*.35,tone*grain*(.78+.57*l.dusk),.05,.37};
         return sign;
     }
+    // Pink-buff Doulton faience, moulded reveals and beaten copper.
+    // Limit these finishes to the store and the Imperial Institute tower.
+    if (id==58190u && (m==174 || m==171 || m==172)) {
+        float2 q=p.xy-float2(-5491.,-1155.);
+        float2 plan=float2(dot(q,float2(.66392,-.74781)),dot(q,float2(.74781,.66392)));
+        float2 uv=abs(n.z)>.87 ? plan : float2(abs(dot(n.xy,float2(.66392,-.74781)))>.68 ? plan.y:plan.x,p.z);
+        float row=uv.y/.346, unit=uv.x/.721+.5*fmod(floor(row),2.);
+        float edge=max(gridLine(row,.019,fp*1.61),gridLine(unit,.011,fp*.89));
+        float variation=hash(float2(floor(unit),floor(row)),31);
+        float3 clay=m==174?float3(.627,.346,.205):m==171?float3(.798,.502,.31):float3(.824,.598,.424);
+        clay*= (.813+.189*variation+.107*noise(uv*1.73))*(1.-.402*edge);
+        float trace=1.-smoothstep(0.,1.9,abs(fract((p.z-1.022)/4.88)-.5)*4.88);
+        Finish a={clay,clay*float3(1.,.575,.257)*(.036+.133*trace)*l.dusk,.029,.34};
+        return a;
+    }
+    if ((id==60042u || id==58190u) && m==121) {
+        float2 uv=p.xy+float2(.344,.94)*p.z;
+        float row=uv.y/.431;
+        float unit=uv.x/.614+.5*fmod(floor(row),2.);
+        float seam=gridLine(row+.237*cos(unit*6.283185),.021,fp*1.43);
+        float fleck=noise(.86*uv)+.15*noise(14.*uv);
+        float3 metal=mix(float3(.038,.105,.102),float3(.178,.386,.315),smoothstep(.11,.95,fleck));
+        Finish copper={metal*(1.-.37*seam),float3(0.),.085,.41};
+        return copper;
+    }
+    if (id==60041u && m==229) {
+        Finish ripple={float3(.199,.294,.308),float3(.041,.054,.071),.14,.21};
+        return ripple;
+    }
+    if (id==60041u && m>=222 && m<=228) {
+        float3 tint=m==222?float3(.93,.901,.801):m==223?float3(.39,.186,.67):
+                    m==224?float3(.93,.386,.505):m==225?float3(.198,.338,.938):
+                    m==226?float3(.062,.191,.044):m==227?float3(.769,.901,.943):float3(.112,.078,.046);
+        float grain=.69+.56*noise(p.xy*8.11+p.z*5.42);
+        Finish bed={tint*grain,tint*(m==227?.56:(m<226?.125:.0))*grain,.0,m==227?.18:.72};
+        return bed;
+    }
+
     if (m==87) {
         Finish enamel={float3(.186,.425,.536),float3(0.),.012,.34};
         return enamel;

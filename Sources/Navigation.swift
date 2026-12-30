@@ -57,9 +57,16 @@ struct TurnCadence {
     private var lastStroke = -1.0
     private var lastFrame = -1.0
 
-    mutating func add(_ delta: XY) { step += delta }
+    private var received: Double?
+    private var samples = 0
+
+    mutating func add(_ delta: XY, at time: Double? = nil) {
+        step += delta
+        received = time
+        samples += 1
+    }
     mutating func view(_ pose: Viewpoint, at time: Double) -> Viewpoint {
-        defer { lastFrame = time }
+        defer { lastFrame = time; received = nil; samples = 0 }
         guard step != .zero else { return pose }
         defer { previous = step; step = .zero; lastStroke = time }
         let gap = time - lastStroke
@@ -69,7 +76,12 @@ struct TurnCadence {
         guard dt > 0, dt < 0.0146, gap >= 0.012, gap <= 0.0255, gap - dt >= 0.0035,
               dot(step, previous) > 0.8 * length(step) * length(previous) else { return pose }
         var v = pose
-        let portion = min(0.5, Float(dt / gap))
+        // A queued pair of deltas already spans multiple samples. Don't
+        // split it again. For late single events blend only the remaining
+        // portion of the interval, reaching the real pose by the next draw.
+        guard samples == 1 else { return pose }
+        let age = max(0, time - (received ?? time))
+        let portion = min(Float(dt / gap), max(0, 0.5 - Float(age / gap)))
         v.look(-portion * step.x, -portion * step.y)
         return v
     }
@@ -107,12 +119,12 @@ final class Pilot {
         touring = nil
         anchor = nil
     }
-    func rotate(_ dx: Float, _ dy: Float) {
+    func rotate(_ dx: Float, _ dy: Float, at time: Double? = nil) {
         takeControl()
         let rate = 0.0025 * camera.fov / 45
         let pitch = camera.pitch
         camera.look(dx * rate, -dy * rate)
-        cadence.add(XY(dx * rate, camera.pitch - pitch))
+        cadence.add(XY(dx * rate, camera.pitch - pitch), at: time)
     }
     func zoom(_ n: Float) {
         takeControl()
@@ -201,7 +213,9 @@ final class Pilot {
         // stopping distance independent of the refresh rate and avoids a
         // movement spike on the first tick after waking the display.
         if velocity == .zero && desired == .zero { return }
-        let response: Float = desired == .zero ? (slow ? 75 : 112) : (slow ? 32 : 74)
+        // Responsive at ordinary speed, retaining the slower precision pass.
+        // Equal and opposite inputs brake before the next display interval.
+        let response: Float = desired == .zero ? (slow ? 75 : 148) : (slow ? 32 : 112)
         let change = (desired - velocity) * (1 - exp(-dt * response))
         let delta = desired * dt - change / response
         velocity += change

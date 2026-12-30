@@ -10,7 +10,7 @@ import osmium as o
 def points(path):
     reader = o.FileProcessor(str(path), o.osm.NODE)
     reader.with_filter(o.filter.KeyFilter("natural", "amenity", "shop", "highway"))
-    out = {k: [] for k in ("trees", "benches", "crossings", "shops", "stops", "posts", "cycles")}
+    out = {k: [] for k in ("trees", "benches", "crossings", "shops", "stops", "posts", "cycles", "shelters")}
     for p in reader:
         if not p.location.valid():
             continue
@@ -33,6 +33,8 @@ def points(path):
                 out["cycles"].append(pos)
             elif a.get("highway") == "bus_stop":
                 out["stops"].append(pos)
+                if a.get("shelter") == "yes":
+                    out["shelters"].append(pos)
             elif a.get("highway") == "crossing":
                 kind = a.get("crossing")
                 if (
@@ -48,7 +50,10 @@ def points(path):
 
 if __name__ == "__main__":
     features = points(sys.argv[1])
-    result = {"source": "OpenStreetMap contributors · Greater London · 28 December 2026 · ODbL 1.0", **features}
+    result = {
+        "source": "OpenStreetMap contributors · Greater London · 28 December 2026 · ODbL 1.0",
+        **features,
+    }
     path = Path(__file__).resolve().parents[1] / "Model/places.json"
     path.write_text(json.dumps(result, ensure_ascii=False, separators=(",", ":")) + "\n", encoding="utf-8")
     print({k: len(v) for k, v in features.items()})

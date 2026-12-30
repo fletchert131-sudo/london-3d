@@ -1,16 +1,26 @@
-# London 1.13 · Streets and gardens
+# London · Knightsbridge and the western skyline
 
 [London 1.13 for Mac](https://github.com/fletchert131-sudo/london-3d/releases/download/v1.13/London.zip) · [Full project](https://github.com/fletchert131-sudo/london-3d/archive/refs/tags/v1.13.zip) · [System requirements](#run-it)
+
+The downloads above are the public 1.13 release. Build this branch for the Knightsbridge preview. The 41 map destinations and the map boundary are unchanged.
+
+## Knightsbridge and the western skyline
+
+From the Shard, press **Option 6** for Harrods. Press **L** twice for dusk. From Leadenhall Market, **Shift Tab** leads back through the Sunken Garden and the western skyline. The 17 extra views start at **Harrods frontage** after the view towards Buckingham Palace from the Blue Bridge.
+
+The [listed façade](https://historicengland.org.uk/listing/the-list/list-entry/1294346/) guided the terracotta, curved sash windows, pilasters and copper roof. Look inside the windows for draped displays, lamps, bags and jewellery. Overhead, the roof lights, pipes and plant are an interpretation. The forecourt gives the doors more room and separates crossing paint from the bus stops. The bus, cabs and road markings illustrate the street. They do not establish present routes or traffic restrictions.
+
+Individual studies include [Queen’s Tower](https://www.imperial.ac.uk/about/history/queens-tower/) and the [Basil Spence Tower](https://www.mainstreammodern.co.uk/case-study/hyde-park-cavalry-barracks/). The other tall façades use mapped outlines with several families of glazing, balconies and roof details. The [Sunken Garden](https://www.hrp.org.uk/kensington-palace/whats-on/the-sunken-garden/) uses the existing pond and adds terraced planting, fountains and a covered walk. Positions, heights, interiors and finishes remain approximations.
 
 ![Mount Street at dusk](Gallery/Mount-Street.jpg)
 
 ## A walk through the West End
 
-A standard build opens at the Shard. Press **Option 0** for the Tower of London, **Tab** for the White Tower and **Tab** again for Mount Street. Tab continues through 14 new street and park views before returning to Leadenhall Market. Press **L** to cycle through sunset, daylight, dusk and night.
+A standard build opens at the Shard. Press **Option 0** for the Tower of London, **Tab** for the White Tower and **Tab** again for Mount Street. Tab continues through the earlier 14 street and park views, then the 17 Knightsbridge and garden views before returning to Leadenhall Market. Press **L** to cycle through sunset, daylight, dusk and night.
 
-The route starts at the restaurant terraces and shop windows of Mayfair, then crosses Marylebone and Knightsbridge. Look up at the balconies, brick bays and chimney pots. The new work includes 615 detailed street elevations, secondary roof and cornice details on 1,539 further sections and 62 shop signs associated with nearby mapped businesses. The roads include dropped kerbs, studs, traffic lights and drainage channels. The [crossing markings](https://assets.publishing.service.gov.uk/media/5df0e29fed915d15f42c4820/dft-traffic-signs-manual-chapter-6.pdf#page=115) shorten at bends and side roads. The signs reflect the map snapshot. Tenants, architecture, heights, vehicle positions and markings are approximations.
+The route starts at the restaurant terraces and shop windows of Mayfair, then crosses Marylebone and Knightsbridge. Look up at the balconies, brick bays and chimney pots. The new work includes 1,125 detailed street elevations, secondary roof and cornice details on 1,029 further sections and 112 shop signs associated with nearby mapped businesses. The roads include dropped kerbs, studs, traffic lights and drainage channels. The [crossing markings](https://assets.publishing.service.gov.uk/media/5df0e29fed915d15f42c4820/dft-traffic-signs-manual-chapter-6.pdf#page=115) shorten at bends and side roads. The signs reflect the map snapshot. Tenants, architecture, heights, vehicle positions and markings are approximations.
 
-The final stops take in the [Italian Gardens](https://www.royalparks.org.uk/visit/parks/kensington-gardens/italian-gardens), the Serpentine and St James’s Park. The [Blue Bridge](https://historicengland.org.uk/listing/the-list/list-entry/1492792?section=overview) spans the lake on two ribs. The path is open in both directions. Look west towards Buckingham Palace from the centre. The planting uses 3,656 mapped tree positions, 628 mapped benches and additional designed planting. The [Memorial Gardens](https://www.royalparks.org.uk/visit/parks/st-jamess-park/buckingham-palace-flower-beds) follow the curve of the forecourt.
+The walk takes in the [Italian Gardens](https://www.royalparks.org.uk/visit/parks/kensington-gardens/italian-gardens), the Serpentine and St James’s Park. The [Blue Bridge](https://historicengland.org.uk/listing/the-list/list-entry/1492792?section=overview) spans the lake on two ribs. The path is open in both directions. Look west towards Buckingham Palace from the centre. The planting uses 3,656 mapped tree positions, 624 mapped benches and additional designed planting. The [Memorial Gardens](https://www.royalparks.org.uk/visit/parks/st-jamess-park/buckingham-palace-flower-beds) follow the curve of the forecourt.
 
 ![The crossing on Brompton Road](Gallery/Brompton-Road.jpg)
 
@@ -82,7 +92,7 @@ Manual flight accelerates and stops more quickly. With a 120 Hz display and a st
 
 ![Looking up through the crossing of Leadenhall Market](Gallery/Market.jpg)
 
-Press **Tab** to step through 75 views. **Shift Tab** takes you back. Drag, turn and fly from any of them. From a fresh start at the Shard, the first stop is Leadenhall Market.
+Press **Tab** to step through 92 views. **Shift Tab** takes you back. Drag, turn and fly from any of them. From a fresh start at the Shard, the first stop is Leadenhall Market.
 
 Fly under the [Gracechurch Street entrance](https://historicengland.org.uk/listing/the-list/list-entry/1286182) into Leadenhall Market. Follow the painted iron columns to the central clock faces and look up at the [octagonal crossing](https://programme.openhouse.org.uk/listings/3348). The church fronts on Cornhill belong to [St Peter’s](https://www.londonparishclerks.com/Parishes-Churches/Individual-Parish-Info/St-Peter-upon-Cornhill) and [St Michael’s](https://historicengland.org.uk/listing/the-list/list-entry/1286688).
 

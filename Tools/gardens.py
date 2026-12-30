@@ -7,6 +7,7 @@ import bluebridge
 import giardino
 import park_fittings as fittings
 import parkcraft
+import sunken
 from bank_forms import Frame
 from fleet import face, rect
 from lettering import letters
@@ -221,7 +222,17 @@ def parkland(tile, older, points, parks, paths, street, avoid, plots):
     # opening, straddling both edges and tying into the paths on dry land.
     bridge = Frame(-3520.464, -848.66, atan2(43.158, -14.586), 0.136, 59468)
     bluebridge.blue(bridge)
+    # The pond corners on mapped way 554687501 set both the axis and centre.
+    court_garden = Frame(-7106.765, -473.655, atan2(8.74, 30.43), key=60041)
+    sunken.sunken(court_garden)
+    from wren import BRONZE
+
+    t = court_garden.child(22.91, 0, 0, 0.14)
+    t.block(0, 0, 0, 2.03, 3.36, 0.296, TRIM)
+    for x, y, h in [(0.1, 0, 2.18), (-0.31, -0.916, 1.34), (-0.12, 0.94, 1.48), (0.56, 0.77, 1.18)]:
+        figure(t.child(x, y, 0, 0.296), h, BRONZE)
     crossing = rect(court, 0, 0, 93, 58).union(rect(bridge, 0, 0, 48, 5.33))
+    crossing = crossing.union(rect(court_garden, 0, 0, 64, 38))
     lanes = []
     for w, c in older["roads"]:
         q = LineString(c)
@@ -284,10 +295,16 @@ def parkland(tile, older, points, parks, paths, street, avoid, plots):
             angle += pi
         f = Frame(x, y, angle, 0.101, key=55600 + i)
         parkcraft.bench(f, i % 3 == 0 or edge is shore)
-        if i % 9 == 0 and shore.distance(p) > 3 and not len(woods.query(p, predicate="dwithin", distance=2.2)):
+        if (
+            i % 9 == 0
+            and shore.distance(p) > 3
+            and not len(woods.query(p, predicate="dwithin", distance=2.2))
+        ):
             fittings.lamp(f.child(0, 1.652), True)
         bench_count += 1
-    print("Royal parks mapped trees, additional trees, benches", len(planted), extras, bench_count, flush=True)
+    print(
+        "Royal parks mapped trees, additional trees, benches", len(planted), extras, bench_count, flush=True
+    )
     edges(lakes)
     marginal(lakes, walks)
     italian(tile)
@@ -358,7 +375,11 @@ def willow(f, scale):
                 delta = 0.42 if j < 2 else -0.51
                 for s in (-1, 1):
                     tri(
-                        p, (p[0] + s * v * w, p[1] - s * u * w, p[2] + delta), q, 49 if (i + k) % 3 else 42, f.key
+                        p,
+                        (p[0] + s * v * w, p[1] - s * u * w, p[2] + delta),
+                        q,
+                        49 if (i + k) % 3 else 42,
+                        f.key,
                     )
 
 
@@ -387,7 +408,9 @@ def marginal(lakes, walks):
                     f = g.child(j * 0.53, s * rng.uniform(0.56, 1.75))
                     if contains_xy(lake, f.x, f.y) or contains_xy(walks, f.x, f.y):
                         continue
-                    f.ball(0, 0, 0.34, 0.757, 0.633, 0.57 * rng.uniform(0.73, 1.33), 42 if j % 3 else 48, 7, 4)
+                    f.ball(
+                        0, 0, 0.34, 0.757, 0.633, 0.57 * rng.uniform(0.73, 1.33), 42 if j % 3 else 48, 7, 4
+                    )
                     for k in range(18):
                         az = k * 2.39996
                         x, y = 0.51 * cos(az), 0.46 * sin(az)

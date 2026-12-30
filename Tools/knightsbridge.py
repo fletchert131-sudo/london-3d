@@ -1,3 +1,4 @@
+import emporium
 from math import cos, sin, pi, tau, hypot, sqrt
 from mesh import loft
 from bank_forms import GLASS, LANTERN, ROOF
@@ -153,6 +154,8 @@ def dome(f, x, y, z, r, drum, rise, m, e, skin, lit=False):
             g.limb(a, b, 0.05 * r, 0.045 * r, e, 6)
             if lit:
                 lights(g, (a[0] - 0.06 * r, 0, a[2] + 0.02 * r), (b[0] - 0.06 * r, 0, b[2] + 0.02 * r), 0.38)
+    if f.key == 58190 and r > 6:
+        return
     q = top + rise * 0.97
     cap = [
         (0, 0.27),
@@ -183,10 +186,11 @@ def awning(f, y, w):
 
 
 def bay(f, y, sign=False):
+    emporium.jewel(f,y,(int(abs(y)/6)+int(y<0))%4)
     block(f, 0.05, y, 0.18, 4.9, 0.5, 0.56, BRONZE)
     block(f, 0.05, y, 0.7, 4.9, 0.11, 4.5, GLASS)
     for i in range(5):
-        block(f, 0.04, y - 2.35 + 1.175 * i, 0.72, 0.12, 0.34, 4.45, BRONZE)
+        block(f, -0.412, y - 2.35 + 1.175 * i, 0.72, 0.106, 0.114, 4.45, BRONZE)
     block(f, 0.05, y, 5.15, 5, 0.42, 1.1, GREEN)
     for z in (5.24, 6.06):
         block(f, 0.05, y, z, 4.8, 0.47, 0.06, GILT)
@@ -250,6 +254,7 @@ def harrods(f):
             band(g, s * 7.05, z, 6.3)
         window(g, s * 1.35, 22.4, 1.7, 1.9, ASH, 2, 2, 0.4, BRONZE)
         dome(g, 2.2, s * 9.6, 28, 1.5, 3.4, 2, BRICK, ASH, BRICK)
+    emporium.portal(g)
     arched(g, 0, 0.2, 2.4, 3, ASH, 4, 0.4, 0.75, BRONZE)
     arched(g, 0, 9.1, 2.4, 6.6, ASH, 4, 0.5, 0.7, BRONZE)
     for z in (6.35, 20.95):

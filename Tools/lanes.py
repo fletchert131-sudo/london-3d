@@ -3,6 +3,7 @@
 from collections import Counter
 from math import atan2, hypot, pi
 
+import brompton_road
 from bank_forms import BLACK, ENAMEL, PAVING, RED, TACTILE, WHITE, YELLOW, Frame
 from bank_street import signal
 from fleet import face, rect
@@ -198,7 +199,7 @@ def approaches(crossings, street, islands, counts):
     return occupied
 
 
-def detail(lines, street, pavement, plots, points):
+def detail(lines, street, pavement, plots, points, clearways):
     transit = [(n, w, c) for n, w, c in lines if w > 2.5 and c.length > 1]
     index = STRtree([c for n, w, c in transit])
     counts = Counter()
@@ -333,12 +334,13 @@ def detail(lines, street, pavement, plots, points):
                     taxi(f.child(3.1, s * (w - 1.13), 0 if s == 1 else pi, 0.152, key=53123 + counts["bays"]))
                     counts["cabs"] += 1
                 counts["bays"] += 2
-    breaks = unary_union([gaps, *bays])
+    breaks = unary_union([gaps, *bays, *clearways])
     for inset in (0.369, 0.568):
         channel = street.buffer(-inset, quad_segs=2)
         edge = channel.difference(channel.buffer(-0.091, quad_segs=2))
         face(edge.intersection(primary).difference(breaks), 0.156, YELLOW)
 
+    covered = {tuple(p) for p in points["shelters"]}
     for label, build, radius in [("stops", stop, 0.46), ("posts", postbox, 0.41), ("cycles", hoops, 1.38)]:
         for i, (x, y) in enumerate(points[label]):
             p = Point(x, y)
@@ -355,6 +357,21 @@ def detail(lines, street, pavement, plots, points):
             if fit(f, radius):
                 build(f)
                 counts[label] += 1
+                if label == "stops" and (x, y) in covered:
+                    for dx in (-3.2, 3.2):
+                        t = f.child(dx, 0.38)
+                        shelter = rect(t, 0, 0, 4.47, 1.96)
+                        if (
+                            not pavement.covers(shelter)
+                            or street.intersects(shelter)
+                            or len(plots.query(shelter, predicate="dwithin", distance=1.43))
+                            or gaps.intersects(shelter)
+                            or not fit(t, 2.22)
+                        ):
+                            continue
+                        brompton_road.shelter(t)
+                        counts["shelters"] += 1
+                        break
     for n, w, c in transit:
         if n in quiet:
             for d in range(14, int(c.length - 5), 28):

@@ -5,6 +5,8 @@ from functools import lru_cache
 from math import atan2, cos, pi, sin
 
 import arches
+import brompton
+import brompton_road
 import buckingham
 import collections_london
 import gardens
@@ -12,6 +14,7 @@ import knightsbridge
 import lanes
 import mesh
 import terraces
+import west_towers
 from bank_forms import Frame
 from bank_street import lamp
 from fleet import face, rect
@@ -56,13 +59,17 @@ def frontage(i, f, height, width, material):
 
     for p in pieces(cut):
         prism(p, 0, height, material, f.key, LEAD)
-        arches.bays(p, height, f.key, 5.1, 4.85, skip=front)
+        if i != 25739565:
+            arches.bays(p, height, f.key, 5.1, 4.85, skip=front)
     f.block(1.6, 0, 0.01, 3.2, width, height - 0.01, material)
 
 
 def museums():
     frontage(25739565, harrods, 28, 130, BRICK)
     knightsbridge.harrods(harrods)
+    brompton.elevation(harrods)
+    brompton.returns(forms[25739565])
+    brompton.roof(harrods)
     frontage(29795, va, 21.8, 154, BRICK)
     knightsbridge.victoria_albert(va)
     f = science
@@ -162,6 +169,8 @@ def district():
     face(parks, 0.078, 2)
     skin(water, 0.136, 2, 59201)
     lines = [(name, w, LineString(coords)) for name, w, coords in tile["roads"]]
+    points = json.loads((root / "Model/places.json").read_bytes())
+    lines = brompton_road.road(harrods, lines, points)
     street = unary_union([q.buffer(w, quad_segs=3) for _, w, q in lines if w > 2.5]).intersection(land)
     paths = unary_union([q.buffer(w, quad_segs=2) for _, w, q in lines if w <= 2.5]).intersection(land)
     pavement = street.buffer(2.06, quad_segs=2).intersection(land)
@@ -213,6 +222,7 @@ def district():
         if (
             name not in buses
             and q.length > 56
+            and q.distance(Point(harrods.x, harrods.y)) > 135
             and name in {"Brompton Road", "Piccadilly", "Kensington Gore", "Cromwell Road"}
         ):
             t = station(q, q.length * 0.5)
@@ -236,9 +246,9 @@ def district():
             forms[5208404],
         ]
     )
-    points = json.loads((root / "Model/places.json").read_bytes())
     older = json.loads((root / "Model/west.json").read_bytes())
-    lanes.detail(lines, street, pavement, tree, points)
+    clearways = brompton_road.frontage(harrods, lines)
+    lanes.detail(lines, street, pavement, tree, points, clearways)
     gardens.parkland(tile, older, points, parks, paths, street, avoid, tree)
     terraces.frontages(tile, plots, lines, points)
     for (i, r, h), q in zip(tile["plots"], plots):
@@ -247,6 +257,10 @@ def district():
         detail = i in {54478457, 4266524, 120316250, 211484721, 26706806, 3848545}
         for p in pieces(q):
             # Brick and stucco predominate in the low terraces of the West End.
+            if i == west_towers.QUEEN:
+                west_towers.queens_tower(p, h)
+                continue
+            west_towers.skyline(p, h, i)
             period = h < 29 and i % 8 < 7
             prism(p, 0.001, h, ASH if detail else 30 + i % (3 if period else 7), 12500 + i % 30000, 23)
             if period and p.area > 130 and h > 9 and i % 4 == 0:
@@ -254,6 +268,7 @@ def district():
                     prism(q0, h - 0.035, h + 1.19, 174 if i % 3 == 0 else ASH, i % 30000 + 15100, LEAD)
             if detail:
                 arches.bays(p, h, 34500 + i % 2600)
+    print("West towers", dict(west_towers.counts), flush=True)
     print("Royal streetscape", len(mesh.buf) // 48, flush=True)
 
 

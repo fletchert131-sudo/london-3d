@@ -160,6 +160,24 @@ import QuartzCore
             precondition(uneven.view(pose, at: t + 0.004).yaw == pose.yaw)
         }
         print("Uneven 4 ms and 14 ms refresh intervals divide each repeated delta once")
+        // Interpolation must never delay an already late or batched turn.
+        var pending = TurnCadence()
+        for j in 0..<6 {
+            let at = Double(j) / 60
+            let delay = j == 1 ? 0.004 : (j == 2 ? 0.011 : 0)
+            let count = j == 3 ? 2 : 1
+            for _ in 0..<count {
+                pose.look(0.004 / Float(count), 0)
+                pending.add(XY(0.004 / Float(count), 0), at: at - delay)
+            }
+            let shown = pending.view(pose, at: at)
+            let lag = abs(shown.yaw - pose.yaw)
+            if j == 1 { precondition(lag > 0.0009 && lag < 0.0012) }
+            if j == 2 || j == 3 { precondition(lag == 0) }
+            if j == 4 { precondition(abs(lag - 0.002) < 0.00001) }
+            precondition(pending.view(pose, at: at + 1.0/120).yaw == pose.yaw)
+        }
+        print("Late and combined events reached their real heading without an extra half-step")
         // Start high above the Thames with room to accelerate and brake.
         for hz: Float in [60,120] {
             p.stop()
@@ -168,10 +186,10 @@ import QuartzCore
             let ticks = Int(hz / 30)
             for _ in 0..<ticks { p.update(1/hz) }
             let launch = length(p.velocity)
-            precondition(launch > (15 + 120*0.29)*0.9)
+            precondition(launch > (15 + 120*0.29)*0.975)
             p.keys.removeAll()
             for _ in 0..<ticks { p.update(1/hz) }
-            precondition(length(p.velocity) < launch*0.03)
+            precondition(length(p.velocity) < launch*0.008)
             print(Int(hz),"Hz · 33ms launch",launch,"m/s · 33ms braking",length(p.velocity))
             p.stop()
             p.keys.insert(13)

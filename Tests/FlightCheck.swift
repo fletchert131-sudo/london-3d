@@ -94,6 +94,7 @@ import simd
         var branches = 0
         var kerbsideCabs = [Int:Int]()
         var bedding = Set<Int>()
+        var storeTraffic = [Int:Int]()
         var royalBusGlass = 0, taxiGlass = 0, westBusGlass = 0, westCabGlass = 0
         var northGlass: [Int: Int] = [:]
         var buses = Set<Int>(), street = Set<Int>(), exchange = Set<Int>()
@@ -131,6 +132,7 @@ import simd
                     else if (30100...30130).contains(Int(f.b.w)) { westCabGlass += 1 }
                     else if (32004...32010).contains(Int(f.b.w)) { northGlass[Int(f.b.w), default: 0] += 1 }
                     else if (53123...53450).contains(Int(f.b.w)) { kerbsideCabs[Int(f.b.w),default:0] += 1 }
+                    else if [60802,60823,60906,60930].contains(Int(f.b.w)) { storeTraffic[Int(f.b.w), default:0] += 1 }
                     else if f.A.x < -3570 { royalBusGlass += 1 }
                     else if f.A.x < -1912 { westBusGlass += 1 }
                     else { buses.insert(Int(f.b.w)) }
@@ -240,10 +242,11 @@ import simd
         precondition(street == Set(104...113) && buses == [210, 211, 212, 213])
         precondition(westBusGlass == 13 * 184 && westCabGlass == 23 * 108)
         precondition(northGlass == [32004:184, 32005:108, 32006:108, 32007:108, 32008:184, 32009:108, 32010:108])
+        precondition(storeTraffic == [60802:184,60823:108,60906:108,60930:108], "Brompton Road bus and three cabs")
         precondition(royalBusGlass == 4 * 184)
         precondition(bedding == Set([27,28,40]+Array(42...49)), "Water, gravel and plant materials")
         precondition(kerbsideCabs.count == 24 && kerbsideCabs.values.allSatisfy { $0 == 108 })
-        print("All 24 kerbside cab glazing sets, four buses and eleven park materials passed")
+        print("All 24 kerbside cab glazing sets, four buses, separate Harrods bus and three cabs and eleven park materials passed")
         print("Four new double-deckers. Thirteen double-deckers west of Temple Bar. Two route 24 buses and five cabs in the north.")
         precondition(exchange.isSuperset(of: [114, 115, 116, 118, 119, 120, 121, 140]))
         let exchangeAxis = normalize(V(36.03, 6.56, 0))
