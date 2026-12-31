@@ -296,15 +296,51 @@ def fitted_plots():
     from boulevard import EXCLUDE as electric_boulevard
     from lordsview import EXCLUDE as lords_flats
     from ecoworld import EXCLUDE as embassy_flats
+    from arcade import EXCLUDE as derry
     from heightstudy import EXCLUDE as towers
 
     return (
         kilburn_plots | prima_plots | gasworks | dulwich_plots | hackney_plots | warwick_plots
         | lido_pairs | electric_boulevard | lords_flats | embassy_flats | towers
+        | derry  # Derry & Toms was clipped at the old boundary
     )
 
 
+# The profile follows each uncut wall pair. A zero means no reassignment.
+# The separate table leaves the mesh and all collision flags intact.
+storeys = bytearray()
+
+
+def profile(kind, levels, height):
+    if kind in {"apartments", "house", "residential", "detached", "terrace",
+                "semidetached_house", "bungalow", "dormitory"}:
+        group = 1
+    elif kind in {"office", "commercial", "civic", "public", "government"}:
+        group = 2
+    elif kind in {"service", "shed", "storage_tank", "garage", "garages",
+                  "industrial", "warehouse", "roof", "electricity", "transformer_tower"}:
+        group = 3
+    elif kind in {"retail", "supermarket", "kiosk", "shop"}:
+        group = 4
+    elif kind in {"college", "school", "university", "hospital", "kindergarten"}:
+        group = 5
+    elif kind in {"hotel", "hostel"}:
+        group = 6
+    elif kind in {"church","cathedral","chapel","mosque","synagogue","religious",
+                  "ruins","stadium","train_station","transportation","bridge"}:
+        return 0
+    else:
+        group = 0
+    # Use building:levels for a whole storey count when plausible under the
+    # eaves. Zero preserves uncertainty and enables a height-based estimate.
+    floors=0
+    if 1<=levels<=15 and levels==round(levels) and 2.42<=height/levels<=5.83:
+        floors=int(levels)
+    return 128 | (group<<4) | floors
+
+
 def fabric():
+    storeys.clear()
     excluded, clear = limits()
     addresses = homes.addresses(data(), excluded, MOTOR)
     # Preserve the address survey and fitted ground floors under the new elevations.
@@ -340,6 +376,11 @@ def fabric():
             if house:
                 homes.walls(f, z, wall, face if f is r[0] else -1, quad, k == "terrace")
             else:
+                if 30 <= m <= 35 and 2.15 <= z < 54.0:
+                    code = profile(k, rec[3], z)
+                    if code:
+                        storeys.extend(bytes(len(mesh.buf)//48-len(storeys)))
+                        storeys.extend(bytes([code])*(2*len(f)))
                 shell([(x, y, -0.05) for x, y in f], ring, m, key)
             top.append(ring)
         if roof:
@@ -369,6 +410,7 @@ def fabric():
         else:
             cap(top, 19 if key % 4 else 24, key)
         n += 1
+    storeys.extend(bytes(len(mesh.buf)//48-len(storeys)))
     print(domestic, "residential plots,", entrances, "street elevations", flush=True)
     print(n, "mapped shells,", pitch, "ridged roofs", flush=True)
     print(

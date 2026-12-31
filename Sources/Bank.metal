@@ -470,6 +470,12 @@ inline Finish bankSurface(float3 p, float3 n, float3 d, int m, uint id, float fp
             a.albedo=float3(.037,.286,.287)*(.65+.67*wave);
             a.glass=.27;
             a.emission=float3(.013,.214,.205)*l.dusk*(.56+.55*wave);
+            if (id==60674u || id==60675u) {
+                // The shallow woodland stream catches the sky and leaves.
+                a.albedo=float3(.014,.062,.041)*(.64+.53*wave);
+                a.glass=.417;
+                a.emission=float3(.002,.006,.004)*l.dusk;
+            }
         } else {
             a.albedo=(m==213?float3(.08,.201,.168):m==215?float3(.008,.061,.223):
                        m==217?float3(.982,.618,.124):float3(.047,.244,.191))*age;
@@ -591,6 +597,15 @@ inline Finish bankSurface(float3 p, float3 n, float3 d, int m, uint id, float fp
             a.albedo=float3(.89,.505,.097)*wear;
             a.glass=.24;
             a.emission=float3(.468,.271,.065)*(.09+.63*night);
+            if (id==60656u && p.z>60.) {
+                // A local uplight reveals the folds on Justice. The old
+                // all-round gold emission flattened the hands and the pans.
+                float3 lamp=normalize(float3(-.761,.337,-.66));
+                float facing=saturate(dot(n,lamp));
+                float shine=pow(saturate(dot(reflect(d,n),lamp)),13.);
+                a.emission=night*float3(.481,.259,.038)*(.083+.32*facing+.81*shine);
+                a.glass=.138;
+            }
         } else if(m==178) {
             a.albedo=float3(.013,.017,.019)*wear;a.glass=.053;
         } else if(m==179) {

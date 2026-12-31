@@ -51,13 +51,13 @@ def trunks(folder):
     return np.vstack(batches)
 
 
-def obstacles(folder, pins):
+def obstacles(folder, pins, skip=frozenset()):
     # Keep all existing street furniture, doorstep walls, shop overhangs,
     # facades and garden fences clear, including angled and one-sided faces.
     nearby = sh.STRtree(sh.points(pins))
     parts = []
     for p, ids, t in groups(
-        folder, lambda k: k not in {"streets", "rejoin", "planting"}
+        folder, lambda k: k not in {"streets", "rejoin", "planting"} and k not in skip
     ):
         block = p[ids[t >> 24 > 0]]
         if not len(block):

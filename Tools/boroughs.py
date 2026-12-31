@@ -96,6 +96,8 @@ GROUPS = [
     "sessions",
     "abbots",
     "crossings",
+    "arcade",
+    "bourse",
 ]
 BATCH = 1900000
 
@@ -103,11 +105,22 @@ BATCH = 1900000
 def write(group):
     raw = np.frombuffer(mesh.buf, dtype="<f4").reshape(-1, 3, 4)
     files = []
-    for start in range(0, len(raw), BATCH):
-        q = raw[start : start + BATCH]
+    if group == "fabric":
+        import district
+        levels=np.frombuffer(district.storeys,dtype=np.uint8)
+        assert len(levels)==len(raw)
+        profiles=bytearray()
+    # Keep the four later residential chunks byte-identical after the
+    # seven-face Derry & Toms fragment is replaced by its full frontage.
+    first = BATCH - 7 if group == "fabric" else BATCH
+    cuts = [0, *range(first, len(raw), BATCH), len(raw)]
+    for start, end in zip(cuts, cuts[1:]):
+        q = raw[start:end]
         assert np.isfinite(q).all()
         a, b, c = q[:, :, :3].transpose(1, 0, 2)
         valid = np.linalg.norm(np.cross(b - a, c - a), axis=1) > 0.00001
+        if group=="fabric":
+            profiles.extend(levels[start:end][valid].tobytes())
         q = q[valid]
         if not len(q):
             continue
@@ -144,6 +157,12 @@ def write(group):
             flush=True,
         )
     del raw, a, b, c
+    if group=="fabric":
+        tmp=output/"storeys.tmp"
+        tmp.write_bytes(profiles)
+        tmp.replace(output/"storeys.bin")
+        del levels
+        district.storeys.clear()
     mesh.buf.clear()
     return files
 

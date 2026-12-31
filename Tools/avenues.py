@@ -12,7 +12,10 @@ from mesh import root
 from retailers import PRIORITY
 
 
-def run():
+def run(survey=None):
+    from fixtures import Positions
+
+    rack = survey if survey is not None else Positions()
     from kiln_road import SIGNAL_CROSSING, SIGNALS
 
     _, mask = limits()
@@ -110,14 +113,25 @@ def run():
         focus = n in PRIORITY
         f = Frame(x, y, theta, key=59701)
         if k == "street_lamp":
+            # The bracket should reach in over the carriageway even on
+            # the far side of a way drawn in the opposite direction.
+            if (foot.y - y) * cos(theta) - (foot.x - x) * sin(theta) < 0:
+                f = f.child(0, 0, pi)
+            f = rack(f, "lamp", focus)
+            if f is None:
+                continue
             light(f, focus)
             lamps += 1
         elif k == "bus_stop":
             if diff < w - 0.18 or diff > w + 4.5:
                 continue
+            canopy = focus and diff > w + 0.75 and hypot(x + 2126, y + 5306) > 14
+            f = rack(f, "stop", canopy)
+            if f is None:
+                continue
             # Fit the pole beneath the flag. Both faces of the timetable
             # case clear the pole when viewed obliquely from the pavement.
-            post(f, 0, 0, 2.52, 0.05, 124)
+            post(f, 0, 0, 2.52, 0.05, 132)
             f.block(0, 0, 2.51, 0.53, 0.022, 0.75, 128)
             f.block(0, 0, 1.07, 0.346, 0.11, 0.61, 115)
             for side in (-1, 1):
@@ -128,7 +142,7 @@ def run():
                     (-0.265, side * 0.014, 3.26),
                     129,
                 )
-            if focus and diff > w + 0.75 and hypot(x + 2126, y + 5306) > 14:
+            if canopy and rack.shelter:
                 f.block(1.9, 0, 2.32, 3.36, 0.97, 0.088, 124)
                 f.block(1.9, 0, 2.396, 3.38, 1, 0.035, 129)
                 for offset in (0.42, 3.38):
@@ -136,37 +150,61 @@ def run():
                 f.block(1.96, 0.06, 0.56, 2.25, 0.357, 0.071, 129)
                 for offset in (1.06, 2.87):
                     f.block(offset, 0, 0.13, 0.11, 0.28, 0.48, 124)
-            if focus:
-                for sign in (-1, 1):
-                    g = f.child(0, sign * 0.023, -pi * 0.5 * sign)
-                    g.disk(-0.006, 0, 3.145, 0.091, 128, 12)
-                    g.disk(-0.008, 0, 3.145, 0.064, 129, 12)
-                    g.block(-0.011, 0, 3.127, 0.012, 0.231, 0.038, 128)
+            # Give every flag a post to the top, a colour ring, the bar
+            # across its centre, and a timetable in a recessed frame.
+            f.face(
+                (0, -0.032, 2.52),
+                (0, 0.032, 2.52),
+                (0, 0.032, 3.264),
+                (0, -0.032, 3.264),
+                132,
+            )
+            for sign in (-1, 1):
+                g = f.child(0, sign * 0.023, -pi * 0.5 * sign)
+                g.disk(-0.006, 0, 3.145, 0.091, 128, 12)
+                g.disk(-0.008, 0, 3.145, 0.064, 129, 12)
+                g.face(
+                    (-0.011, -0.115, 3.126),
+                    (-0.011, 0.115, 3.126),
+                    (-0.011, 0.115, 3.164),
+                    (-0.011, -0.115, 3.164),
+                    128,
+                )
+                g.face(
+                    (-0.014, -0.242, 2.773),
+                    (-0.014, 0.242, 2.773),
+                    (-0.014, 0.242, 2.815),
+                    (-0.014, -0.242, 2.815),
+                    124,
+                )
+                if focus:
                     letters(
                         g, "BUS STOP", -0.007, 0, 2.91, 0.396, 0.064, 124, weight=0.16
                     )
-                    g.block(-0.014, 0, 2.794, 0.015, 0.485, 0.042, 124)
-                    g = f.child(0, sign * 0.057, -pi * 0.5 * sign)
-                    for r in range(4):
-                        for k in (-1, 1):
-                            g.block(
-                                -0.012,
-                                k * 0.076,
-                                1.186 + 0.106 * r,
-                                0.012,
-                                0.106,
-                                0.011,
-                                124,
-                            )
-                            g.block(
-                                -0.012,
-                                k * 0.076,
-                                1.155 + 0.106 * r,
-                                0.012,
-                                0.126,
-                                0.009,
-                                118,
-                            )
+                g = f.child(0, sign * 0.057, -pi * 0.5 * sign)
+                g.face(
+                    (-0.012, -0.136, 1.115),
+                    (-0.012, 0.136, 1.115),
+                    (-0.012, 0.136, 1.642),
+                    (-0.012, -0.136, 1.642),
+                    132,
+                )
+                for r in range(4):
+                    u = 1.177 + 0.106 * r
+                    g.face(
+                        (-0.015, -0.113, u),
+                        (-0.015, 0.113, u),
+                        (-0.015, 0.113, u + 0.018),
+                        (-0.015, -0.113, u + 0.018),
+                        124,
+                    )
+                g.face(
+                    (-0.016, -0.136, 1.553),
+                    (-0.016, 0.136, 1.553),
+                    (-0.016, 0.136, 1.642),
+                    (-0.016, -0.136, 1.642),
+                    129,
+                )
             stops += 1
         elif k == "traffic_signals":
             if not principal or (x, y) in SIGNALS:
@@ -174,17 +212,53 @@ def run():
             f = Frame(foot.x, foot.y, theta, key=59702).child(-1.62, w + 0.48)
             if sh.contains_xy(mask, f.x, f.y):
                 continue
-            post(f, 0, 0, 3.22, 0.064, 124)
-            f.block(0, 0, 2.08, 0.188, 0.291, 0.846, 124)
-            for z in (2.24, 2.51, 2.78):
-                mat = (125 if j % 2 else 126) if z == (2.78 if j % 2 else 2.24) else 124
+            f = rack(f, "signal", focus)
+            if f is None:
+                continue
+            post(f, 0, 0, 3.177, 0.067, 124)
+            # Recessed circular lenses in a contrast board with projecting
+            # visors. The facing axis is -x. Leave the dark lenses in place.
+            f.block(0, 0, 2.037, 0.192, 0.354, 0.953, 124)
+            for z in (2.061, 2.973):
                 f.face(
-                    (-0.107, -0.072, z - 0.073),
-                    (-0.107, 0.072, z - 0.073),
-                    (-0.107, 0.072, z + 0.073),
-                    (-0.107, -0.072, z + 0.073),
-                    mat,
+                    (-0.099, -0.189, z - 0.019),
+                    (-0.099, 0.189, z - 0.019),
+                    (-0.099, 0.189, z + 0.019),
+                    (-0.099, -0.189, z + 0.019),
+                    132,
                 )
+            for side in (-1, 1):
+                f.face(
+                    (-0.099, 0.17 * side, 2.061),
+                    (-0.099, 0.189 * side, 2.061),
+                    (-0.099, 0.189 * side, 2.976),
+                    (-0.099, 0.17 * side, 2.976),
+                    132,
+                )
+            for z in (2.234, 2.516, 2.798):
+                live = z == (2.798 if j % 2 else 2.234)
+                f.disk(
+                    -0.103, 0, z, 0.097, (125 if j % 2 else 126) if live else 130, 12
+                )
+                # Half-cowl. The rim tucks into the dark backing plate.
+                for step in range(4):
+                    lo = step * pi / 4
+                    hi = (step + 1) * pi / 4
+                    f.face(
+                        (-0.098, 0.117 * cos(lo), z + 0.117 * sin(lo)),
+                        (
+                            -0.184 - 0.071 * sin(lo),
+                            0.117 * cos(lo),
+                            z + 0.117 * sin(lo),
+                        ),
+                        (
+                            -0.184 - 0.071 * sin(hi),
+                            0.117 * cos(hi),
+                            z + 0.117 * sin(hi),
+                        ),
+                        (-0.098, 0.117 * cos(hi), z + 0.117 * sin(hi)),
+                        124,
+                    )
             signals += 1
         elif k == "crossing" and (x, y) == SIGNAL_CROSSING:
             # Keep Kiln Theatre's manually positioned pair of hooded signals,
@@ -216,8 +290,14 @@ def run():
             f = Frame(p.x, p.y, a, key=59703).child(0, -w - 0.64)
             if sh.contains_xy(mask, f.x, f.y):
                 continue
+            f = rack(f, "inferred", n in PRIORITY)
+            if f is None:
+                continue
             light(f, n in PRIORITY)
             lamps += 1
+    if survey is not None:
+        return
+    rack.complete()
     hot.tofile(root / "Model/Outer/glow.bin")
     print(
         "Lighting columns",

@@ -110,7 +110,7 @@ inline Suite rooms(float2 uv, float2 slope, float2 panel, float fp, uint id, boo
     ret.blinds = blinds;
     return ret;
 }
-inline Finish frontage(float3 p, float3 n, float3 d, int m, uint id, float x, float fp, thread const Day &l) {
+inline Finish frontage(float3 p, float3 n, float3 d, int m, uint id, float x, float fp, thread const Day &l, Face face) {
     Finish a = {float3(.22), float3(0), 0., .18};
     float seed = rand(id), shift = rand(id + 226);
     bool brick = m == 30 || (m == 33 && seed > .67);
@@ -119,9 +119,50 @@ inline Finish frontage(float3 p, float3 n, float3 d, int m, uint id, float x, fl
     bool base = p.z < 4.6;
     float height = base ? 4.6 : classic ? 3.09 + shift * .71 : 3.42 + shift * .62;
     float width = base ? 2.85 + .68 * seed : classic ? 2.19 + 1.24 * seed : 1.49 + seed * .91;
-    float2 cell = float2(x / width, base ? p.z / 4.6 : 1. + (p.z - 4.6) / height);
+    float2 axis = float2(-n.y, n.x);
+    // Both triangles of shell() begin with the two ends of the same
+    // ground edge in plan and end at eaves height. Reconstruct the whole
+    // frontage so a return never cuts a sash in half. This table excludes
+    // custom shop meshes, individually coded houses and the historic core.
+    uint code = uint(face.c.w);
+    bool fitted = code >= 128u;
+    uint use = (code >> 4) & 7u;
+    bool homes = fitted && (use==1u || use==6u);
+    bool service = fitted && use==3u;
+    bool shop = fitted && use==4u;
+    float datum = 4.6;
+    float span = 0.;
+    float right = 0.;
+    float bays = 1.;
+    float margin = 0.;
+    if (fitted) {
+        float2 edge = face.b.xy-face.a.xy;
+        span = max(.001,length(edge));
+        axis = edge/span;
+        x = clamp(dot(p.xy-face.a.xy,axis),0.,span-.0001);
+        right = span-x;
+        float top = face.c.z;
+        float rise = homes ? 3.01 : use==5u ? 3.62 : classic ? 3.24 : 3.66;
+        float effective = max(2.1,top-.186);
+        float levels = float(code & 15u);
+        if (levels==0.)
+            levels = max(1.,floor((effective-(homes?.22:.58))/rise+.5));
+        float pitch = effective/levels;
+        datum = levels<1.5 ? effective :
+                clamp(pitch+(homes?.176:shop?.783:.48),pitch,min(pitch*1.22,effective-(levels-1.)*2.32));
+        base = p.z < datum || levels<1.5;
+        height = base ? datum : (effective-datum)/(levels-1.);
+        margin = min(.123*span,classic?.317:.188);
+        float bayWidth = base && !homes ? (use==5u ? 2.57 : 3.09+.56*shift)
+                       : classic ? 2.11+.83*seed : 1.71+.59*seed;
+        bays = max(1.,rint((span-2.*margin)/bayWidth));
+        width = max(.16,(span-2.*margin)/bays);
+        // Hold the last fraction of the bay on both masonry returns.
+        x = clamp(x-margin,.0,width*bays-.0001);
+    }
+    float2 cell = float2(x / width, base ? p.z / datum : 1. + (p.z - datum) / height);
     float2 f = fract(cell), df = fp / float2(width, height);
-    float2 along = float2(dot(d.xy, float2(-n.y, n.x)), d.z);
+    float2 along = float2(dot(d.xy, axis), d.z);
     float2 slope = along / max(.146, abs(dot(d, n)));
     float2 inset = slope * (base ? .24 : classic ? .221 : .116) / float2(width, height);
     float2 g = f + inset;
@@ -147,6 +188,31 @@ inline Finish frontage(float3 p, float3 n, float3 d, int m, uint id, float x, fl
         side = classic ? .137 : .061;
         bottom = .061;
         top = classic ? .773 : .891;
+    }
+    bool entry = false;
+    if (fitted) {
+        // Deep reveals, a continuous shop cornice and a discrete entrance
+        // rather than a display window repeated along every short wall.
+        float bay=floor(cell.x);
+        float door=seed<.28 ? 0. : seed>.79 ? bays-1. : floor(.5*bays);
+        entry = base && bay==door && span>3.44 && !service && (homes || shop || use==2u || use==5u);
+        if (base && homes && !entry) {
+            side=classic?.211:.132;
+            bottom=.213;
+            top=.787;
+        }
+        if (entry) {
+            side=clamp(.5-(homes?.656:.916)/width,.093,.344);
+            bottom=.037;
+            top=min(.902,2.91/height);
+        }
+        if (service) {
+            side=.097;
+            bottom=base?.033:.427;
+            top=base?min(.873,4.07/height):.769;
+        }
+        if (span<1.66 || height<2.19 || p.z>face.c.z-.18)
+            side=.499;
     }
     float foot = slot(f.y, bottom - .014, .022, df.y);
     float lintel = slot(f.y, top + .037, .043, df.y);
@@ -180,13 +246,13 @@ inline Finish frontage(float3 p, float3 n, float3 d, int m, uint id, float x, fl
     wall = mix(wall, sill, foot * region.x * .935);
     wall *= recess * (1. - .39 * seam - .19 * course) * piers;
     wall += lintel * region.x * (classic ? .062 : .019);
-    if (base) {
+    if (base && (!fitted || (shop && !entry))) {
         float fascia = slot(f.y, .826, .064, df.y);
         wall = mix(wall, mix(float3(.018, .044, .047), float3(.107, .067, .055), shift), fascia * region.x);
     }
     float post = gridLine(g.x - .5, .018, df.x * .52);
     float rail = gridLine(g.y - (classic ? .531 : .685), .013, df.y * .53);
-    if (base) {
+    if (base && !homes) {
         post = gridLine(g.x * 3., .022, df.x * 1.4);
         rail = gridLine(g.y - .616, .015, df.y * .5);
     }
@@ -230,7 +296,7 @@ inline Finish frontage(float3 p, float3 n, float3 d, int m, uint id, float x, fl
     float3 pane = mix(float3(.013, .020, .027), float3(.04, .077, .093), seed);
     pane += room.daylight * (brick ? .68 : .45) * (1. - .81 * l.dusk);
     float3 casing = classic && seed > .62 ? float3(.48, .472, .44) : metal * .58;
-    if (base && classic && fp<.31) {
+    if (base && classic && fp<.31 && !homes && !service) {
         float close = 1.-smoothstep(.087,.31,fp);
         float transom = slot(g.y,.685,.011,df.y);
         float fanlight = gridLine(g.x*6.,.039,df.x*3.)*step(.686,g.y);
@@ -245,6 +311,62 @@ inline Finish frontage(float3 p, float3 n, float3 d, int m, uint id, float x, fl
     a.emission = room.radiance * glass * mix(base ? .114 : .018, 1., l.dusk);
     if (base && top > .81)
         a.emission += slot(f.y, .881, .006, df.y) * region.x * float3(.62, .41, .226) * l.dusk;
+    if (fitted) {
+        float z=p.z, distance=min(x+margin,right);
+        float3 pale=float3(.447,.409,.339);
+        float3 coat=seed<.23?float3(.022,.059,.044):seed<.52?float3(.031,.058,.086):
+                    seed<.78?float3(.123,.048,.034):float3(.043,.038,.033);
+        if (service && base) {
+            // Utilitarian plots keep their broad wall and recessed doors.
+            float shutter=slot(f.x,.5,.388,df.x)*slot(f.y,.5*(top+bottom),.5*(top-bottom),df.y);
+            if (span<2.64 || height<2.2) shutter=0.;
+            float lip=gridLine(z*11.,.074,5.5*fp);
+            float3 enamel=mix(float3(.086,.11,.12),float3(.287,.264,.237),shift);
+            a.albedo=mix(wall*1.14,enamel*(.83-.29*lip+.15*noise(p.xy*2.)),shutter);
+            a.emission=0.;
+            a.glass=.023;
+        }
+        if (fp<.38) {
+            float near=1.-smoothstep(.073,.38,fp);
+            float u=(g.x-.5)*width;
+            float v=g.y*height;
+            float dx=abs(u);
+            // Raised panels on residential doors. Public and office doors
+            // have paired leaves, a mid rail and brass pulls at hand height.
+            if (entry) {
+                float wood=slot(v,1.09,.988,fp);
+                float inset=slot(dx,.266,.193,fp)*slot(fract(v*.997),.5,.39,fp);
+                float rim=inset-slot(dx,.266,.166,fp)*slot(fract(v*.997),.5,.342,fp);
+                float pull=slot(dx,homes?.438:.093,.022,fp)*slot(v,1.13,.176,fp);
+                float stiles=max(slot(dx,.0,.039,fp),slot(v,.87,.037,fp));
+                float mask=paneArea*near*max(pull,homes?wood:stiles);
+                float3 joinery=coat*(1.05+.41*rim-.34*inset);
+                a.albedo=mix(a.albedo,mix(joinery,float3(.632,.381,.093),pull),mask);
+                a.glass*=1.-.762*mask;
+                a.emission*=1.-mask;
+            }
+            if (shop && base && !entry) {
+                float panel=slot(g.y,.081,.069,df.y);
+                float fascia=slot(f.y,.836,.068,df.y);
+                float edge=slot(f.y,.915,.014,df.y)+slot(f.y,.756,.014,df.y);
+                float trim=saturate(panel+fascia+.612*edge)*near;
+                a.albedo=mix(a.albedo,coat*(1.+.92*edge),trim);
+                a.glass*=1.-trim;
+                a.emission*=1.-trim;
+                float wash=slot(g.y,.714,.012,df.y)*paneArea;
+                a.emission+=float3(.614,.368,.205)*wash*near*l.dusk;
+            }
+            float cap=slot(z,face.c.z-.137,.086,fp);
+            float band=slot(z,datum+.033,.089,fp);
+            float reveal=slot(z,face.c.z-.254,.033,fp)+slot(z,datum-.114,.04,fp);
+            float baseLine=slot(z,.211,.157,fp)*(entry?0.:1.);
+            float trim=saturate(cap+band*(classic?.75:.41)+baseLine*.59)*near;
+            a.albedo=mix(a.albedo,classic?pale:metal*.93,trim);
+            a.albedo*=1.-near*(.311*reveal+.14*baseLine+.127*(1.-smoothstep(.027,.21,distance)));
+            a.glass*=1.-trim;
+            a.emission*=1.-trim;
+        }
+    }
     return a;
 }
 inline Finish axe(float3 p, float3 n, float3 d, int m, uint id, float fp, thread const Day &l) {

@@ -808,7 +808,7 @@ let boroughs: [(name:String, views:[Site])] = [
         Site("The courtroom roofs", V(-836.368, -1366.9369, 46.17), V(-843.2172, -1308.1903, 10.33), 53),
         Site("Avonmouth Street", V(-899.1286, -1343.2616, 2.25), V(-905.6052, -1316.8181, 5.19), 60),
         Site("Newington Causeway", V(-929.2374, -1287.8512, 4.78), V(-906.8184, -1295.4086, 6.34), 53),
-        Site("Harper Road panels", V(-802.5582, -1280.1469, 2.45), V(-809.555, -1290.627, 3.277), 57),
+        Site("Harper Road panels", V(-805.4658, -1285.0352, 2.1), V(-809.555, -1290.627, 3.277), 66),
         Site("The west wing", V(-888.2839, -1287.2076, 2.09), V(-891.2737, -1299.9013, 4.28), 64),
         Site("The stone pavilions", V(-899.758, -1268.1242, 18.663), V(-854.4475, -1291.0226, 8.416), 39),
         Site("The courtrooms from the gardens", V(-811.5005, -1348.4574, 3.319), V(-819.4595, -1334.2204, 6.791), 57),
@@ -854,6 +854,28 @@ let boroughs: [(name:String, views:[Site])] = [
         Site("Crossharbour Plaza", V(4808.77, -1358.56, 1.96), V(4799.03, -1366.05, 3.58), 63),
         Site("The dock walk", V(4763.16, -1356.43, 2.09), V(4773.93, -1366.31, 3.47), 75),
         Site("Arena roof", V(4752.4, -1330.4, 174), V(4786.4, -1362.4, 141.2), 48),
+    ]),
+    ("Paternoster Square", [
+        Site("Paternoster Square", V(-1000.2, 496.6, 2.03), V(-1017.0, 540.0, 11), 44),
+        Site("The covered walk", V(-1043.46, 539.49, 1.87), V(-996.0, 527.354, 4), 53),
+        Site("Square shops", V(-1019.0, 528.0, 1.87), V(-1022.0, 540.74, 2.88), 48),
+        Site("The Happenstance", V(-987.57, 524.573, 1.87), V(-1002.0, 535.67, 3.1), 53),
+        Site("Queens Head Passage", V(-972.07, 537.3, 1.89), V(-977.0, 554.9, 3.81), 50),
+        Site("King Edward Court", V(-1004.0, 622.42, 2.19), V(-1013.31, 602.022, 7.31), 51),
+        Site("The Newgate curve", V(-1044.62, 634.9, 5.64), V(-1025.0, 604.297, 13), 53),
+        Site("Behind the cathedral", V(-909.0, 439.0, 99), V(-1013.0, 566.0, 16), 48),
+        Site("The flaming urn", V(-1010.02, 510.1, 7.1), V(-1034.244, 522.359, 15.925), 48),
+    ]),
+    ("Kensington High Street", [
+        Site("Derry and Toms", V(-7438.6144, -887.8748, 36.5), V(-7461.002, -969.3629, 15.52), 48),
+        Site("The fluted pilasters", V(-7501.0712, -961.4518, 2.19), V(-7472.2782, -964.2213, 11.345), 62),
+        Site("Japan House London", V(-7439.4977, -932.4289, 2.216), V(-7445.1331, -945.9633, 3.543), 55),
+        Site("High Street canopies", V(-7501.5468, -977.3177, 1.997), V(-7484.5885, -972.4158, 3.791), 52),
+        Site("Derry Street", V(-7410.7089, -974.1305, 2.44), V(-7427.1195, -961.0809, 9.201), 58),
+        Site("Kensington Roof Gardens", V(-7376.7643, -1022.403, 87.334), V(-7447.5269, -997.8183, 26.163), 47),
+        Site("Spanish Garden", V(-7435.0842, -977.3251, 27.424), V(-7448.3254, -957.0669, 28.506), 54),
+        Site("The Rainbow Room lantern", V(-7492.0835, -974.1773, 38.472), V(-7459.1596, -978.2694, 27.68), 52),
+        Site("Woodland Garden", V(-7445.082, -1024.1746, 28.873), V(-7422.9439, -1010.4203, 27.824), 52),
     ]),
 ]
 // End generated borough views
@@ -947,7 +969,7 @@ final class Renderer {
     let trace, present, reduceLights, blurLights: MTLComputePipelineState
     let relief, lamps, glow: MTLTexture
     let foliage, displays, aggregate: MTLTexture
-    let windows, courses: MTLBuffer
+    let windows, courses, storeys: MTLBuffer
     let sky: MTLTexture
     let faces: MTLBuffer
     let geometry: MTLAccelerationStructure
@@ -1011,6 +1033,42 @@ final class Renderer {
                 contentsOf: root.appendingPathComponent("Sources/\(source).metal"), encoding: .utf8)
             code = code.replacingOccurrences(of: "#include \"\(source).metal\"", with: sub)
         }
+        // Keep district frontage metadata outside the collision mesh. One
+        // byte per fabric triangle follows a two-word base and count. Legacy
+        // packs have no such table and use the original materials.
+        let outer = root.appendingPathComponent("Model/Outer")
+        let levelsFile = outer.appendingPathComponent("storeys.bin")
+        var levels = Data(repeating: 0, count: 8)
+        if FileManager.default.fileExists(atPath: levelsFile.path) {
+            let tags = root.appendingPathComponent("Model/city.tags.bin")
+            let size = try tags.resourceValues(forKeys: [.fileSizeKey]).fileSize ?? 0
+            let manifest = try Data(contentsOf: outer.appendingPathComponent("index.json"))
+            let data = try Data(contentsOf: levelsFile, options: .mappedIfSafe)
+            guard size > 0, size % 4 == 0, size < 100 * 1024 * 1024, manifest.count <= 32768,
+                  data.count < 32 * 1024 * 1024,
+                  let parts = try JSONSerialization.jsonObject(with: manifest) as? [[Any]] else {
+                throw CocoaError(.fileReadCorruptFile)
+            }
+            var offset = size / 4, count = 0
+            var ended = false
+            for item in parts {
+                guard item.count == 3, let name = item[0] as? String,
+                      let n = item[2] as? Int, n > 0, n < 7_000_000 else {
+                    throw CocoaError(.fileReadCorruptFile)
+                }
+                if name.hasPrefix("fabric-") {
+                    guard !ended else { throw CocoaError(.fileReadCorruptFile) }
+                    count += n
+                } else if count == 0 { offset += n } else { ended = true }
+            }
+            guard count == data.count, count > 0 else { throw CocoaError(.fileReadCorruptFile) }
+            levels = [UInt32(offset), UInt32(count)].withUnsafeBytes { Data($0) }
+            levels.append(data)
+        }
+        guard let table = levels.withUnsafeBytes({ bytes in
+            d.makeBuffer(bytes: bytes.baseAddress!, length: levels.count, options: .storageModeShared)
+        }) else { throw CocoaError(.fileReadCorruptFile) }
+        storeys = table
         let lib = try d.makeLibrary(source: code, options: nil)
         sky = try cloudField(d, lib, q)
         let mask = try Data(contentsOf: root.appendingPathComponent("Model/leaves.bin"))
@@ -1203,7 +1261,7 @@ final class Renderer {
             enc.setComputePipelineState(ps)
             enc.dispatchThreads(
                 MTLSize(width: x, height: y, depth: 1),
-                threadsPerThreadgroup: MTLSize(width: 16, height: 8, depth: 1))
+                threadsPerThreadgroup: MTLSize(width: ps === trace ? 8 : 16, height: 8, depth: 1))
         }
         enc.setBytes(&u, length: MemoryLayout<Frame>.stride, index: 0)
         enc.setBuffer(faces, offset: 0, index: 1)
@@ -1217,6 +1275,7 @@ final class Renderer {
         enc.setTexture(glow, index: 8)
         enc.setBuffer(windows, offset: 0, index: 3)
         enc.setBuffer(courses, offset: 0, index: 4)
+        enc.setBuffer(storeys, offset: 0, index: 5)
         enc.setTexture(history[frame & 1], index: 0)
         enc.setTexture(history[(frame + 1) & 1], index: 1)
         dispatch(trace, w, h)

@@ -9,12 +9,19 @@ struct Face {
 struct FaceTable {
     device const packed_float3 *points;
     device const uint *indices, *attributes;
+    device const uchar *profiles;
+    uint first, count;
     Face operator[](uint i) const {
         uint tag = attributes[i];
         uint j = 3 * i;
+        uint local = i - first;
+        // Only the original district shells carry storey and use codes.
+        // Other materials retain the old fourth component.
+        float profile = float(tag >> 24);
+        if (local < count) profile = float(profiles[local]);
         return {float4(float3(points[indices[j]]), float(tag & 255)),
                 float4(float3(points[indices[j + 1]]), float((tag >> 8) & 65535)),
-                float4(float3(points[indices[j + 2]]), float(tag >> 24))};
+                float4(float3(points[indices[j + 2]]), profile)};
     }
 };
 struct Camera {
@@ -153,7 +160,7 @@ inline float3 skyline(float3 p, float3 d, float3 base, float3 hazeSky, float rid
     }
     return col;
 }
-inline float3 beyond(float3 p, float3 d, thread const Day &l, bool detail) {
+__attribute__((noinline)) float3 beyond(float3 p, float3 d, thread const Day &l, bool detail) {
     float3 sky = atmosphere(d, l, detail);
     if (d.z > .109)
         return sky;
@@ -985,7 +992,7 @@ __attribute__((noinline)) Finish building(Face face, float3 p, float3 n, float3 
             return a;
         }
         if (!hi)
-            return frontage(p, n, d, m, id, x, fp, l);
+            return frontage(p, n, d, m, id, x, fp, l, face);
         if ((id == 8439 || id == 62490) && p.x > 41. && p.x < 149. && p.y > 391. && p.y < 542.)
             return bishopsgate(p,n,d,id,x,fp,l);
         float pitch = id == 101 ? 3.53 : 4.06;
@@ -1744,6 +1751,7 @@ inline float3 inspectMesh(float3 eye, float3 d, World world, FaceTable faces,
 }
 
 kernel void traceCity(constant Frame &f [[buffer(0)]], device const uint *pack [[buffer(1)]],
+                      device const uint *levels [[buffer(5)]],
                       World world [[buffer(2)]], device const Shop *windows [[buffer(3)]],
                       device const CourseField &courses [[buffer(4)]], texture2d_array<float> displays [[texture(6)]],
                       texture2d<float> glow [[texture(8)]], texture2d<float> aggregate [[texture(7)]], texture2d<float, access::sample> env [[texture(2)]],
@@ -1756,7 +1764,8 @@ kernel void traceCity(constant Frame &f [[buffer(0)]], device const uint *pack [
     float3 D = normalize(eye.forward.xyz + q.x * eye.right.xyz * eye.right.w + q.y * eye.up.xyz * eye.up.w);
     device const uint *indices = pack + 4 + 3 * pack[1];
     FaceTable faces = {reinterpret_cast<device const packed_float3 *>(pack + 4),
-                       indices, indices + 3 * pack[2]};
+                       indices, indices + 3 * pack[2],
+                       reinterpret_cast<device const uchar *>(levels + 2), levels[0], levels[1]};
     Day sun = lighting(f.options.z, env, relief, lamps, leaves, glow);
     float t;
     bool mesh = f.jitter.z > .5;

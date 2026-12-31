@@ -21,7 +21,7 @@ manifest = json.loads((extra / "index.json").read_text())
 groups = {item[0].split("-")[0] for item in manifest}
 assert groups == set(boroughs.GROUPS)
 assert len({item[0] for item in manifest}) == len(manifest)
-assert {item[0] for item in manifest} | {"index.json", "glow.bin", "rooms.bin"} == {
+assert {item[0] for item in manifest} | {"index.json", "glow.bin", "rooms.bin", "storeys.bin"} == {
     f.name for f in extra.iterdir() if f.is_file()
 }
 total = 0
@@ -69,9 +69,9 @@ print(
     "mapped window records",
 )
 groups = viewpoints.directory()
-assert len(groups) == 42 and len({name for name, _ in groups}) == 42
+assert len(groups) == 44 and len({name for name, _ in groups}) == 44
 names = [shot[0] for _, points in groups for shot in points]
-assert len(names) == len(set(names)) == 590, "Missing or ambiguous named opening"
+assert len(names) == len(set(names)) == 608, "Missing or ambiguous named opening"
 for name, points in groups:
     assert points and all(q[0] != "Pending" for q in points)
     for title, p, t, fov in points:
