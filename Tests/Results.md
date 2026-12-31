@@ -1,4 +1,10 @@
-# London · Neighbourhoods preview
+# London 1.19 · Kilburn
+
+The [High Road](Kilburn.md) adds 37 views to the Neighbourhoods build. There are now 41 map pins and 425 other views. The 13 plots replace 186 generic faces. The crossing replaces 66 faces. The new section has 55,414 triangles for a net increase of 55,162, bringing the city to 52,013,767. All 466 cameras cleared at day and dusk. The navigation checks covered 6,560 routes and 96,966,358 clearance samples.
+
+Offscreen movement testing compared 262 matched turns and flights on the Neighbourhoods build and this version on the same Mac. At a trace width of 1,606 pixels, the 95th percentile of GPU time across 30,916 frames per version was 8.839 ms before and 7.929 ms after. Individual routes varied in both directions. Neither run exceeded 16.67 ms of GPU time. These figures exclude input latency and presentation. Other work on the Mac may affect them.
+
+## Neighbourhoods before Kilburn
 
 The [new street studies](Boroughs.md) sit within the existing London boundary. The packed model has 51,958,605 triangles, 41 map pins and 388 street views. A second build matched all 57 outer sections, supporting files and the view directory. All 6,560 route checks passed with 96,966,358 clearance samples. Daylight and dusk comparisons cover all 429 positions, with 91 further night views. The packed shop checks cover 14,821 original rooms and separate checks on the rebuilt Double Standard frontage. The new tests also cover the [forecourts](Forecourts.py), [residential walls](Residential.py), [short links and Stockwell taper](Footways.py), [paths at Liberty Square](Liberty.py) and [Holland Park café landing](Cafe.py).
 

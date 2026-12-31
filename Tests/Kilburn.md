@@ -44,7 +44,7 @@ Widths use the December 2026 extract © [OpenStreetMap contributors](https://www
 
 ## Brondesbury Medical Centre · 279 Kilburn High Road
 
-The [clinic address](https://www.brondesburymedicalcentre.co.uk/contact/location/) and named [building footprint](https://www.openstreetmap.org/way/143413417) agree. The December 2026 London extract gives an eight-corner plan and 21.13 m of frontage. There is no mapped height or floor count. The isolated [model](medical.py) replaces the 22 local fabric triangles of way 143413417. Keep the pharmacy replacement beside it. The nearest original outer shop record is 52.39 m from the footprint.
+The [clinic address](https://www.brondesburymedicalcentre.co.uk/contact/location/) and named [building footprint](https://www.openstreetmap.org/way/143413417) agree. The December 2026 London extract gives an eight-corner plan and 21.13 m of frontage. There is no mapped height or floor count. The isolated [model](../Tools/medical.py) replaces the 22 local fabric triangles of way 143413417. Keep the pharmacy replacement beside it. The nearest original outer shop record is 52.39 m from the footprint.
 
 ### Photographic interpretation
 
