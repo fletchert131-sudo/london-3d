@@ -132,13 +132,18 @@ final class Overlay: NSView {
     var message = ""
     var fps = 0
     var hover: Int? = nil
+    var exploring = false
     var wide = false
+    func groupBox(_ i:Int) -> NSRect {
+        NSRect(x: 18+232*CGFloat(i/10), y: 79+31*CGFloat(i%10), width: 224, height: 28)
+    }
     var pinRange: Range<Int> { wide ? originalPinCount..<sites.count : 0..<originalPinCount }
     func pageButton(_ index: Int) -> NSRect {
-        NSRect(x: mapCorner.x + 339 + 160*CGFloat(index), y: mapCorner.y + 11, width: 156, height: 30)
+        NSRect(x: mapCorner.x + 179 + 160*CGFloat(index), y: mapCorner.y + 11, width: 156, height: 30)
     }
     func choosePage(at point: NSPoint) -> Bool {
-        for i in 0...1 where pageButton(i).contains(point) {
+        for i in 0...2 where pageButton(i).contains(point) {
+            exploring = i == 2
             wide = i == 1
             hover = nil
             needsDisplay = true
@@ -194,6 +199,9 @@ final class Overlay: NSView {
     }
     func pinAt(_ loc: NSPoint) -> Int? {
         let p = NSPoint(x: loc.x - mapCorner.x, y: loc.y - mapCorner.y)
+        if exploring {
+            return boroughs.indices.first { groupBox($0).contains(p) }.map { sites.count+$0 }
+        }
         if let i = pinRange.first(where: { pinLabel($0).contains(p) }) { return i }
         // The two Cheapside destinations are less than eight pixels apart.
         var best: Int?
@@ -213,13 +221,30 @@ final class Overlay: NSView {
         tr.concat()
         card(NSRect(x: 0, y: 0, width: 727, height: 426), radius: 19, color: ink.withAlphaComponent(0.97))
         label("Choose a view", 20, 16, 17, .white, .semibold)
-        for (i,title) in ["City & Westminster","Wider London"].enumerated() {
+        for (i,title) in ["City & Westminster","Wider London","Boroughs"].enumerated() {
             let box = pageButton(i).offsetBy(dx: -mapCorner.x, dy: -mapCorner.y)
-            let selected = (i == 1) == wide
+            let selected = i == (exploring ? 2 : wide ? 1 : 0)
             card(box, radius: 9, color: selected ? amber : ink)
-            label(title, box.minX + (i == 1 ? 34 : 18), box.minY + 7, 12, selected ? ink : .white, .semibold)
+            label(title, box.minX + (i == 0 ? 18 : i == 1 ? 34 : 45), box.minY + 7, 12, selected ? ink : .white, .semibold)
         }
         symbol("xmark", 690, 20, 14)
+        if exploring {
+            for (j,name) in ["NORTH & EAST","DOCKLANDS & SOUTH","WEST & THE RIVER"].enumerated() {
+                label(name, 23+232*CGFloat(j),59,11,amber,.semibold)
+            }
+            for (i,group) in boroughs.enumerated() {
+                let rect = groupBox(i)
+                let start = firstStreet(i)
+                let active = app.streetIndex.map { $0>=start && $0<start+group.views.count && app.streetName != nil } ?? false
+                let over = hover == sites.count+i
+                card(rect, radius: 7, color: active ? amber : .white.withAlphaComponent(over ? 0.19 : 0.055))
+                label(group.name,rect.minX+10,rect.minY+6.8,12,active ? ink : .white,.semibold)
+                label(String(group.views.count),rect.maxX-24,rect.minY+7.6,11,active ? ink : amber,.regular,mono:true)
+            }
+            label("Choose a place, then use Tab or Shift Tab to step through the views.",22,399,11,.white,.medium)
+            label("⌥ M    Boroughs",601,399,11,amber,.medium)
+            return
+        }
         let clip = NSBezierPath(
             roundedRect: NSRect(x: 14, y: 53, width: 699, height: 346), xRadius: 12, yRadius: 12)
         NSColor(white: 1, alpha: 0.035).setFill()

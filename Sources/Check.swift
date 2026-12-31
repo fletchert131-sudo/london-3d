@@ -65,7 +65,7 @@ final class LiveCheck {
         case 0 where elapsed > 0.5:
             if let opening = Bundle.main.object(forInfoDictionaryKey: "LondonOpeningView") as? String {
                 if let i = streets.firstIndex(where: { $0.name == opening }) {
-                    require(a.streetName == opening && a.r.light == 2, "Wrong opening street")
+                    require(a.streetName == opening && a.r.light == (i >= innerStreets.count ? 1 : 2), "Wrong opening street")
                     for j in 1...streets.count {
                         key(48, "\t")
                         let street = streets[(i+j) % streets.count]
@@ -128,7 +128,7 @@ final class LiveCheck {
             key(35, "p")
             require(a.pendingPhoto, "Photo shortcut did not request a picture")
             // Exercise the standard four-light sequence even for a dusk preview.
-            if a.r.light == 2 { key(37, "l"); key(37, "l") }
+            for _ in 0..<3 where a.r.light != 0 { key(37, "l") }
             let b = a.hud.buttons[0]
             click(NSPoint(x: b.midX, y: b.midY))
             require(a.hud.mapping, "Map did not open")
@@ -154,6 +154,23 @@ final class LiveCheck {
             if a.controlsOnly {
                 let original = a.pilot.camera
                 let anchor = a.pilot.anchor
+                let third = a.hud.pageButton(2)
+                click(NSPoint(x: third.midX, y: third.midY))
+                require(a.hud.exploring && boroughs.count == 30)
+                capture("boroughs")
+                for i in boroughs.indices {
+                    let b = a.hud.groupBox(i)
+                    let p = NSPoint(x: origin.x+b.midX, y: origin.y+b.midY)
+                    require(a.hud.pinAt(p) == sites.count+i)
+                    click(p)
+                    let at = firstStreet(i)
+                    require(a.streetName == streets[at].name && !a.hud.mapping, "Borough arrival")
+                    key(48,"\t")
+                    require(a.streetName == streets[(at+1)%streets.count].name, "Borough next view")
+                    key(46,"m",option:true)
+                    require(a.hud.mapping && a.hud.exploring)
+                }
+                print("Boroughs page and all 30 entries passed")
                 let keys: [UInt16] = [18,19,20,21,23,22,26,28,25,29]
                 for j in keys.indices {
                     let i = originalPinCount + j

@@ -1,0 +1,653 @@
+"""Scenery in the same coordinates as the existing core. Areas are in square metres."""
+
+import gc
+import gzip
+import importlib
+import json
+import math
+from functools import lru_cache
+from math import atan2, cos, hypot, pi, sin
+
+import mesh
+import shapely as sh
+from district_map import REGION
+from mesh import box, cap, pieces, plan, poly, quad, root, shell, tri
+
+LANDMARKS = (
+    "battersea",
+    "canary",
+    "pancras",
+    "wimbledon",
+    "fulham",
+    "stratford",
+    "arsenal",
+    "chelsea",
+    "dome",
+    "greenwich",
+    "localities",
+    "brockwell",
+    "brixton",
+    "kilburn",
+    "loftus",
+    "oval",
+    "barnes",
+    "lords",
+)
+
+
+@lru_cache(None)
+def data():
+    gc.disable()
+    try:
+        with gzip.open(root / "Model/districts.json.gz") as f:
+            return json.load(f)
+    finally:
+        gc.enable()
+        gc.collect()
+
+
+@lru_cache(None)
+def limits():
+    excluded = set()
+    masks = []
+    for name in LANDMARKS:
+        if not (root / "Tools" / (name + ".py")).exists():
+            continue
+        mod = importlib.import_module(name)
+        excluded.update(getattr(mod, "EXCLUDE", ()))
+        q = getattr(mod, "CLEARANCE", None)
+        if q is not None:
+            masks.append(q)
+    clear = sh.union_all(masks)
+    sh.prepare(clear)
+    return excluded, clear
+
+
+def mass(f):
+    uid, r, h, levels, k, name, material, roof, street = f
+    h = {
+        534219765: 19,
+        189241330: 9.9,
+        532616070: 220,
+        140129369: 27,
+        183373687: 65,
+        140144141: 68,
+    }.get(uid, h)
+    v = (uid * 2654435761) % 65521
+    small = k in {"house", "detached", "semidetached_house", "terrace", "bungalow"}
+    office = k in {"office", "commercial", "hotel"}
+    heavy = k in {
+        "industrial",
+        "warehouse",
+        "service",
+        "train_station",
+        "transportation",
+    }
+    if not h:
+        if not levels:
+            if small:
+                levels = 1 if k == "bungalow" else 2 + (v % 7 == 0)
+            elif k in ("church", "cathedral", "mosque"):
+                levels = 5
+            elif k == "apartments":
+                levels = 4 + v % 3
+            elif heavy:
+                levels = 1 + (v % 3 != 0)
+            elif office:
+                levels = 4 + v % 3
+            else:
+                levels = 2 + (v % 4 == 1) + (v % 11 == 0)
+        h = levels * (3.61 if office else 4.42 if heavy else 3.06) + 0.68
+    h = min(313, max(2.15, h))
+    if material in ("glass", "mirror") or h > 55 and office:
+        m = 36
+    elif material in ("stone", "sandstone", "limestone", "plaster", "stucco"):
+        m = 31
+    elif material in ("brick", "brickwork"):
+        m = 30
+    elif material in ("concrete", "metal", "steel") or heavy:
+        m = 34
+    elif office or h > 36:
+        m = (34, 36, 35, 33)[v % 4]
+    elif small:
+        m = (30, 30, 30, 31, 30, 32, 30)[v % 7]
+    else:
+        m = (30, 31, 33, 32, 30, 30, 34, 30, 31)[v % 9]
+    return h, m, small
+
+
+def fabric():
+    excluded, clear = limits()
+    n = pitch = 0
+    for rec in data()["buildings"]:
+        i, r, h, _, k, _, _, shape, _ = rec
+        if i in excluded:
+            continue
+        z, m, small = mass(rec)
+        key = 1000 + (i * 2654435761) % 46873
+        f = r[0]
+        # Ridge runs parallel to the short party wall in long back-to-back terraces.
+        slope = shape in ("gabled", "hipped", "pitched", "half-hipped") or (
+            not shape
+            and (small or k in ("yes", "residential") and key % 3)
+            and 5.3 < z < 14.6
+        )
+        roof = None
+        # Many mapped streets are a single footprint spanning a row of houses.
+        # Build bays across that long edge and a shared slate ridge with chimney stacks.
+        if (
+            len(r) == 1
+            and len(f) == 4
+            and k in ("yes", "terrace", "residential", "house")
+            and z < 15
+            and not shape
+        ):
+            a, b, c, d = f
+            if math.dist(a, b) < math.dist(a, d):
+                a, b, c, d = b, c, d, a
+            w, depth = math.dist(a, b), math.dist(b, c)
+            if (
+                27 < w < 250
+                and 6 < depth < 20.5
+                and w > depth * 2.6
+                and hypot(a[0] + c[0] - b[0] - d[0], a[1] + c[1] - b[1] - d[1]) < 2.5
+            ):
+                terraces(a, b, c, d, z, key)
+                n += 1
+                continue
+        if slope and len(r) == 1 and len(f) == 4:
+            a, b, c, d = f
+            w = hypot(b[0] - a[0], b[1] - a[1])
+            depth = hypot(d[0] - a[0], d[1] - a[1])
+            if (
+                3.2 < min(w, depth)
+                and max(w, depth) < 26
+                and hypot(a[0] + c[0] - b[0] - d[0], a[1] + c[1] - b[1] - d[1]) < 1.45
+            ):
+                if w < depth:
+                    a, b, c, d = b, c, d, a
+                    w, depth = depth, w
+                rise = min(3.15, w * 0.232, z * 0.31)
+                if h:
+                    z -= rise * 0.67
+                roof = (a, b, c, d, rise)
+        top = []
+        for f in r:
+            ring = [(x, y, z) for x, y in f]
+            shell([(x, y, -0.05) for x, y in f], ring, m, key)
+            top.append(ring)
+        if roof:
+            pitch += 1
+            a, b, c, d, rise = roof
+            fraction = 0.23 if shape == "hipped" or k == "detached" else 0.0
+
+            def ridge(s, t, u, v, fraction=fraction, z=z, rise=rise):
+                return (
+                    *(
+                        0.5
+                        * ((s[j] + t[j]) * (1 - fraction) + (u[j] + v[j]) * fraction)
+                        for j in (0, 1)
+                    ),
+                    z + rise,
+                )
+
+            u = ridge(a, b, c, d)
+            v = ridge(c, d, a, b)
+            a, b, c, d = [(*p, z) for p in (a, b, c, d)]
+            tile = 23 if key % 5 == 0 else 19
+            quad(a, d, v, u, tile, key)
+            quad(c, b, u, v, tile, key)
+            tri(a, b, u, tile if fraction else m, key)
+            tri(c, d, v, tile if fraction else m, key)
+        else:
+            cap(top, 19 if key % 4 else 24, key)
+        n += 1
+    print(n, "mapped shells,", pitch, "ridged roofs", flush=True)
+
+
+@lru_cache(None)
+def fields():
+    return json.loads((root / "Model/fields.json").read_bytes())
+
+
+def clean(r):
+    p = poly(r)
+    return p if p.is_valid else p.buffer(0)
+
+
+def fill(p, z, m, key):
+    for part in pieces(p):
+        cap(plan(part, z), m, key)
+
+
+def shore():
+    thames = []
+    docks = []
+    for i, r, k, n in data()["water"]:
+        p = clean(r)
+        if i in (30917227, 199827370, 11511596, 70347, 28934):
+            thames.append(p)
+        elif k not in ("pool", "salt_pool", "fountain", "paddling_pool"):
+            docks.append(p)
+    return sh.union_all(thames), sh.union_all(docks)
+
+
+def surface():
+    excluded, clear = limits()
+    river, docks = shore()
+    docks = docks.difference(river)
+    land = REGION.difference(river).difference(docks)
+    sh.prepare(land)
+    for x in range(-12000, 10500, 375):
+        for y in range(-10125, 10501, 375):
+            tile = sh.box(x, y, x + 375, y + 375)
+            if land.contains(tile):
+                quad(
+                    (x, y, 0),
+                    (x + 375, y, 0),
+                    (x + 375, y + 375, 0),
+                    (x, y + 375, 0),
+                    1,
+                    59500,
+                )
+            elif land.intersects(tile):
+                fill(land.intersection(tile), 0, 1, 59500)
+    for p, z, key in ((river, -5.76, 59499), (docks, -1.39, 59201)):
+        fill(p, z, 2, key)
+        for section in pieces(p):
+            for ring in (section.exterior, *section.interiors):
+                coords = list(ring.coords)
+                for a, b in zip(coords, coords[1:]):
+                    # Don't close off the joining edge of central London with a wall.
+                    if (
+                        sh.Point((a[0] + b[0]) / 2, (a[1] + b[1]) / 2).distance(
+                            REGION.boundary
+                        )
+                        < 0.03
+                    ):
+                        continue
+                    quad((*a, z - 0.2), (*b, z - 0.2), (*b, 0), (*a, 0), 18, 59004)
+    sh.prepare(river)
+    sh.prepare(docks)
+    for i, r, k, n in data()["parks"]:
+        if i in excluded or k == "pitch":
+            continue
+        p = clean(r)
+        if river.intersects(p):
+            p = p.difference(river)
+        if docks.intersects(p):
+            p = p.difference(docks)
+        fill(p, 0.036, 2, 59003)
+    for i, r, k, n in data()["piers"]:
+        if i in excluded:
+            continue
+        for p in pieces(clean(r)):
+            mesh.prism(p, -1.23, 0.086, 18, 59013, 105)
+    for i, r, k, s, u, n in fields():
+        if i in excluded:
+            continue
+        p = clean(r)
+        if k == "bridge":
+            for part in pieces(p):
+                mesh.prism(part, -1.12, 0.071, 18, 59014, 105)
+        elif k in ("pitch", "track", "swimming_pool") and not clear.intersects(p):
+            fill(
+                p,
+                0.071,
+                2 if k != "track" else 23,
+                59201 if k == "swimming_pool" else 59007,
+            )
+    print("River and docks", int(river.area), int(docks.area), flush=True)
+
+
+MOTOR = {
+    "trunk",
+    "primary",
+    "tertiary",
+    "secondary",
+    "residential",
+    "unclassified",
+    "motorway",
+    "living_street",
+}
+MAIN = {"trunk", "primary", "secondary", "tertiary", "motorway"}
+
+
+def normal(a, b):
+    x, y = b[0] - a[0], b[1] - a[1]
+    t = max(0.0001, hypot(x, y))
+    return (-y / t, x / t)
+
+
+def join(a, b):
+    w = 1 / max(0.72, 1 + a[0] * b[0] + a[1] * b[1])
+    return ((a[0] + b[0]) * w, (a[1] + b[1]) * w)
+
+
+def ribbon(pts, w, kind, lanes, oneway, nodes, priority):
+    motor = kind in MOTOR
+    major = kind in MAIN
+    rail = kind == "rail"
+    utility = kind in ("service", "track")
+    paved = 1.98 if major else 1.41
+    if kind == "pedestrian":
+        w = max(w, 2.6)
+    if not lanes:
+        lanes = max(1, int(w * 0.65 + 0.35)) if oneway else 2 if w >= 2.78 else 1
+    if not major and w < 3.8:
+        lanes = 0
+    style = 0 if not lanes else min(4, lanes) if major else 5
+    if kind in ("trunk", "motorway"):
+        style += 5
+    normals = [normal(a, b) for a, b in zip(pts, pts[1:])]
+    sides = (
+        [normals[0]]
+        + [join(u, v) for u, v in zip(normals, normals[1:])]
+        + [normals[-1]]
+    )
+    for j, (a, b) in enumerate(zip(pts, pts[1:])):
+        nx, ny = normals[j]
+        if abs(nx) + abs(ny) < 0.1:
+            continue
+        angle = atan2(-nx, ny) % pi
+        key = 61000 + round(360 * angle / pi)
+        start = j == 0
+        last = j == len(pts) - 2
+        endcap = min(0.86 * w, 1.88) if motor else min(0.47 * w, 0.8)
+        pad = 0 if rail else endcap
+        x, y = a[0] - ny * pad * start, a[1] + nx * pad * start
+        X, Y = b[0] + ny * pad * last, b[1] - nx * pad * last
+        ax, ay = sides[j]
+        bx, by = sides[j + 1]
+
+        def band(l, r, z, m, k, x=x, y=y, X=X, Y=Y, ax=ax, ay=ay, bx=bx, by=by):
+            A = (x + ax * l, y + ay * l, z)
+            B = (x + ax * r, y + ay * r, z)
+            C = (X + bx * r, Y + by * r, z)
+            D = (X + bx * l, Y + by * l, z)
+            # Each triangle begins with an across-road edge. The shader reconstructs
+            # the lane offset at every sample without a district-sized lookup map.
+            tri(A, B, C, m, k)
+            tri(C, D, A, m, k)
+
+        if rail:
+            band(-1.4, 1.4, 0.101, 19, 58001)
+            for shift in (-0.718, 0.718):
+                band(shift - 0.053, shift + 0.053, 0.112, 13, 58001)
+        elif motor:
+            atA = start and nodes.get(tuple(a), 0) >= 3
+            atB = last and nodes.get(tuple(b), 0) >= 3
+            band(-w - paved, w + paved, 0.121, 105, key)
+            band(-w - 0.233, w + 0.233, 0.134, 106, key)
+            # Encode the half-turn to a tenth of a degree. Preserve full geometry
+            # on the mitres and use a break in paint near junctions.
+            lane = 21000 + round(1800 * angle / pi) % 1800 + 1800 * style
+            if atA or atB:
+                lane += 18000
+            band(-w, w, 0.1457 + 0.0017 * priority, 104, lane)
+        elif utility:
+            band(-w, w, 0.139, 104, key)
+        else:
+            band(
+                -w,
+                w,
+                0.109 if kind != "cycleway" else 0.114,
+                105 if kind != "cycleway" else 104,
+                key,
+            )
+
+
+def streets():
+    from collections import Counter
+
+    db = data()
+    nodes = Counter()
+    for _, p, w, k, n, _, _, _ in db["roads"]:
+        if k not in MOTOR:
+            continue
+        for q in (p[0], p[-1]):
+            nodes[tuple(q)] += 1
+    for uid, p, w, k, n, l, b, o in db["roads"]:
+        level = (
+            3
+            if k in ("primary", "trunk", "motorway")
+            else 2
+            if k in MAIN
+            else 1
+            if k == "unclassified"
+            else 0
+        )
+        ribbon(p, w, k, l, o, nodes, level)
+    for uid, p, b in db["rails"]:
+        ribbon(p, 1.4, "rail", 0, 0, nodes, 0)
+    print("Streets, paths & tracks", len(db["roads"]), len(db["rails"]), flush=True)
+
+
+def terraces(a, b, c, d, z, key):
+    width = math.dist(a, b)
+    count = max(3, round(width / 5.9))
+    theta = atan2(b[1] - a[1], b[0] - a[0])
+    height = min(10.8, max(z, 6.85))
+    crest = height + min(3.8, math.dist(b, c) * 0.245)
+
+    def interpolate(u, v, t, h):
+        return (u[0] + t * (v[0] - u[0]), u[1] + t * (v[1] - u[1]), h)
+
+    def row(t):
+        lo = interpolate(a, b, t, height)
+        hi = interpolate(d, c, t, height)
+        return lo, interpolate(lo, hi, 0.5, crest), hi
+
+    start = row(0)
+    for j in range(count):
+        end = row((j + 1) / count)
+        seed = 1000 + (key + j * 311) % 42000
+        tile = 23 if key % 7 == 0 else 19
+        for side in (0, 2):
+            u, v = start[side], end[side]
+            quad((*u[:2], 0), (*v[:2], 0), v, u, 31 if seed % 8 == 2 else 30, seed)
+            quad(u, v, end[1], start[1], tile, seed)
+        if j % 2 == 1 and j < count - 1:
+            x, y, h = end[1]
+            box(x, y, h - 0.73, 0.61, 1.08, 1.39, 139, seed, theta)
+            box(x, y, h + 0.58, 0.77, 1.19, 0.18, 115, seed, theta)
+        start = end
+    for t in (0, 1):
+        u, v, w = row(t)
+        quad((*u[:2], 0), (*w[:2], 0), w, u, 139, key)
+        tri(u, v, w, 139, key)
+
+
+# A tree carries actual foliage on intersecting sprays. Detailed trees have
+# full branch geometry, the common variant reuses the same masked leaf atlas.
+def sapling(x, y, seed):
+    h = 6.6 + ((seed * 379) % 85) * 0.087
+    r = h * (0.24 + 0.001 * ((seed * 383) % 110))
+    size = h * 0.017
+    for vx, vy in ((1, 0), (0, 1)):
+        quad(
+            (x - vx * size, y - vy * size, 0.03),
+            (x + vx * size, y + vy * size, 0.03),
+            (x + vx * 0.06, y + vy * 0.06, h * 0.62),
+            (x - vx * 0.06, y - vy * 0.06, h * 0.62),
+            69,
+            seed,
+        )
+    for j in range(10):
+        a = seed + j * 2.4
+        ca, sa = cos(a), sin(a)
+        arm = r * (0.71 if j < 6 else 0.42)
+        mid = (x + ca * arm, y + sa * arm, h * (0.69 + 0.034 * j))
+        w = r * (1.5 - 0.059 * j)
+        base = (x - ca * 0.19 * r, y - sa * 0.19 * r, h * (0.259 + 0.026 * j))
+        up = (0.43 - j * 0.074) * r
+        tri(
+            base,
+            (mid[0] + w * sa, mid[1] - w * ca, mid[2] - up),
+            (mid[0] - w * sa, mid[1] + w * ca, mid[2] + up),
+            41,
+            (seed % 1340) * 48 + j,
+        )
+    for k in range(2):
+        a = seed + k * 1.57
+        u, v = r * 1.61 * cos(a), r * 1.61 * sin(a)
+        tri(
+            (x - u, y - v, h * 0.675),
+            (x + u + v, y + v - u, h * 0.698),
+            (x + u - v, y + v + u, h * 0.798),
+            41,
+            seed + k,
+        )
+
+
+def sporting(p, k, surface, show):
+    from bank_forms import Frame
+
+    if p.area < 140 or p.area > 15000:
+        return False
+    rect = p.minimum_rotated_rectangle
+    a, b, c, d = list(rect.exterior.coords)[:4]
+    if math.dist(a, b) > math.dist(a, d):
+        b, d = d, b
+    w, l = math.dist(a, b), math.dist(a, d)
+    f = Frame(p.centroid.x, p.centroid.y, atan2(b[1] - a[1], b[0] - a[0]), key=51310)
+
+    def plane(x, y, w, d, z=0.194, m=107, key=51310):
+        u, v = w / 2, d / 2
+        quad(
+            f.p(x - u, y - v, z),
+            f.p(x + u, y - v, z),
+            f.p(x + u, y + v, z),
+            f.p(x - u, y + v, z),
+            m,
+            key,
+        )
+
+    if k == "tennis" and 8 < w < 24 and 20 < l < 47:
+        grass = surface == "grass" or show
+        if grass:
+            for j in range(10):
+                plane(0, (j - 4.5) * 3.41, 16.23, 3.41, 0.175, 194, 51300 + j % 2)
+        else:
+            plane(0, 0, min(w + 1.4, 15), min(l + 2, 31), 0.175, 87, 51304)
+        for sign in (-1, 1):
+            for xx in (5.485, 4.115):
+                plane(sign * xx, 0, 0.058, 23.77)
+            plane(0, sign * 11.885, 11.02, 0.078)
+            plane(0, sign * 6.4, 8.25, 0.058)
+            plane(0, sign * 11.83, 0.056, 0.156)
+        plane(0, 0, 0.058, 12.82)
+        if show:
+            for j in (-1, 1):
+                f.block(j * 6.4, 0, 0.171, 0.086, 0.086, 1.12, 183)
+                f.rail((j * 6.4, 0, 1.247), (0, 0, 1.09), 0.052, 107)
+                for n in range(1, 12):
+                    z = 1.09 - 0.074 * n
+                    f.rail((j * 6.4, 0, z + 0.157), (0, 0, z), 0.012, 14)
+                for n in range(1, 55):
+                    x = n * 0.117 * j
+                    f.rail((x, 0, 0.251), (x, 0, 1.09 + n * 0.00283), 0.009, 14)
+                f.block(0, 17.1 * j, 0.17, 16.29, 0.159, 1.37, 183)
+                f.block(j * 8.06, 0, 0.17, 0.145, 34.2, 0.83, 183)
+        else:
+            f.face((-6, 0, 1.18), (6, 0, 1.18), (6, 0, 1.225), (-6, 0, 1.225), 107)
+        return True
+    if k == "soccer" and w > 39 and l > 63 and p.area > rect.area * 0.94:
+        w, l = min(w - 0.38, 72), min(l - 0.38, 112)
+        for sign in (-1, 1):
+            plane(sign * w / 2, 0, 0.126, l)
+            plane(0, sign * l / 2, w, 0.126)
+            for depth, span in ((5.5, 18.32), (16.5, min(40.32, w * 0.87))):
+                plane(0, sign * (l / 2 - depth), span, 0.136)
+                for u in (-1, 1):
+                    plane(u * span / 2, sign * (l - depth) / 2, 0.126, depth)
+            for x in (-3.66, 3.66):
+                f.block(x, sign * l / 2, 0.193, 0.116, 0.116, 2.44, 107)
+            f.block(0, sign * l / 2, 2.63, 7.42, 0.116, 0.116, 107)
+        plane(0, 0, w, 0.126)
+        for i in range(40):
+            a, b = i * pi / 20, (i + 1) * pi / 20
+            quad(
+                *(
+                    f.p(r * cos(a0), r * sin(a0), 0.195)
+                    for r, a0 in ((9.1, a), (9.1, b), (9.2, b), (9.2, a))
+                ),
+                107,
+                51310,
+            )
+    return False
+
+
+def planting():
+    import numpy as np
+    from trees import plane
+
+    excluded, clear = limits()
+    db = data()
+    focal = [
+        (-8992, -8478),
+        (-9044, -8305),
+        (-9511, -3900),
+        (-7394, -3146),
+        (4719, 3195),
+        (4963, 3153),
+        (4511, -558),
+        (-2970, 2260),
+        (-2079, -5300),
+        (-2106, -4940),
+        (-1523, -6330),
+        (-1495, -6773),
+        (-7885, 3489),
+        (1990, 3954),
+        (-3975, -3115),
+        (5965, -787),
+        (3720, -3040),
+    ]
+    for mod in LANDMARKS:
+        if not (root / "Tools" / (mod + ".py")).exists():
+            continue
+        focal.extend(
+            [
+                t[:2]
+                for _, _, t, _ in getattr(importlib.import_module(mod), "CAMERAS", [])
+            ]
+        )
+    near = sh.union_all([sh.Point(p).buffer(142) for p in focal])
+    sh.prepare(near)
+    pitches = []
+    count = tennis = fine = 0
+    for i, r, k, s, u, n in fields():
+        if i in excluded or k != "pitch":
+            continue
+        p = clean(r)
+        if clear.contains(p.centroid):
+            continue
+        pitches.append(p)
+        show = math.dist((p.centroid.x, p.centroid.y), (-9000, -8460)) < 380
+        if sporting(p, s, u, show):
+            tennis += 1
+    avoid = sh.STRtree(pitches + [clear])
+    xy = np.array([(x, y) for k, x, y, u, n in db["points"] if k == "tree"])
+    points = sh.points(xy)
+    exclude = set(avoid.query(points, predicate="intersects")[0])
+    detailed = sh.contains_xy(near, xy[:, 0], xy[:, 1])
+    # These two street trees are drawn at the same points with individually
+    # pruned crowns by camden.py. Keep the index stable for all later trees.
+    pruned = {(-4119.16, 3394.30), (-4120.98, 3397.46)}
+    for i, (x, y) in enumerate(xy.tolist()):
+        if i in exclude or (x, y) in pruned:
+            continue
+        if detailed[i]:
+            plane(x, y, 12000 + i % 40000, 1.12)
+            fine += 1
+        else:
+            sapling(x, y, i % 47000)
+        count += 1
+    print(
+        count,
+        "mapped trees including",
+        fine,
+        "full crowns and",
+        tennis,
+        "marked tennis courts",
+    )

@@ -103,7 +103,57 @@ struct CityMesh {
             guard data.count == expected[i] else { throw CocoaError(.fileReadCorruptFile) }
             chunks.append(data)
         }
-        let size = expected.reduce(0, +)
+        let outer = dir.appendingPathComponent("Outer")
+        if FileManager.default.fileExists(atPath: outer.path) {
+            let invalid = CocoaError(.fileReadCorruptFile)
+            let manifest = try Data(contentsOf: outer.appendingPathComponent("index.json"))
+            guard manifest.count <= 32768, let rows = try JSONSerialization.jsonObject(with: manifest) as? [[Any]],
+                  (1...96).contains(rows.count) else { throw invalid }
+            var vertices = (expected.prefix(parts).reduce(0,+)-16)/12
+            var triangles = expected.last!/4
+            var xyz = [Data(chunks[0].dropFirst(16))] + Array(chunks[1..<parts])
+            var faces = Array(chunks[parts..<(2*parts)])
+            var flags = [chunks.last!]
+            var names = Set<String>()
+            guard chunks[0].prefix(4) == Data("LND2".utf8), chunks[0][12..<16] == Data(repeating:0,count:4)
+                else { throw invalid }
+            // Do this before extending the vertex range. A damaged original
+            // triangle must never acquire a valid index into the next section.
+            let originalCount = UInt32(vertices)
+            for part in faces {
+                try part.withUnsafeBytes { raw in
+                    for i in raw.bindMemory(to: UInt32.self) where i >= originalCount { throw invalid }
+                }
+            }
+            for row in rows {
+                guard row.count == 3, let name = row[0] as? String, names.insert(name).inserted,
+                      name.range(of: #"^[a-z]+-[0-9]{2}[.]bin\z"#, options: .regularExpression) != nil,
+                      let v = row[1] as? Int, let n = row[2] as? Int, v > 0, n > 0,
+                      v < limit/12, n < limit/16, 16 + 12*v + 16*n < limit,
+                      16 + 12*(vertices+v) + 16*(triangles+n) < Self.byteLimit else { throw invalid }
+                let data = try Data(contentsOf: outer.appendingPathComponent(name), options: .mappedIfSafe)
+                guard data.count == 16 + 12*v + 16*n else { throw invalid }
+                let section = try CityMesh(data)
+                let start = section.indexOffset
+                guard section.count == n, start == 16 + 12*v else { throw invalid }
+                xyz.append(data[16..<start])
+                var indices = Data(count: n*12)
+                indices.withUnsafeMutableBytes { dest in
+                    let out = dest.bindMemory(to: UInt32.self)
+                    data.withUnsafeBytes { raw in
+                        let input = raw.bindMemory(to: UInt32.self)
+                        for i in 0..<(3*n) { out[i] = input[start/4+i] + UInt32(vertices) }
+                    }
+                }
+                faces.append(indices)
+                flags.append(data.suffix(4*n))
+                vertices += v
+                triangles += n
+            }
+            let header: [UInt32] = [0x32444E4C, UInt32(vertices), UInt32(triangles), 0]
+            chunks = [header.withUnsafeBytes { Data($0) }] + xyz + faces + flags
+        }
+        let size = chunks.reduce(0) { $0 + $1.count }
         if let join { return try CityMesh(join(chunks, size)) }
         var joined = Data()
         joined.reserveCapacity(size)
@@ -121,9 +171,10 @@ struct CityMesh {
         try self.init(positions + faces)
     }
 
+    private static let byteLimit = 1720 * 1024 * 1024
     init(_ bytes: Data) throws {
         let invalid = CocoaError(.fileReadCorruptFile)
-        guard bytes.count >= 16 && bytes.count < 700 * 1024 * 1024 else { throw invalid }
+        guard bytes.count >= 16 && bytes.count < Self.byteLimit else { throw invalid }
         let (offset, triangles) = try bytes.withUnsafeBytes { raw -> (Int, Int) in
             let w = raw.bindMemory(to: UInt32.self)
             let n = Int(w[1]), t = Int(w[2])
@@ -132,7 +183,9 @@ struct CityMesh {
             // Guard the collision grid before converting world coordinates to integer cells.
             for i in 4..<(4 + 3 * n) {
                 let x = Float(bitPattern: w[i])
-                guard x.isFinite, x <= 4096, x >= ((i - 4) % 3 == 0 ? -7600 : -4096) else { throw invalid }
+                let axis = (i-4) % 3
+                guard x.isFinite, x <= (axis == 2 ? 1000 : 10750),
+                      x >= (axis == 2 ? -1000 : axis == 0 ? -12300 : -10300) else { throw invalid }
             }
             let base = 4 + 3 * n
             for i in base..<(base + 3 * t) where w[i] >= w[1] { throw invalid }
@@ -183,7 +236,7 @@ final class Solids {
     private let first, count: Int
     private(set) var size = 0
     private func cell(_ t: Float) -> Int { Int(floor(t * invCell)) }
-    private func key(_ x: Int, _ y: Int, _ z: Int) -> Int { (x * 1024 + y) * 1024 + z }
+    private func key(_ x: Int, _ y: Int, _ z: Int) -> Int { (x * 4096 + y) * 1024 + z }
 
     init(_ mesh: CityMesh) {
         storage = mesh.bytes
@@ -214,7 +267,7 @@ final class Solids {
         let i = Int32(index)
         if let run = runs.last, i == run.end, i - run.first < 24 {
             let a = simd_min(lo,run.low), b = simd_max(hi,run.high)
-            if (b-a).max() < 7 {
+            if (b-a).max() < 7 || (i - run.first < 18 && (b-a).max() < 24 && (hi-lo).max() > 4) {
                 runs[runs.count-1] = Run(low:a, high:b, first:run.first, end:i+1)
                 return
             }
@@ -260,7 +313,8 @@ final class Solids {
     func clear(_ p: V) -> Bool { nearest(p).0 >= radius - 0.001 }
     // Substeps smaller than half a radius keep even a sprint from crossing a pane.
     // Resolve along its normal. At an acute corner, keep the last valid centre.
-    func moved(_ from: V, by delta: V) -> V {
+    private static let outline = [XY(-11980, -5030), XY(-11980, 1660), XY(-10340, 4380), XY(-7700, 5450), XY(-5130, 5890), XY(-2010, 7800), XY(2680, 9840), XY(5790, 10440), XY(8770, 9530), XY(10340, 6680), XY(10340, -3790), XY(8270, -6020), XY(3850, -8170), XY(-2120, -9870), XY(-8840, -9970), XY(-10220, -8730), XY(-11440, -6370)]
+    func moved(_ from: V, by delta: V, manualStep: Float? = nil) -> V {
         var pos = from
         let n = max(1, Int(ceil(length(delta) / (radius * 0.42))))
         // On a long flight near Westminster the x coordinate exceeds 3 km.
@@ -270,28 +324,35 @@ final class Solids {
         for i in 1...n {
             let target = from + delta * (Float(i) / Float(n))
             var p = target + correction
-            // Keep the new street-height envelope over surveyed Fitzrovia.
-            let north = min(1, max(0, (-p.x - 2200) / 320))
-            p.x = max(-7360, min(806, p.x))
-            let southPark = min(1, max(0, (-p.x - 3600) / 400))
-            p.y = max(-1520 - 210*southPark, min(892 + 740*north, p.y))
-            let axis = normalize(XY(120,290))
-            let loc = XY(p.x-575,p.y+635)
-            let offset = abs(dot(loc,XY(axis.y,-axis.x)))
-            let station = dot(loc,axis)
-            let shoulder = max(0, min(1, (32-offset)/22))
-            let span = max(0, min(1, (104-abs(station-182))/66))
-            // Walk the Cheapside and Fleet Street corridor at street height. Keep the existing
-            // altitude ramp on the river and the other sides of the map.
-            let fleet = min(max(0, 242 - abs(p.y - 435)) * 8.5, 1300)
-            let extensionWest = min(max(0, (-p.x - 1390) * 6), 2720)
-            // Join the Bankside frontage to the older Fleet Street flight area.
-            let bankside = min(max(0, 590 - abs(p.y + 90)) * 5, 1180)
-            let west = max(fleet, bankside, min(extensionWest*2.7, 6610))
-            let south = min(extensionWest, 721) + 217*southPark
-            let ramp = max(max(p.x, -p.x - west)-620, max(p.y-780-757*north,-p.y-743-south))
-            let outside = ramp * (1 - shoulder*span)
-            let floor = max(1.75, min(132, outside * 0.52))
+            // Five low photographic views start below the normal flight floor.
+            // Preserve the photograph, easing up only when a person translates.
+            var floor: Float = 1.75
+            if from.z < floor, let dt = manualStep {
+                floor = min(floor, from.z + max(0,dt) * 1.3)
+            }
+            if abs(p.x+1000) > 7200 || abs(p.y) > 4000 {
+                let here = XY(p.x,p.y)
+                var near = Float.infinity, edge = XY.zero, inward = XY.zero
+                var a = Self.outline.last!
+                for b in Self.outline {
+                    let v = b-a
+                    let q = a + min(1,max(0,dot(here-a,v)/dot(v,v))) * v
+                    let d = distance_squared(q,here)
+                    if d < near {
+                        near = d
+                        edge = q
+                        inward = normalize(XY(v.y,-v.x))
+                    }
+                    a = b
+                }
+                let margin = dot(here-edge, inward)
+                if margin < 85 {
+                    let q = edge + 85 * inward
+                    p.x = q.x
+                    p.y = q.y
+                }
+                floor = max(floor,min(132,(430-margin)*0.43))
+            }
             p.z = max(floor, min(700, p.z))
             for _ in 0..<6 {
                 let (d, s) = nearest(p)

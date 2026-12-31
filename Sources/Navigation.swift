@@ -220,7 +220,7 @@ final class Pilot {
         let delta = desired * dt - change / response
         velocity += change
         if length_squared(velocity) < 0.0001 { velocity = .zero }
-        let next = walls.moved(camera.eye, by: delta)
+        let next = walls.moved(camera.eye, by: delta, manualStep: dt)
         if length(next - camera.eye - delta) > 0.003 { velocity = (next - camera.eye) / dt }
         camera.eye = next
     }

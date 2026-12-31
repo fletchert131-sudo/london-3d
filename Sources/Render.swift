@@ -26,7 +26,7 @@ struct Site {
 }
 // Short street studies can be reached without crowding the map at Bank.
 // A cut lets the pilot start under a roof, where an overhead flight can't land.
-let streets = [
+let innerStreets = [
     Site("Leadenhall Market", V(3.1, 334.38, 2.21), V(15.49, 331.19, 7.71), 76),
     Site("The arcade", V(21, 329.9, 2), V(50, 322, 6), 77),
     Site("Market crossing", V(63, 320, 1.9), V(71, 316.6, 4.8), 71),
@@ -176,6 +176,227 @@ let streets = [
     Site("The jeweller", V(-3742.099, -1436.862, 1.87), V(-3742.597, -1440.389, 2), 62),
     Site("Evening on Mount Street", V(-4603.426, -21.941, 2.012), V(-4612, -18, 2.67), 57),
 ]
+// Begin generated borough views
+let boroughs: [(name:String, views:[Site])] = [
+    ("Kilburn", [
+        Site("Gaumont State", V(-7846.9555, 3520.4792, 2.74), V(-7852.2783, 3502.6113, 11.82), 79),
+        Site("State tower", V(-7829.0861, 3491.8772, 32), V(-7855.2644, 3500.1654, 26), 48),
+        Site("State entrance", V(-7848.0959, 3515.0855, 1.82), V(-7853.1084, 3501.9314, 3.96), 47),
+        Site("Kilburn High Road", V(-7855.1556, 3558.4233, 38), V(-7863.7742, 3493.1951, 14), 48),
+        Site("Kiln Theatre", V(-8004.5777, 3724.8019, 1.916), V(-8017.2699, 3717.5883, 4.97), 43),
+        Site("Kiln cafe", V(-8013.5974, 3722.2748, 1.811), V(-8017.5199, 3717.5913, 2.036), 47),
+        Site("Kiln Cinema", V(-8010.5612, 3663.5937, 1.933), V(-8015.3296, 3671.837, 3.433), 51),
+        Site("Kilburn shopfronts", V(-7876.51, 3546.44, 1.94), V(-7875.77, 3535.65, 2.7), 59),
+    ]),
+    ("Camden Town", [
+        Site("Camden High Street", V(-4116.7524, 3386.5859, 1.862), V(-4115.7666, 3394.3715, 4.951), 65),
+        Site("Camden shopfronts", V(-4119.4813, 3396.6025, 1.776), V(-4114.8224, 3393.7236, 2.467), 65),
+    ]),
+    ("Lord’s Cricket Ground", [
+        Site("Lord’s Cricket Ground", V(-6119.4714, 1940.1849, 119), V(-6124.7797, 2174.2614, 8), 41),
+        Site("Lord’s Pavilion", V(-6149.3514, 2157.0389, 4.49), V(-6198.7936, 2121.3091, 11.161), 40),
+        Site("Long Room balcony", V(-6171.6017, 2124.7966, 7.713), V(-6198.5775, 2122.7067, 10.369), 47),
+        Site("Media Centre", V(-6118.5271, 2196.1909, 5.771), V(-6053.561, 2227.6459, 15.344), 36),
+        Site("Nursery End", V(-6053.012, 2171.0358, 27.116), V(-6053.5035, 2232.6455, 18.729), 42),
+        Site("Pavilion End", V(-6142.3463, 2164.3988, 3.039), V(-6123.8873, 2176.4281, 3.214), 52),
+        Site("Grand Stand", V(-6080.5023, 2145.9503, 12.3), V(-6174.1002, 2216.2314, 11.42), 35),
+    ]),
+    ("St Pancras", [
+        Site("St Pancras International", V(-2681.9358, 2199.8687, 52), V(-2822.485, 2222.8237, 27), 52),
+        Site("The Midland Grand", V(-2788.4806, 2219.874, 8.6), V(-2859.9624, 2206.0772, 22), 55),
+        Site("St Pancras clock tower", V(-2738.4552, 2231.7679, 46), V(-2778.7871, 2247.206, 49), 61),
+        Site("Barlow train shed", V(-2814.2902, 2279.6642, 8.9), V(-2824.388, 2244.2801, 20), 61),
+        Site("Pancras Road", V(-2783.0213, 2286.5389, 2.1), V(-2815.8601, 2322.589, 9), 59),
+    ]),
+    ("King’s Cross", [
+        Site("King’s Cross Square", V(-2682.7529, 2287.9257, 2.2), V(-2695.7109, 2334.5421, 12), 61),
+        Site("Western concourse", V(-2777.2933, 2391.1929, 2.3), V(-2742.5771, 2406.6778, 10), 60),
+    ]),
+    ("Emirates Stadium", [
+        Site("Emirates Stadium", V(-1818.5008, 4803.2857, 175), V(-1658.289, 5017.195, 17), 47),
+        Site("The North Bank", V(-1655.2478, 5102.1518, 22.4), V(-1662.4837, 5007.2751, 6.7), 57),
+        Site("West Stand tunnel", V(-1694.7139, 5019.8575, 2.18), V(-1645.3306, 5014.9413, 8.4), 64),
+        Site("Clock End", V(-1641.1329, 4973.8514, 23), V(-1659.54, 4953.2072, 32), 51),
+        Site("Arsenal goalmouth", V(-1667.31, 4970.1623, 2.08), V(-1657.8294, 4964.4759, 3.07), 59),
+        Site("Arsenal roof trusses", V(-1587.5792, 5052.8197, 60), V(-1622.2959, 5016.4913, 34), 56),
+        Site("The Armoury", V(-1774.6338, 4923.9513, 2.8), V(-1738.5835, 4951.752, 13), 53),
+        Site("Holloway Road", V(-1530.507, 4247.069, 1.94), V(-1540.337, 4251.929, 2.7), 59),
+    ]),
+    ("Hackney Empire", [
+        Site("Hackney Empire", V(2036.5, 3931, 7.25), V(2018.4, 3956, 11.7), 55),
+        Site("Mare Street", V(2033.8, 3956.85, 1.96), V(2017.6, 3957.01, 7.7), 68),
+        Site("Town Hall Square", V(2021.24, 3916.5, 22.91), V(1979, 3903, 7.2), 48),
+        Site("Hackney Town Hall", V(2008.21, 3899.32, 1.91), V(1980, 3903.78, 7.14), 43),
+        Site("Hackney Picturehouse", V(2018.5, 3859.8, 2.61), V(2036.2, 3877.54, 7.02), 59),
+        Site("Paragon Road", V(2032.23, 3836.1, 3.6), V(2043.97, 3856.81, 6.88), 61),
+    ]),
+    ("Brick Lane", [
+        Site("Brick Lane", V(897.2053, 1613.0219, 1.781), V(889.3591, 1617.5842, 2.684), 54),
+        Site("The Beigel Shop", V(897.089, 1610.1746, 1.82), V(890.7554, 1605.2291, 2.497), 48),
+        Site("Crosstown", V(896.3373, 1612.4182, 1.891), V(889.76, 1613.655, 3.074), 64),
+    ]),
+    ("London Stadium", [
+        Site("London Stadium", V(4987, 2870, 236), V(4722, 3197, 22), 41),
+        Site("West Ham United", V(4721, 3144, 1.97), V(4719, 3239, 11), 56),
+        Site("Olympic Park", V(5091, 3292, 128), V(4825, 3186, 27), 46),
+        Site("The stands", V(4787, 3181, 17), V(4706, 3205, 8), 62),
+        Site("Stadium approach", V(4875, 3140, 2.12), V(4828, 3197, 17), 55),
+    ]),
+    ("Aquatics Centre & Orbit", [
+        Site("London Aquatics Centre", V(5057, 3256, 26), V(5130, 3358, 11), 44),
+        Site("ArcelorMittal Orbit", V(5059, 3210, 63), V(4958, 3154, 54), 61),
+    ]),
+    ("Canary Wharf", [
+        Site("Canary Wharf", V(4218, -514, 252), V(4617, -616, 110), 43),
+        Site("One Canada Square", V(4499, -612, 1.95), V(4506, -586, 7.56), 43),
+        Site("Canada Square Park", V(4654, -582, 2.51), V(4510, -558, 66.8), 77),
+        Site("The pyramid", V(4433, -607, 246), V(4511, -558, 207.2), 39),
+        Site("Canada Square towers", V(4760, -791, 248), V(4591, -559, 145), 41),
+    ]),
+    ("South Dock", [
+        Site("South Dock", V(4694, -925, 5.31), V(4822, -850, 80.63), 74),
+        Site("One Park Drive", V(4769, -903, 137.4), V(4822, -847, 123.4), 43),
+    ]),
+    ("The O2", [
+        Site("The O2", V(6481, -515, 179), V(6077, -781, 34), 36),
+        Site("Millennium Dome", V(5783, -1043, 256), V(6088, -780, 25), 39),
+        Site("Dome cables", V(6193, -856, 92), V(6080, -782, 57), 41),
+        Site("Up at The O2", V(6115, -848, 58), V(6088, -780, 55), 45),
+        Site("Peninsula Square", V(6196, -931, 1.94), V(6181, -907, 4.83), 44),
+        Site("Greenwich Peninsula", V(5943, -418, 47), V(6061, -724, 36), 40),
+    ]),
+    ("Royal Naval College", [
+        Site("Maritime Greenwich", V(5336, -2712, 118), V(5453, -3004, 13), 38),
+        Site("Old Royal Naval College", V(5426.4923, -2869.6175, 2.08), V(5489.8138, -2987.7124, 13), 44),
+        Site("Painted Hall", V(5479.8064, -2955.2933, 1.96), V(5460.2036, -2991.1076, 16.72), 58),
+        Site("Greenwich domes", V(5487.1675, -3067.4243, 64), V(5483.7345, -2978.4906, 26), 41),
+        Site("Queen’s House", V(5566.0217, -3134.0727, 8), V(5605.9331, -3200.043, 7), 29),
+    ]),
+    ("Cutty Sark", [
+        Site("Cutty Sark", V(5130.2477, -2971.668, 23), V(5199.3334, -3008.9261, 21), 46),
+        Site("Cutty Sark rigging", V(5197.6914, -3050.0029, 27), V(5196.4008, -2995.2002, 21), 54),
+        Site("Cutty Sark bow", V(5200.1413, -2964.9676, 2.31), V(5193.4937, -2988.7544, 8.97), 56),
+        Site("Greenwich foot tunnel", V(5159.9123, -2991.4097, 3), V(5160.26, -2965.78, 6.4), 46),
+    ]),
+    ("Battersea Power Station", [
+        Site("Battersea Power Station", V(-4004.0437, -2910.3073, 30), V(-4161.7401, -3090.4651, 44), 37),
+        Site("Power Station Park", V(-4141.6387, -2981.2272, 1.87), V(-4153.4104, -3057.4861, 39), 66),
+        Site("North entrance", V(-4133.2534, -3031.224, 1.86), V(-4154.9305, -3055.1009, 10), 53),
+        Site("Electric Boulevard", V(-4196.4619, -3233.3371, 1.9), V(-4184.7644, -3208.2738, 12.2), 65),
+        Site("The wash towers", V(-4090.406, -3036.6186, 52), V(-4132.2524, -3068.3185, 44), 42),
+        Site("Boiler House Square", V(-4246.1742, -3018.5007, 148), V(-4168.4386, -3129.9509, 47), 53),
+        Site("The Coaling Jetty", V(-4202.4122, -2931.9161, 2.16), V(-4162.0923, -3050.4417, 38), 57),
+    ]),
+    ("The Oval", [
+        Site("The Oval", V(-2074.7975, -3157.7952, 173), V(-2111.1319, -2913.8243, 7), 46),
+        Site("Oval Pavilion End", V(-2102.0688, -2929.7855, 1.811), V(-2120.5092, -2907.0021, 3.163), 53),
+        Site("Micky Stewart Members’ Pavilion", V(-2080.7796, -2933.9176, 7.31), V(-2056.8518, -2981.8806, 12.31), 43),
+        Site("Vauxhall End", V(-2156.5103, -2924.499, 10.6), V(-2171.9297, -2856.6087, 15), 39),
+        Site("Surrey’s clock", V(-2066.2742, -2966.2532, 21), V(-2056.2016, -2982.6405, 24), 41),
+        Site("Galadari Stand", V(-2178.1677, -2918.5368, 9.6), V(-2053.0467, -2850.9665, 12.1), 48),
+        Site("The gasworks from the stands", V(-2064.8556, -2980.8322, 21.2), V(-2071.4528, -2814.0718, 18), 39),
+        Site("Kennington gasholder", V(-2007.38, -2823.21, 31), V(-2049.38, -2759.21, 18), 58),
+    ]),
+    ("Brixton", [
+        Site("Brixton Academy", V(-2108.0463, -5001.5224, 2.5), V(-2111.2356, -4982.3864, 7.6), 53),
+        Site("Stockwell Road", V(-2126.7384, -4993.3847, 4.5), V(-2118.1404, -4980.4958, 6.8), 58),
+        Site("Astoria entrance", V(-2104.9884, -4994.3218, 1.75), V(-2110.6766, -4985.7401, 4.85), 63),
+        Site("The Ritzy", V(-2139.7565, -5419.7445, 2.35), V(-2123.1633, -5419.8999, 5.95), 54),
+        Site("Electric Palace", V(-2133.0032, -5410.093, 6.3), V(-2123.7267, -5417.7733, 8.85), 44),
+        Site("Tate Library", V(-2122.0572, -5465.2377, 2.18), V(-2116.1064, -5449.6032, 6.1), 52),
+        Site("Brixton Oval", V(-2144.5038, -5472.107, 29), V(-2112.0427, -5434.54, 6), 48),
+    ]),
+    ("Electric Avenue", [
+        Site("Electric Avenue", V(-2125.26, -5305.07, 2.26), V(-2094.62, -5311.37, 5.63), 60),
+        Site("Brixton Market", V(-2043.18, -5313.15, 1.86), V(-2075, -5313, 2.34), 53),
+    ]),
+    ("Brockwell Park", [
+        Site("Brockwell Lido", V(-1536.8159, -6264.6473, 62), V(-1524.7338, -6332.9921, 0), 53),
+        Site("Lido clock", V(-1532.0907, -6309.4276, 1.92), V(-1531.3526, -6346.4528, 1.9), 39),
+        Site("Poolside café", V(-1504.9022, -6356.1159, 2.32), V(-1511.0548, -6305.1734, 1.94), 37),
+        Site("The changing rooms", V(-1491.3259, -6333.0384, 1.8), V(-1492.8545, -6352.0108, 1.91), 47),
+        Site("Brockwell Hall", V(-1493.2981, -6738.0787, 3.1), V(-1490.9156, -6767.984, 5.48), 43),
+        Site("Glassmakers Café", V(-1484.2106, -6796.7423, 3.66), V(-1488.5336, -6775.2177, 5), 47),
+        Site("The stables", V(-1513.4598, -6786.1296, 2.31), V(-1514.965, -6795.1396, 3.37), 59),
+        Site("The hall and yard", V(-1495.3693, -6827.927, 32), V(-1500.8397, -6779.4082, 3), 49),
+    ]),
+    ("Wimbledon Centre Court", [
+        Site("Wimbledon Centre Court", V(-9002.7792, -8582.7678, 103), V(-8997.5915, -8467.7804, 7), 54),
+        Site("Centre Court baseline", V(-8982.2526, -8491.6089, 2.15), V(-8992.4894, -8477.7508, 4.03), 58),
+        Site("The Royal Box", V(-8983.6378, -8462.9989, 5.3), V(-8984.1074, -8494.1307, 4.5), 56),
+        Site("Umpire’s chair", V(-8997.4216, -8475.9274, 1.97), V(-8999.4616, -8482.5655, 1.8), 52),
+        Site("Centre Court clock", V(-8990.7779, -8469.461, 2.23), V(-8995.7103, -8458.5052, 2.25), 56),
+        Site("Centre Court roof", V(-8989.372, -8471.5499, 10.3), V(-9007.5926, -8450.4317, 18), 59),
+    ]),
+    ("All England Club", [
+        Site("The All England Club", V(-8983.4241, -8548.1501, 3.1), V(-8974.7308, -8521.235, 8), 58),
+        Site("No. 1 Court", V(-9013.8898, -8314.6579, 13.6), V(-9045.6493, -8302.6025, 4.61), 57),
+    ]),
+    ("Loftus Road", [
+        Site("Loftus Road", V(-10136.3595, -208.6446, 135), V(-10246.6772, -72.065, 9), 44),
+        Site("Stanley Bowles Stand", V(-10279.0083, -42.1535, 2.08), V(-10246.8689, -110.1171, 8), 43),
+        Site("School End", V(-10216.2276, -99.8646, 2.18), V(-10300.818, -72.9486, 9), 39),
+        Site("The Loft", V(-10261.2686, -47.1834, 1.91), V(-10194.9363, -78.0546, 7.3), 41),
+        Site("South Africa Road Stand", V(-10221.68, -107.5634, 4), V(-10244.6041, -36.1247, 8), 46),
+        Site("Loftus Road entrance", V(-10210.8913, 10.0104, 1.91), V(-10241.1101, -10.283, 7), 44),
+        Site("School End turnstiles", V(-10302.2145, 0.083, 1.89), V(-10303.1972, -15.2158, 3.5), 62),
+    ]),
+    ("Craven Cottage", [
+        Site("Craven Cottage", V(-9351.9495, -4011.5287, 131), V(-9518.8664, -3902.4014, 10), 48),
+        Site("The Riverside Stand", V(-9684.1803, -4055.7517, 8), V(-9580.1075, -3927.0899, 13), 36),
+        Site("The Johnny Haynes Stand", V(-9540.6935, -3944.7403, 5), V(-9479.2662, -3880.6568, 8), 42),
+        Site("Hammersmith End", V(-9489.17, -3935.2362, 1.85), V(-9547.4229, -3864.6983, 8), 49),
+        Site("The Cottage", V(-9465.9217, -3935.9553, 6), V(-9455.6257, -3944.4873, 5.6), 45),
+        Site("Stevenage Road", V(-9429.4705, -3914.5004, 1.8), V(-9456.1766, -3893.4579, 5), 53),
+        Site("Fulham Pier", V(-9574.1268, -3950.6745, 1.95), V(-9582.3408, -3926.9778, 3), 65),
+    ]),
+    ("Stamford Bridge", [
+        Site("Stamford Bridge", V(-7375.4725, -2947.7784, 173), V(-7395.2598, -3145.1878, 15), 48),
+        Site("The West Stand", V(-7350.973, -3141.7701, 2), V(-7432.4324, -3170.5688, 13.8), 48),
+        Site("Matthew Harding Stand", V(-7379.4142, -3179.348, 2.1), V(-7417.3974, -3097.0845, 8), 53),
+        Site("East Stand trusses", V(-7423.6352, -3134.7553, 2.4), V(-7364.8322, -3117.2564, 16), 61),
+        Site("Millennium Reception", V(-7477.9311, -3237.5753, 1.8), V(-7470.4181, -3196.532, 13.91), 63),
+        Site("Stamford Bridge roof", V(-7261.5411, -3177.3642, 102), V(-7360.8776, -3119.3447, 30), 49),
+        Site("Stamford Gate", V(-7259.5979, -3270.9404, 2.16), V(-7265.2292, -3254.1752, 4.19), 47),
+        Site("Britannia Gate", V(-7481.3444, -3304.8061, 2.01), V(-7478.93, -3282.5642, 3.74), 45),
+        Site("The Shed End", V(-7425.1323, -3148.1253, 2.1), V(-7357.3218, -3184.4396, 9), 54),
+        Site("Fulham Road", V(-8040.05, -3497.13, 1.94), V(-8029.93, -3493.31, 2.7), 59),
+    ]),
+    ("Barnes & Hammersmith", [
+        Site("Barnes Pond", V(-11259.9687, -4115.9931, 5.16), V(-11292.5948, -4055.4638, 4.12), 42),
+        Site("The Sun Inn", V(-11286.2864, -4059.3871, 1.87), V(-11302.8872, -4052.0492, 5.27), 49),
+        Site("Church Road, Barnes", V(-11310.6007, -4072.8487, 2.03), V(-11313.7085, -4058.5761, 4.924), 52),
+        Site("Barnes Green", V(-11263.5903, -4049.2877, 2.06), V(-11279.9742, -4042.7057, 8.1), 63),
+        Site("Hammersmith Bridge", V(-10005.7482, -2349.1985, 7), V(-10093.2306, -2362.7569, 7.11), 51),
+        Site("Putney Bridge", V(-9033.0394, -4829.3956, 3), V(-8927.7654, -4803.2733, 0), 43),
+        Site("Fulham Railway Bridge", V(-8732.7248, -4811.4671, 7), V(-8684.9194, -4896.6413, 0.07), 46),
+        Site("Wandsworth Bridge", V(-7036.8043, -5002.8976, 7), V(-7175.1982, -4999.4155, 0), 43),
+    ]),
+    ("Albert Bridge", [
+        Site("Albert Bridge", V(-5508.641, -3106.8704, 10), V(-5706.3914, -3080.1912, 7), 41),
+        Site("Albert Bridge lanterns", V(-5675.4538, -3174.2487, 1.92), V(-5689.6107, -3134.6652, 9), 54),
+        Site("Battersea Bridge", V(-6217.4098, -3167.6694, 1.88), V(-6114.1333, -3200.0882, 1), 43),
+        Site("Battersea Railway Bridge", V(-6460.195, -4070.448, 4), V(-6571.5567, -4100.1728, 0), 43),
+    ]),
+    ("Chelsea Bridge", [
+        Site("Chelsea Bridge", V(-4616.2093, -2930.9404, 4), V(-4531.5201, -2846.4434, 5.5), 44),
+        Site("Grosvenor Bridge", V(-4257.6019, -2749.4166, 15), V(-4363.166, -2829.68, 0), 43),
+    ]),
+    ("Vauxhall & Lambeth", [
+        Site("Vauxhall Bridge", V(-3079.9994, -2522.6155, 4.7), V(-2944.6433, -2491.2349, 0), 44),
+        Site("Lambeth Bridge", V(-2586.3795, -1621.9601, 6.1), V(-2678.5639, -1711.927, 0.1), 43),
+    ]),
+    ("Portobello Road", [
+        Site("Electric Cinema", V(-8345.4692, 627.496, 2.093), V(-8357.5157, 624.7026, 4.923), 53),
+        Site("Portobello Market", V(-8345.347, 607.0236, 1.918), V(-8351.1199, 620.7587, 2.007), 52),
+        Site("Portobello Road", V(-8353.009, 630.9194, 1.889), V(-8358.0978, 625.8788, 3.672), 65),
+    ]),
+]
+// End generated borough views
+let streets = innerStreets + boroughs.flatMap { $0.views }
+func firstStreet(_ group: Int) -> Int {
+    innerStreets.count + boroughs.prefix(group).reduce(0) { $0+$1.views.count }
+}
 let originalPinCount = 31
 let sites = [
     Site("The Shard", V(66, -1035, 236), V(-39, -366, 159), 33.6),
@@ -260,7 +481,7 @@ final class Renderer {
     let device: MTLDevice
     let queue: MTLCommandQueue
     let trace, present, reduceLights, blurLights: MTLComputePipelineState
-    let relief, lamps: MTLTexture
+    let relief, lamps, glow: MTLTexture
     let foliage, displays, aggregate: MTLTexture
     let windows, courses: MTLBuffer
     let sky: MTLTexture
@@ -301,11 +522,11 @@ final class Renderer {
         func field(_ name: String, _ channels: Int) throws -> MTLTexture {
             let bytes = try Data(
                 contentsOf: root.appendingPathComponent("Model/" + name + ".bin"), options: .mappedIfSafe)
-            let width = name == "lighting" ? 5900 : 1600
-            let height = name == "lighting" ? 2400 : 1600
+            let width = name == "Outer/glow" ? 4480 : name == "lighting" ? 5900 : 1600
+            let height = name == "Outer/glow" ? 4160 : name == "lighting" ? 2400 : 1600
             guard bytes.count == width * height * channels else { throw CocoaError(.fileReadCorruptFile) }
             let desc = MTLTextureDescriptor.texture2DDescriptor(
-                pixelFormat: channels == 4 ? .rgba8Unorm : .r8Unorm, width: width, height: height, mipmapped: false)
+                pixelFormat: channels == 4 ? .rgba8Unorm : channels == 2 ? .rg8Unorm : .r8Unorm, width: width, height: height, mipmapped: false)
             desc.storageMode = .shared
             let tex = d.makeTexture(descriptor: desc)!
             bytes.withUnsafeBytes {
@@ -317,6 +538,7 @@ final class Renderer {
         }
         relief = try field("backdrop", 4)
         lamps = try field("lighting", 4)
+        glow = try field("Outer/glow", 2)
         let q = d.makeCommandQueue()!
         queue = q
         var code = try String(contentsOf: root.appendingPathComponent("Sources/City.metal"), encoding: .utf8)
@@ -372,7 +594,13 @@ final class Renderer {
         }
         let panes = try materialData("fronts")
         guard panes.count % 32 == 0 else { throw CocoaError(.fileReadCorruptFile) }
-        windows = try immutable(panes, capacity: 3016 * 32)
+        let rooms = try materialData("Outer/rooms")
+        guard panes.count <= 3016*32, !rooms.isEmpty, rooms.count % 32 == 0,
+              rooms.count <= 22000*32 else { throw CocoaError(.fileReadCorruptFile) }
+        var stock = Data(count: (3016+22000)*32)
+        stock.replaceSubrange(0..<panes.count,with:panes)
+        stock.replaceSubrange((3016*32)..<(3016*32+rooms.count),with:rooms)
+        windows = try immutable(stock, capacity: stock.count)
         let paving = try materialData("courses")
         let fieldSize = 4480*1800*2
         guard paving.count > fieldSize, (paving.count-fieldSize)%16 == 0 else { throw CocoaError(.fileReadCorruptFile) }
@@ -522,6 +750,7 @@ final class Renderer {
         enc.setTexture(foliage, index: 5)
         enc.setTexture(displays, index: 6)
         enc.setTexture(aggregate, index: 7)
+        enc.setTexture(glow, index: 8)
         enc.setBuffer(windows, offset: 0, index: 3)
         enc.setBuffer(courses, offset: 0, index: 4)
         enc.setTexture(history[frame & 1], index: 0)

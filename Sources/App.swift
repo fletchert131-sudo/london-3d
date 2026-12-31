@@ -232,7 +232,7 @@ final class CityApp: NSObject, NSApplicationDelegate, NSWindowDelegate {
         if let name = Bundle.main.object(forInfoDictionaryKey: "LondonOpeningView") as? String,
            let index = streets.firstIndex(where: { $0.name == name }) {
             street(index)
-            r.light = 2
+            r.light = index >= innerStreets.count ? 1 : 2
         }
         if let i = args.firstIndex(of: "--live-check") {
             let corner = args.contains("--corner-check")
@@ -336,6 +336,7 @@ final class CityApp: NSObject, NSApplicationDelegate, NSWindowDelegate {
         hud.hover = nil
         hud.mapping.toggle()
         if hud.mapping {
+            hud.exploring = pilot.anchor == nil && (streetIndex ?? -1) >= innerStreets.count
             if let pin = pilot.anchor { hud.wide = pin >= originalPinCount }
             else if let i = streetIndex, let start = streets.firstIndex(where: { $0.name == "The forecourt" }) {
                 hud.wide = i >= start
@@ -406,7 +407,13 @@ final class CityApp: NSObject, NSApplicationDelegate, NSWindowDelegate {
         case 47: fly(29)
         case 39: fly(30)
         case 15: play()
-        case 46: toggleMap()
+        case 46:
+            if e.modifierFlags.contains(.option) {
+                if !hud.mapping { toggleMap() }
+                hud.exploring = true
+                hud.hover = nil
+                hud.hiddenAll = false
+            } else { toggleMap() }
         case 4: hud.hiddenAll.toggle()
         case 37: light()
         case 5: r.showMesh.toggle()
@@ -451,7 +458,10 @@ final class CityApp: NSObject, NSApplicationDelegate, NSWindowDelegate {
         if hud.mapping {
             if hud.choosePage(at: p) { return true }
             if let i = hud.pinAt(p) {
-                fly(i)
+                if hud.exploring {
+                    street(firstStreet(i - sites.count))
+                    if let name = streetName { notify(name + "   ·   Tab for next view") }
+                } else { fly(i) }
                 return true
             }
             if !hud.mapRect.contains(p) || (p.x > hud.mapRect.maxX - 54 && p.y < hud.mapRect.minY + 51) {

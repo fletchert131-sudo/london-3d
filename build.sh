@@ -14,6 +14,8 @@ cp Sources/Info.plist "$app"/
 cp LICENSE "$app"/Resources/
 cp .build/London.icns "$app"/Resources/
 cp Model/{places.json,royal.json,map.json,horizon.json,city.bin,city.xyz.bin,city.end.bin,city.faces.bin,city.more.bin,city.last.bin,city.tags.bin,west.json,north.json,howland.json,fleet.json,backdrop.bin,lighting.bin,leaves.bin,fronts.bin,displays.bin,courses.bin,aggregate.bin} "$app"/Resources/Model/
+mkdir -p "$app"/Resources/Model/Outer
+cp Model/Outer/{index.json,*.bin} "$app"/Resources/Model/Outer/
 cp Sources/*.metal "$app"/Resources/Sources/
 if [[ -f "$app"/Resources/Model/sky.hdr ]]; then rm "$app"/Resources/Model/sky.hdr; fi
 codesign --force --sign - --timestamp=none London.app

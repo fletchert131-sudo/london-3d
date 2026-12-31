@@ -25,7 +25,7 @@ struct Frame {
     float4 options, jitter;
 };
 struct Day {
-    texture2d<float, access::sample> env, relief, lamps, leaves;
+    texture2d<float, access::sample> env, relief, lamps, leaves, glow;
     float3 sun, beam, fill, sky, horizon;
     float dusk, night;
 };
@@ -57,8 +57,8 @@ inline float layers(float2 p) {
     return v;
 }
 inline Day lighting(float t, texture2d<float, access::sample> env, texture2d<float> relief,
-                    texture2d<float> lamps, texture2d<float> leaves) {
-    Day l = {env, relief, lamps, leaves};
+                    texture2d<float> lamps, texture2d<float> leaves, texture2d<float> glow) {
+    Day l = {env, relief, lamps, leaves, glow};
     l.dusk = saturate(t - 1.0);
     l.night = saturate(t - 2.);
     float noon = saturate(t);
@@ -96,7 +96,14 @@ inline bool shade(World world, float3 p, float3 d, float maxDist = 1900.) {
 constexpr sampler groundSampler(coord::normalized, address::clamp_to_edge, filter::linear);
 inline float2 atlasUV(float2 p) { return .5 + p * float2(1., -1.) / 4800.; }
 inline float2 lampUV(float2 p) { return (float2(7650.,1800.)+float2(p.x,-p.y))/float2(8850.,3600.); }
-inline float lanterns(float2 p, thread const Day &l) { return l.lamps.sample(groundSampler, lampUV(p)).x; }
+inline float4 lampMap(float2 p, thread const Day &l) {
+    float2 uv=lampUV(p);
+    if (all(uv>=0.) && all(uv<=1.)) return l.lamps.sample(groundSampler,uv);
+    float2 area=(p*float2(1.,-1.)+float2(12000.,10500.))/float2(22400.,20800.);
+    float2 street=l.glow.sample(groundSampler,area).rg;
+    return float4(street.x,.14*street.y,street.y*.72,0.);
+}
+inline float lanterns(float2 p, thread const Day &l) { return lampMap(p,l).x; }
 inline float3 skyline(float3 p, float3 d, float3 base, float3 hazeSky, float ridge, thread const Day &l) {
     if (d.z > .026 || d.z < -.26)
         return base;
@@ -274,6 +281,46 @@ struct Finish {
 #include "Praed.metal"
 #include "Street.metal"
 __attribute__((noinline)) Finish building(float3 p, float3 n, float3 d, int m, uint id, float fp, thread const Day &l) {
+    if (m==88) m=120;
+    if (m==181 && id==55705u) {
+        float stain=.72+.27*noise(p.xy*1.73)+.17*noise(p.xy*8.5);
+        float3 green=float3(.111,.369,.299)*stain;
+        return Finish{green,green*.035*l.dusk,.12,.43};
+    }
+    if (m==181 && id==51671u) {
+        float span=dot(p.xy+float2(8992.125,8478.463),float2(.8902128,.455545)) + 105.7;
+        float fold=gridLine(span/.652,.036,fp*1.29);
+        float3 panel=float3(.27,.285,.137)*(.93+.123*noise(p.xy*.7)-.18*fold);
+        return Finish{panel,float3(0.),.038,.47};
+    }
+    if (m==194 && ((id>=51000u && id<=51001u) || (id>=51200u && id<=51201u) ||
+                   (id>=51300u && id<=51301u) || (id>=51800u && id<=51801u) || (id>=52000u && id<=52001u) ||
+                   (id>=54700u && id<=54701u) || (id>=54900u && id<=54903u) ||
+                   (id>=55100u && id<=55103u))) {
+        float3 grass = (id&1u) ? float3(.073,.271,.053) : float3(.096,.319,.072);
+        if (id==51300u || id==51301u || id==55100u || id==55101u)
+            grass = (id&1u) ? float3(.132,.223,.054) : float3(.162,.262,.071);
+        if (id==54900u || id==54901u)
+            grass = (id&1u) ? float3(.103,.247,.053) : float3(.129,.291,.071);
+        if (id==54902u || id==55102u) grass=float3(.42,.31,.135);
+        if (id==54903u || id==55103u) grass=float3(.245,.281,.108);
+        grass *= .898+.165*noise(.6*p.xy)+.043*noise(p.xy*32.);
+        Finish turf = {grass,grass*(.386*l.dusk),.006,.72};
+        return turf;
+    }
+    if (m==129 && id==51821u) {
+        Finish red = {float3(.45,.02,.025)*(.86+.29*noise(p.xy*7.)),float3(.03,.001,.002)*l.dusk,.009,.74};
+        return red;
+    }
+    if (m==224 && (id==51320u || id==51520u)) {
+        float3 green=float3(.018,.11,.052)*(.81+.39*noise(p.xy*7.));
+        Finish seat={green,green*(.086*l.dusk),.041,.38};
+        return seat;
+    }
+    if (m==185 && ((id>=52000u && id<52400u) || (id>=54700u && id<54900u))) {
+        Finish seat = {float3(.015,.083,.411)*(.85+.33*noise(p.xy*4.5)),float3(0.),.052,.3};
+        return seat;
+    }
     if(onPraed(id,p) && m>=200 && m<240)
         return praedFinish(p,n,d,m,id,fp,l);
     // Reflected hits also need the City road mapping.
@@ -479,7 +526,7 @@ __attribute__((noinline)) Finish building(float3 p, float3 n, float3 d, int m, u
     }
     if (m >= 104) return bankSurface(p,n,d,m,id,fp,l);
     Finish a = {float3(.25), float3(0), 0., .5};
-    if (m==2 && id==59201u) {
+    if (m==2 && (id==59201u || id==52800u)) {
         float ripple=noise(p.xy*float2(1.41,7.5))*.09+noise(p.xy*.75)*.13;
         a.albedo=float3(.034,.124,.132)*(.63+2.47*ripple);
         a.glass=.29+ripple;
@@ -915,6 +962,11 @@ __attribute__((noinline)) Finish building(float3 p, float3 n, float3 d, int m, u
             a.albedo *= (.78 + .23 * spots + .19 * noise(p.xy * 1.65)) * (1. - .46 * seam);
         }
     }
+    if (m==2 && id==59615u) {
+        float lawn=noise(p.xy*.057)+.21*noise(p.xy*.41);
+        float3 yard=mix(float3(.238,.218,.186),float3(.092,.159,.055),smoothstep(.36,.72,lawn));
+        return Finish{yard*(.83+.31*noise(p.xy*4.3)),float3(0.),.003,.72};
+    }
     if (m == 2) {
         float2 uv=p.xy;
         float coarse=noise(uv*.019);
@@ -1000,7 +1052,7 @@ inline float3 norm(Face f, float3 d) {
 inline float3 practical(float3 pos, float3 n, float3 albedo, thread const Day &l) {
     if (l.dusk < .5 || pos.z > 48.)
         return 0.;
-    float4 map = l.lamps.sample(groundSampler, lampUV(pos.xy + 1.38 * n.xy));
+    float4 map = lampMap(pos.xy + 1.38 * n.xy,l);
     float3 sodium = float3(1., .477, .181);
     float3 neutral = float3(1., .748, .476);
     float3 warm = mix(sodium, neutral, noise(pos.xy * .029));
@@ -1089,8 +1141,8 @@ inline float3 bounce(float3 p, float3 d, World world, FaceTable faces, thread co
 inline float3 city(float3 eye, float3 d, World world, FaceTable faces, thread const Day &l, float cone,
                    thread float &t, int motionPhase, device const Shop *windows, device const CourseField &courses,
                    texture2d_array<float> displays, texture2d<float> aggregate) {
-    auto hit = visibleHit(eye, d, .085, 6000., cone, world, faces, l);
-    t = hit.type == intersection_type::none ? 14500. : hit.distance;
+    auto hit = visibleHit(eye, d, .085, 23500., cone, world, faces, l);
+    t = hit.type == intersection_type::none ? 26000. : hit.distance;
     float water = (-5.68 - eye.z) / min(d.z, -.0001);
     float3 p = eye + d * water;
     float4 bank = l.relief.sample(groundSampler, atlasUV(p.xy));
@@ -1099,7 +1151,7 @@ inline float3 city(float3 eye, float3 d, World world, FaceTable faces, thread co
         cut && ((bank.x < .006 && bank.w > .03) ||
                 (abs(p.x) < 1462. && abs(p.y + (p.x > 0. ? 723. : 55.)) < (p.x > 0. ? 117. : 92.)));
     if (water > 0 && water < t && d.z < 0. &&
-        (continuation || (p.x < -1389. && p.x > -7490. && p.y < 784. && p.y > -1660.) || (abs(p.x) < 1392. && p.y < 1446. && p.y > -1436.))) {
+        (continuation || (hit.type != intersection_type::none && int(faces[hit.primitive_id].b.w) == 59499) || (p.x < -1389. && p.x > -7490. && p.y < 784. && p.y > -1660.) || (abs(p.x) < 1392. && p.y < 1446. && p.y > -1436.))) {
         t = water;
         float2 s = p.xy * float2(.31, .832);
         s += float2(noise(p.xy * .168), noise(p.xy * .22 + 42.)) * .967;
@@ -1173,11 +1225,20 @@ inline float3 city(float3 eye, float3 d, World world, FaceTable faces, thread co
     bool isCourt = m >= 96 && m <= 103;
     float3 strip = isCourt ? courtStrip(a, hit.triangle_barycentric_coord) : float3(0.);
     Finish f;
-    if(m==120 && id>=62500u && id<65516u) {
+    // Turf and its chalk receive the same pool of light on evening visits.
+    bool chalk = (m==107 && (id==51000u || id==51310u || id==51700u || id==51803u || id==52000u ||
+                             id==54700u || id==55105u)) ||
+                 (m==132 && (id==54904u || (id==51700u && p.z<.29)));
+    if (chalk && abs(N.z)>.72) {
+        float3 lime=float3(.77,.769,.698)*(.96+.075*noise(p.xy*25.));
+        f = Finish{lime,lime*(.061+.325*l.dusk),.009,.63};
+    } else if(m==88 && id>=26000u && id<48000u) {
+        f = shopGlass(p,N,d,fp,id,windows[3016u+id-26000u],displays,l);
+    } else if(m==120 && id>=62500u && id<65516u) {
         f = shopGlass(p,N,d,fp,id,windows[id-62500u],displays,l);
     } else if(m>=104 && m<=108 && id!=59200u && id!=65520u &&
               !(abs(p.x+6250.)<30. && abs(p.y-683.)<30.) && abs(N.z)>.72) {
-        f = streetFinish(p,fp,m,id,courses,aggregate,l);
+        f = streetFinish(p,fp,m,id,a,courses,aggregate,l);
     } else {
         f = isCourt ? court(p, N, d, m, strip, fp, l) : building(p, N, d, m, id, fp, l);
     }
@@ -1280,7 +1341,7 @@ inline float3 city(float3 eye, float3 d, World world, FaceTable faces, thread co
     c += bounceLight * f.albedo;
     c += practical(p, N, f.albedo, l) * skyVis;
     if ((m == 1 || m == 2 || m == 104) && p.z < .2) {
-        float contact = l.lamps.sample(groundSampler, lampUV(p.xy)).w;
+        float contact = lampMap(p.xy,l).w;
         c *= 1. - .68 * contact;
         if (m == 1 && l.dusk > .5) {
             float2 shift = (noise(p.xy * float2(1.81, 3.4)) - .5) * float2(.074, .041);
@@ -1299,7 +1360,7 @@ inline float3 city(float3 eye, float3 d, World world, FaceTable faces, thread co
     // Keep reflected architecture in windows and skip only weak rough specular while turning.
     if (f.glass > (motionPhase == 0 ? .015 : .066)) {
         float3 n = N;
-        if(m==2 && id==59201u) {
+        if(m==2 && (id==59201u || id==52800u)) {
             float2 flow = p.xy * float2(1.36,5.2) + noise(p.xy*.34);
             float2 ripples = float2(noise(flow),noise(flow.yx+31.))-.5;
             ripples += .33*(float2(noise(flow*3.2),noise(flow*3.2-12.))-.5);
@@ -1419,8 +1480,8 @@ inline float3 redLights(float3 eye, float3 dir, float depth) {
 }
 inline float3 inspectMesh(float3 eye, float3 d, World world, FaceTable faces,
                           thread const Day &sun, float cone, thread float &t) {
-    auto hit = visibleHit(eye, d, .085, 6000., cone, world, faces, sun);
-    t = hit.type == intersection_type::none ? 14500. : hit.distance;
+    auto hit = visibleHit(eye, d, .085, 23500., cone, world, faces, sun);
+    t = hit.type == intersection_type::none ? 26000. : hit.distance;
     float3 horizon = float3(.008, .025, .057) * (1. - .85 * saturate(d.z * 2.));
     if (hit.type == intersection_type::none) return horizon;
     Face face = faces[hit.primitive_id];
@@ -1447,7 +1508,7 @@ inline float3 inspectMesh(float3 eye, float3 d, World world, FaceTable faces,
 kernel void traceCity(constant Frame &f [[buffer(0)]], device const uint *pack [[buffer(1)]],
                       World world [[buffer(2)]], device const Shop *windows [[buffer(3)]],
                       device const CourseField &courses [[buffer(4)]], texture2d_array<float> displays [[texture(6)]],
-                      texture2d<float> aggregate [[texture(7)]], texture2d<float, access::sample> env [[texture(2)]],
+                      texture2d<float> glow [[texture(8)]], texture2d<float> aggregate [[texture(7)]], texture2d<float, access::sample> env [[texture(2)]],
                       texture2d<float> relief [[texture(3)]], texture2d<float> lamps [[texture(4)]],
                       texture2d<float> leaves [[texture(5)]], texture2d<float, access::sample> old [[texture(0)]],
                       texture2d<float, access::write> dst [[texture(1)]], uint2 at [[thread_position_in_grid]]) {
@@ -1458,7 +1519,7 @@ kernel void traceCity(constant Frame &f [[buffer(0)]], device const uint *pack [
     device const uint *indices = pack + 4 + 3 * pack[1];
     FaceTable faces = {reinterpret_cast<device const packed_float3 *>(pack + 4),
                        indices, indices + 3 * pack[2]};
-    Day sun = lighting(f.options.z, env, relief, lamps, leaves);
+    Day sun = lighting(f.options.z, env, relief, lamps, leaves, glow);
     float t;
     bool mesh = f.jitter.z > .5;
     float cone = 2. * eye.up.w / size.y;

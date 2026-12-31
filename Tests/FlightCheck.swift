@@ -40,6 +40,47 @@ import simd
                 try data.write(to: path)
             }
         }
+        let extra = dir.appendingPathComponent("Outer")
+        try fm.createDirectory(at: extra, withIntermediateDirectories: false)
+        let section = extra.appendingPathComponent("sample-00.bin")
+        let manifest = extra.appendingPathComponent("index.json")
+        let row: [Any] = ["sample-00.bin",4,3]
+        func set(_ records: [[Any]]) throws {
+            try JSONSerialization.data(withJSONObject: records).write(to: manifest)
+        }
+        try set([row])
+        precondition((try? CityMesh.load(root)) == nil)
+        try reference.write(to: section)
+        for file in ["city.faces.bin","city.more.bin","city.last.bin"] {
+            let url = dir.appendingPathComponent(file)
+            let clean = try Data(contentsOf: url)
+            var corrupt = clean
+            corrupt[0..<4] = Data([4,0,0,0])
+            try corrupt.write(to: url)
+            precondition((try? CityMesh.load(root)) == nil)
+            try clean.write(to: url)
+        }
+        let stitched = try CityMesh.load(root)
+        precondition(stitched.count == 6 && stitched.indexOffset == 112)
+        stitched.bytes.withUnsafeBytes { raw in
+            let all = raw.bindMemory(to: UInt32.self)
+            for i in 0..<9 { precondition(all[37+i] == all[28+i]+4) }
+            for i in 0..<3 { precondition(all[46+i] == all[49+i]) }
+        }
+        let errors: [[[Any]]] = [[],[row,row],[["../city-00.bin",4,3]],[["sample-00.bin",4,4]]]
+        for bad in errors {
+            try set(bad)
+            precondition((try? CityMesh.load(root)) == nil)
+        }
+        try set([row])
+        var damaged = reference
+        damaged[64..<68] = Data([4,0,0,0])
+        try damaged.write(to: section)
+        precondition((try? CityMesh.load(root)) == nil)
+        try reference.dropLast().write(to: section)
+        precondition((try? CityMesh.load(root)) == nil)
+        try fm.removeItem(at: extra)
+        print("Section rebasing checked. Rejected missing, duplicate, truncated, malformed and out-of-bounds data.")
         try fm.removeItem(at: dir.appendingPathComponent("city.last.bin"))
         precondition((try? CityMesh.load(root)) == nil)
         print("Five and seven sections reassembled exactly. Every truncated section rejected.")
@@ -184,6 +225,9 @@ import simd
         ]
         var approachingCabs = Array(repeating: 0, count: approaches.count)
         var buses = Set<Int>(), street = Set<Int>(), exchange = Set<Int>()
+        let extra = URL(fileURLWithPath:"Model/Outer/rooms.bin")
+        let unitCount = (try Data(contentsOf: extra)).count / 32
+        var districtShops = Set<Int>()
         pack.eachFace { f in
             switch f.material {
             case 16, 72:
@@ -230,6 +274,10 @@ import simd
                     else { buses.insert(Int(f.b.w)) }
                 }
                 if f.b.w == 1610 { exchange.insert(Int(f.material)) }
+            case 88:
+                let index = Int(f.b.w) - 26000
+                precondition(index >= 0 && index < unitCount && f.c.w == 1 && f.A.z <= 3.2)
+                districtShops.insert(index)
             case 248...255:
                 if (-2830 ... -2500).contains(f.A.x) && (-168...123).contains(f.A.y) {
                     strandSurfaces.insert(Int(f.material))
@@ -253,6 +301,8 @@ import simd
             default: break
             }
         }
+        precondition(unitCount > 14000 && districtShops.count == unitCount)
+        print(unitCount,"mapped shop interiors found, every index valid")
         precondition(abs(2 * radius - 56.15) < 0.02 && abs(2 * lens - 2.4) < 0.01 && glazing == 86 * 144)
         precondition(marquees == [58101, 58102] && strandSurfaces == Set(253...255))
         print("Two Strand marquees and local finishes passed")
@@ -482,6 +532,28 @@ import simd
         }
         print("St Paul’s Churchyard road clearance passed.")
         let pilot = Pilot(walls)
+        let low = streets.filter { $0.view.eye.z < 1.75 }
+        for stop in low {
+            for hz: Float in [30,60,120] {
+                for key: UInt16 in [0,1,2,13] {
+                    pilot.stop()
+                    pilot.takeControl()
+                    pilot.camera = stop.view
+                    pilot.update(1 / hz)
+                    precondition(pilot.camera.eye == stop.view.eye)
+                    pilot.keys = [key]
+                    pilot.slow = true
+                    pilot.update(1 / hz)
+                    let change = pilot.camera.eye - stop.view.eye
+                    precondition(change.z >= 0 && change.z <= 4.21 / hz, stop.name)
+                    precondition(walls.clear(pilot.camera.eye))
+                }
+            }
+        }
+        pilot.stop()
+        pilot.slow = false
+        pilot.camera = sites[0].view
+        print("Manual start from", low.count, "low views checked at three refresh rates")
         var roofs = 0
         var halfSpan = Float.infinity
         let across = normalize(XY(120, 290))
@@ -573,7 +645,7 @@ import simd
         precondition(pilot.camera.pitch > 1.56 && pilot.camera.yaw > initial)
         pilot.rotate(-40, 2400)
         precondition(pilot.camera.pitch < -1.56)
-        pilot.camera = sites[0].view
+        pilot.camera = Viewpoint(V(10220,0,300),V(10210,0,300),56)
         pilot.keys = [12]
         for _ in 0..<600 { pilot.update(1 / 60) }
         precondition(pilot.camera.eye.z >= 132)

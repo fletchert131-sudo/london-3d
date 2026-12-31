@@ -1,0 +1,22 @@
+# Lord’s Cricket Ground
+
+[Lord’s](../Tools/lords.py) shows an empty ground laid out for a Test, with the newer Compton and Edrich Stands in use and the earlier Tavern and Allen Stand outlines retained. The red ball, bails, scoreboards, raised lights and sightlines are fixed for this scene. There is no simulated match.
+
+## Survey and references
+
+All plan data comes from © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), ODbL, Greater London extract of 28 December 2026. Local x points towards the Nursery End, 36.21° north of east. The [outfield](https://www.openstreetmap.org/way/19790003) centres on (−6129.03, 2169.91). We placed the wicket line 2.65 m to the Grand Stand side of the centroid, along the line between the Pavilion and Media Centre.
+
+* [The ECB](https://www.ecb.co.uk/news/3904555/what-is-the-lords-slope-tim-murtagh-explains) gives about eight feet of fall from the Grand Stand to the Tavern side. The field drops 2.46 m over 133 m. The wickets are 20.1168 m apart. Their stumps, bails and crease layout use [MCC Laws 6–8](https://www.lords.org/getattachment/8c96a135-beff-4a46-b5c6-2a02a7245386/Laws-of-Cricket-2017-Code-4th-Edition-%282026#page=25). The square, worn patches, ball and boundary rope use estimated positions.
+* [The Pavilion](https://www.openstreetmap.org/way/429408675) follows the stepped 67 m frontage. [MCC](https://www.lords.org/getattachment/6bf4f555-7e9e-4c63-91e3-c5c34402b38b/ee-brouchure-Lords-2025.pdf#page=8) describes Thomas Verity’s design and the Long Room. [The field view](https://commons.wikimedia.org/wiki/File:Lords-Cricket-Ground-Pavilion-06-08-2017.jpg) and [the balconies](https://commons.wikimedia.org/wiki/File:Lord%27s_Pavilion.jpg) inform the brick towers, metal roofs, bays, arches, roundels, white ironwork and flags.
+* [The Media Centre](https://www.openstreetmap.org/way/224810338) measures about 40 × 21 m in plan. [David Miller Architects](https://david-miller.co.uk/projects/lords-media-centre/) shows the body of the aluminium enclosure and [ThermoSpan](https://www.thermospan.co.uk/lords-media-centre.php) describes the frameless window and 15 m clearance. [The field photograph](https://commons.wikimedia.org/wiki/File:Nat_West_media_centre_cropped.jpg) informs the slope and rounded corners of the glazing. The model estimates the section changes between the glass and the curved back.
+* The [Compton and Edrich tiers](https://www.archdaily.com/986092/compton-and-edrich-stands-lords-cricket-ground-wilkinsoneyre) follow ways 429408670 and 429408671. [Their swept roofs](https://commons.wikimedia.org/wiki/File:Lords_Compton_Stand_Oct_2021.jpg) leave a central opening under the Media Centre. The [Grand Stand](https://commons.wikimedia.org/wiki/File:Lord%27s_Cricket_Ground_Grand_Stand.jpg) uses way 429408672. The [Mound and Tavern](https://commons.wikimedia.org/wiki/File:Lords_south_stands.jpg) use 429408674 and 429408676. Allen and Warner use 429408669 and 429408677. [Abacus](https://abacuslighting.com/news/case-study-lords-cricket-ground/) gives the four telescopic floodlight towers at 48 m deployed. The [manufacturer’s film](https://www.youtube.com/watch?v=AJzPsVtx3WY) gives 100 fixtures per head.
+
+Tier rakes, seat counts, roof structures, display positions, levels and fittings are visual estimates. The surrounding roads, nursery, training facilities and nearby housing use district geometry.
+
+## Review
+
+The mapped overlap check identified the eight stands and Media Centre. They are excluded from district generation along with the original flat pitch.
+
+All seven original daylight views passed the native camera collision check. The first pass showed a strong green reflection in the Media Centre, an open underside at the first bank of seats and the ball concealed behind the wicket. The revision uses less reflective glazing, closes the exposed seating, adds a white sight screen and moves the ball clear of the stumps. Two independent emissions of the revised geometry matched byte for byte and produced 141,114 finite triangles with no degenerate or repeated ordered faces. The camera positions were unchanged.
+
+The second daylight pass and native collision check covered all seven views. The ball is visible left of the nearer wicket, the white screen closes the view onto the nursery and the exposed seating now meets the apron. The sloping glass still reflects the green outfield. Night lighting remains a separate check.

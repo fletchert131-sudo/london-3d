@@ -22,6 +22,29 @@ __attribute__((noinline)) Finish shopGlass(float3 p,float3 n,float3 d,float fp,u
     float2 scale=1./float2(width,height);
     float variation=rand(id+7u);
     float2 centre=float2(.5+.29*(variation-.5),0.);
+    if(dims.w>1.5) {
+        // Private treatment rooms have an etched panel, a glazed transom,
+        // and a row of dark framed drawings on the wall behind it.
+        float2 uv=pos+slope*1.56;
+        float frost=smoothstep(.018,.04,abs(p.z-1.64))*step(p.z,1.83);
+        float3 paper=float3(.77,.695,.552);
+        float2 cell=float2(fract(uv.x/.57)-.5,uv.y-1.45);
+        float2 edge=abs(cell)*float2(.57,1.);
+        float gap=max(edge.x-.195,edge.y-.296);
+        float3 art=float3(.151,.141,.136);
+        if (gap<.042) {
+            float2 leaf=cell*float2(4.,5.);
+            float variant=hash(float2(floor(uv.x/.57),.5),id);
+            float theta=atan2(leaf.y,leaf.x);
+            float shape=.686+.226*cos((3.+floor(variant*6.))*theta+9.*variant);
+            float pattern=min(abs(length(leaf)-shape),abs(length(leaf)-.32)*.79);
+            if(variant>.66) pattern=min(pattern,abs(abs(leaf.x)+abs(leaf.y)-.99)*.84);
+            art=gap<0. ? mix(float3(.021,.025,.023),paper,smoothstep(.018,.071,pattern)) : float3(.026);
+        }
+        float3 shade=mix(art,float3(.307,.378,.374)*(.93+.14*hash(p.xy*97.)),frost);
+        float warm=exp(-.9*abs(uv.y-.35));
+        return Finish{float3(.027,.047,.049),shade*float3(.82,.73,.61)*(.246+.59*warm),.156,.29};
+    }
     float deep=dims.w>.5? .56:1.;
     uint slice=uint(dims.z)*3u;
     float lod=clamp(log2(max(.72,fp*139.)),0.,6.);
@@ -52,20 +75,41 @@ __attribute__((noinline)) Finish shopGlass(float3 p,float3 n,float3 d,float fp,u
 
 // Existing markings and edge geometry retain their colours and positions.
 // A single look-up replaces the repeated multiscale road noise on primary hits.
-__attribute__((noinline)) Finish streetFinish(float3 p,float fp,int m,uint id,
+__attribute__((noinline)) Finish streetFinish(float3 p,float fp,int m,uint id, Face face,
         device const CourseField &courses,texture2d<float> atlas,thread const Day &l) {
     constexpr sampler grain(coord::normalized,address::repeat,filter::linear,mip_filter::linear);
     int2 cell=clamp(int2((p.xy+float2(7520.,1872.))*.5),int2(0),int2(4479,1799));
-    uint road=courses.nearest[cell.x+cell.y*4480];
+    // Test the face itself. Distance rounding at the other side of town can
+    // shift a hit across several layers of paint. Keep the original City intact.
+    bool core = (p.x>=-7490. && p.x<=-3570. && p.y>=-1850. && p.y<=1710.) ||
+                (p.x>=-4070. && p.x<=-2150. && p.y>=420. && p.y<=1710.) ||
+                (p.x>=-3570. && p.x<=-1390. && p.y>=-1660. && p.y<=784.) ||
+                (p.x>=-1390. && p.x<=1390. && p.y>=-1435. && p.y<=1445.);
+    bool district = !core && m==104 && id>=21000u && id<57000u &&
+                    face.a.z>.14555 && face.a.z<.15105;
+    uint road=district || (id>=61000u && id<=61360u) ? 0u : courses.nearest[cell.x+cell.y*4480];
     float4 route=courses.axes[road];
     float2 tangent=road?route.xy:float2(1.,0.);
     if(id>=61000u && id<=61360u) {
         float theta=float(id-61000u)*.00872664626;
         tangent=float2(cos(theta),sin(theta));
     }
+    float toEnd=100.;
+    uint style=0u;
+    if(district) {
+        float theta=float((id-21000u)%1800u)*.001745329252;
+        style=((id-21000u)/1800u)%10u;
+        tangent=float2(cos(theta),sin(theta));
+        float2 normal=float2(-tangent.y,tangent.x);
+        float2 a=face.a.xy,b=face.b.xy,c=face.c.xy;
+        float2 centre=.5*(a+b);
+        route=float4(tangent,dot(centre,normal),abs(dot(a-b,normal))*.5);
+        float2 ends=float2(dot(p.xy-centre,tangent),dot(p.xy-c,tangent));
+        toEnd=id>=39000u ? min(abs(ends.x),abs(ends.y)) : 100.;
+    }
     float2 q=float2(dot(p.xy,tangent),dot(p.xy,float2(-tangent.y,tangent.x)));
     float side=abs(dot(p.xy,float2(-route.y,route.x))-route.z);
-    float verge=road?abs(side-route.w):20.;
+    float verge=(district || road)?abs(side-route.w):20.;
     float fade=1.-smoothstep(.047,.23,fp);
     float w=clamp(fp*.59,.0023,.084);
     float lod=log2(max(.79,fp*118.));
@@ -89,6 +133,24 @@ __attribute__((noinline)) Finish streetFinish(float3 p,float fp,int m,uint id,
         float tone=rough*(1.-polish-.28*kerb-.126*patch-.32*tar*fade-.53*g.z*fade);
         a=float3(.112,.111,.113)*max(.24,tone);
         a+=float3(.014,.009,.004)*g.y*kerb;
+        if(district && style!=0u && fp<.56) {
+            float gates = smoothstep(2.9,5.1,toEnd);
+            float laneCount = style==5u ? 2. : float(style%5u);
+            float laneWidth = max(2.4, 2.*route.w/max(1.,laneCount));
+            float divider = abs(fract((side+route.w)/laneWidth+.5)-.5)*laneWidth;
+            float dash = smoothstep(.05,.19,fract(q.x/6.)*6.)*(1.-smoothstep(2.03,2.16,fract(q.x/6.)*6.));
+            float line = (1.-smoothstep(.038,.061+w,divider))*dash*step(.67,verge)*step(1.5,laneCount);
+            float margin = min(abs(verge-.19),abs(verge-.389));
+            float restriction = style==5u ? 0. : 1.-smoothstep(.029,.052+w,margin);
+            float intact=.96-.39*smoothstep(.58,.74,g.x+.19*wear)-.173*g.z;
+            float3 pigment=style>=6u ? float3(.479,.037,.028):float3(.867,.598,.103);
+            float alpha=gates*intact*(1.-smoothstep(.079,.39,fp));
+            a=mix(a,float3(.758,.732,.661),line*alpha);
+            a=mix(a,pigment,restriction*alpha);
+            float drain=abs(fract(q.x/22.)-.5)*22.;
+            float iron=1.-smoothstep(.18,.22+w,max(abs(verge-.23),drain*.8));
+            a=mix(a,float3(.028,.025,.022)+.105*step(.54,fract(q.x/.066)),iron*gates*fade);
+        }
         glass=.009+damp*(.061+.105*l.dusk)+.009*kerb*fade;
     } else if(m==105 || m==106) {
         // Staggered Yorkstone and granite, with a light arris on one edge of the bed joint.
@@ -109,7 +171,7 @@ __attribute__((noinline)) Finish streetFinish(float3 p,float fp,int m,uint id,
         glass=.009+(.038+.067*l.dusk)*damp*(1.-bed);
         // Flush utility covers, including the inset rim, two key slots
         // and the alternating chequers of the iron casting. One per slab at most.
-        if(m==105 && road && pick<.041 && fp<.085) {
+        if(m==105 && (road || id>=61000u) && pick<.041 && fp<.085) {
             float2 box=(r-.5)*size;
             float2 edge=abs(box)-float2(.268,.174);
             float sdf=max(edge.x,edge.y);
