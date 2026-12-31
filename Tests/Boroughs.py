@@ -69,9 +69,9 @@ print(
     "mapped window records",
 )
 groups = viewpoints.directory()
-assert len(groups) == 32 and len({name for name, _ in groups}) == 32
+assert len(groups) == 40 and len({name for name, _ in groups}) == 40
 names = [shot[0] for _, points in groups for shot in points]
-assert len(names) == len(set(names)) == 277 + 130, "Missing or ambiguous named opening"
+assert len(names) == len(set(names)) == 549, "Missing or ambiguous named opening"
 for name, points in groups:
     assert points and all(q[0] != "Pending" for q in points)
     for title, p, t, fov in points:

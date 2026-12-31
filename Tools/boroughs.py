@@ -82,6 +82,16 @@ GROUPS = [
     "kensington",
     "warwick",
     "goodmans",
+    "squares",
+    "boulevard",
+    "lidoside",
+    "lordsview",
+    "railstation",
+    "ecoworld",
+    "cubitt",
+    "lexham",
+    "adam",
+    "heightstudy",
 ]
 BATCH = 1900000
 

@@ -10,7 +10,7 @@ The model keeps the existing boundary. **Shift Tab** from the Shard steps back t
 
 ## Limits
 
-The pack contains 2,245 display sections, including groups of panes, multiple bays of one department store and separate frontages of corner shops. It uses the signs and uses already in the scene, nearby trade points and plausible alternatives for gaps. Of the 6,274 OpenStreetMap trade points, 207 are matched to a total of 222 sections. A nearby point can be a neighbour. This is an illustration of the streets, with no claim to current tenancy, inventory or photographic accuracy.
+The pack contains 2,243 display sections, including groups of panes, multiple bays of one department store and separate frontages of corner shops. It uses the signs and uses already in the scene, nearby trade points and plausible alternatives for gaps. Of the 6,274 OpenStreetMap trade points, 207 are matched to a total of 222 sections. A nearby point can be a neighbour. This is an illustration of the streets, with no claim to current tenancy, inventory or photographic accuracy.
 
 The 22 room designs use separate near, counter and back layers. The layers shift with the viewer. At oblique angles the rear wall fades toward a wooden side panel. The counter and cabinet layers can still repeat across a doorway. Real joinery, glazing, cases and cast shadows remain in the mesh. The layers cannot be entered. Adjacent Foyles windows share shelving layouts. Some neighbouring frontages in Paddington retain plain glass. The four [Praed Street shops](Praed.md) keep their individually modelled interiors.
 

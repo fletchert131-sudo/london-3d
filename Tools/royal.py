@@ -166,6 +166,7 @@ def avenue():
 
 
 def district():
+    from lexham import ROYAL as lexham_terraces
     land = poly(tile["land"][0])
     parks = unary_union([poly(r).buffer(0) for r in tile["parks"]])
     water = unary_union([poly(r).buffer(0) for r in tile["water"]])
@@ -277,7 +278,7 @@ def district():
     station_rows.draw(tile, plots, lines, points)
     praed.pavement()
     for (i, r, h), q in zip(tile["plots"], plots):
-        if i == 27186037:
+        if i == 27186037 or i in lexham_terraces:
             continue
         detail = i in {54478457, 4266524, 120316250, 211484721, 26706806, 3848545}
         for p in pieces(q):

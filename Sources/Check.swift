@@ -12,6 +12,8 @@ final class LiveCheck {
     var firstLegOffset = 0.0
     var begin = 0.0
     private var oldPhotos = Set<URL>()
+    private var firstMap: MapViewport?
+    private var requestedMapAt = 0.0
     var eye = V.zero
     init(_ path: String) { folder = URL(fileURLWithPath: path) }
     func present(_ t: Double, _ draw: Double, _ visible: Bool, _ step: Int) {
@@ -137,7 +139,27 @@ final class LiveCheck {
             let b = a.hud.buttons[0]
             click(NSPoint(x: b.midX, y: b.midY))
             require(a.hud.mapping, "Map did not open")
+            if a.controlsOnly {
+                firstMap = a.hud.viewport
+                key(44, "/")
+                key(0, "Brockwell Lido")
+                key(36, "\r")
+                require(abs(a.hud.viewport.focus.y + 6333) < 1, "Search landed on the road above the Lido")
+                capture("lido-first-frame")
+                requestedMapAt = now
+            }
         case 1 where elapsed > 0.85:
+            if a.controlsOnly, let view = firstMap {
+                if !a.atlas.finishedDrawing(a.hud.viewport) {
+                    require(now - requestedMapAt < 4, "High detail map failed to settle")
+                    return
+                }
+                capture("lido-settled")
+                print("Vector map settled by", now - requestedMapAt, "seconds")
+                a.hud.resetSearch()
+                a.hud.viewport = view
+                firstMap = nil
+            }
             capture("atlas")
             if a.controlsOnly {
                 let hud=a.hud
@@ -183,6 +205,41 @@ final class LiveCheck {
                 }
                 hud.viewport = bounds
                 print("Six named landmark pins checked independently of street camera locations")
+                let savedView = a.pilot.camera
+                let box = hud.field
+                click(CGPoint(x: box.midX, y: box.midY))
+                require(hud.typing)
+                for letter in "Brockwell Lido" { key(0, String(letter)) }
+                require(hud.matches.first?.name == "Brockwell Lido" && a.pilot.keys.isEmpty)
+                capture("lido-search")
+                key(36, "\r")
+                require(hud.selectedPlace?.name=="Brockwell Lido")
+                capture("lido-found")
+                key(36, "\r")
+                require(!hud.mapping && a.streetName == "Brockwell Lido")
+                key(46, "m")
+                key(44, "/")
+                key(0, "U.S. Embassy")
+                require(hud.matches.first?.name=="Embassy pond")
+                key(53, "")
+                require(!hud.typing && hud.mapping)
+                key(44, "/")
+                key(0,"Lord's")
+                require(hud.matches.first?.name.contains("Lord") == true)
+                key(53, "")
+                key(44, "/")
+                key(0, "Cable Street")
+                guard let found = hud.matches.firstIndex(where: { $0.name == "Cable Street" }) else {
+                    fatalError("Missing map street")
+                }
+                let at = hud.resultBox(found)
+                click(CGPoint(x: at.midX, y: at.midY))
+                require(hud.selectedPlace?.name=="Cable Street")
+                key(53, "")
+                require(hud.mapping && hud.selectedPlace == nil)
+                a.pilot.camera = savedView
+                hud.viewport = bounds
+                print("Offline keyboard and pointer search, alias, apostrophe, map focus and arrival passed")
                 let arbitrary=CGPoint(x:-5510,y:-4130)
                 let arrival=hud.viewport.screen(arbitrary)
                 require(hud.pinAt(arrival)==nil)
@@ -230,7 +287,7 @@ final class LiveCheck {
                 let anchor = a.pilot.anchor
                 let third = a.hud.pageButton(2)
                 click(NSPoint(x: third.midX, y: third.midY))
-                require(a.hud.exploring && boroughs.count == 32)
+                require(a.hud.exploring && boroughs.count == 40)
                 capture("boroughs")
                 for i in boroughs.indices {
                     let b = a.hud.groupBox(i)

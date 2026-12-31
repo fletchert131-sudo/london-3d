@@ -184,12 +184,13 @@ __attribute__((noinline)) Finish streetFinish(float3 p,float fp,float nv,thread 
         id=61000u+(id-62500u)%361u;
         m=surface==1u ? 104 : 105;
     }
-    bool keyed=id>=61000u && id<=61360u;
+    bool bridge=(id==60613u || id==60615u);
+    bool keyed=(id>=61000u && id<=61360u) || bridge;
     uint road=(!core || keyed) ? 0u : courses.nearest[streetCell(p.xy)];
     float4 route=courses.axes[road];
     float2 tangent=road?route.xy:float2(1.,0.);
     if(keyed) {
-        float theta=float(id-61000u)*.00872664626;
+        float theta=bridge?1.54580:float(id-61000u)*.00872664626;
         tangent=float2(cos(theta),sin(theta));
     }
     float toEnd=100.;

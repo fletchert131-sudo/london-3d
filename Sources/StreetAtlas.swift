@@ -297,6 +297,9 @@ final class StreetAtlas {
       }
     }
   }
+  func finishedDrawing(_ view: MapViewport) -> Bool {
+    cached?.0 == view && cached?.1 == latestMarks
+  }
   func draw(_ input: MapViewport, in owner: NSView, avoiding markers: [CGPoint]) {
     let v = input
     let ctx = NSGraphicsContext.current!.cgContext
@@ -322,10 +325,8 @@ final class StreetAtlas {
     paper[index].draw(
       in: CGRect(origin: origin, size: size), from: .zero, operation: .copy, fraction: 1,
       respectFlipped: true, hints: [.interpolation: NSImageInterpolation.high])
-    if v.scale <= 0.17 {
-      lettering(v, avoiding: markers)
-      return
-    }
+    lettering(v, avoiding: markers)
+    if v.scale <= 0.17 { return }
     if v.scale > 0.17, let (last, _, pic) = cached, last.scale == v.scale {
       let top = v.screen(last.ground(last.frame.origin))
       pic.draw(
@@ -368,5 +369,36 @@ final class StreetAtlas {
     let image = NSImage(size: s)
     image.addRepresentation(bitmap)
     return image
+  }
+}
+
+// Names live on the same metre grid as the drawing. An offline result may be
+// a camera, a place, or one of several streets with the same London name.
+struct MapMatch {
+  let name: String, kind: String, point: CGPoint, pin: Int?
+  let plainName: String, term: String
+  init(_ name: String, _ kind: String, _ point: CGPoint, _ pin: Int? = nil, aka: String = "") {
+    self.name = name
+    self.kind = kind
+    self.point = point
+    self.pin = pin
+    plainName = Self.plain(name)
+    term = plainName + (aka.isEmpty ? "" : " " + Self.plain(aka))
+  }
+  static func plain(_ input: String) -> String {
+    input.folding(options: [.diacriticInsensitive, .caseInsensitive], locale: Locale(identifier: "en_GB"))
+      .filter { !$0.isPunctuation || $0 == "-" }
+      .split(whereSeparator: { $0.isWhitespace || $0 == "-" }).joined(separator: " ")
+  }
+}
+extension StreetAtlas {
+  func placeIndex() -> [MapMatch] {
+    var index = Self.neighbourhoods.map {
+      MapMatch($0.0.capitalized, "Area", CGPoint(x: $0.1, y: $0.2))
+    }
+    for word in words where word.length > 0 {
+      index.append(MapMatch(word.name, word.layer == 0 ? "Park" : "Street", word.p))
+    }
+    return index
   }
 }

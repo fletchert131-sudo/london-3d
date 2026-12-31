@@ -195,7 +195,7 @@ def view(row, slot, name, eye, at, fov):
 CAMERAS = [
     view(NORTH, 11, "North flight", (-0.84, 7.58, 1.86), (-0.67, 0.031, 3.13), 55),
     view(NORTH, 11, "The iron rail", (-2.05, 4.55, 2.11), (-1.957, 0.21, 2.37), 55),
-    view(NORTH, 12, "Coach doors", (1.87, 4.74, 1.74), (2.24, 0.021, 1.63), 49),
+    view(NORTH, 12, "Coach doors", (1.87, 4.74, 1.79), (2.24, 0.021, 1.63), 49),
     view(NORTH, 10, "Eastern approach", (-12.91, 4.5, 1.83), (0, 0.063, 3.21), 56),
     view(SOUTH, 25, "The south row", (0.55, 6.994, 2.18), (0.052, 0.057, 3.13), 58),
     view(SOUTH, 26, "From the east", (17.5, 4.23, 1.78), (1.042, 0.11, 2.87), 53),

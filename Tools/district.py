@@ -285,18 +285,30 @@ def envelope(rec):
     return z, m, key, roof, None, cell
 
 
-def fabric():
+def fitted_plots():
     from kilnrow import EXCLUDE as kilburn_plots
     from narrowway import EXCLUDE as hackney_plots
     from warwick import EXCLUDE as warwick_plots
     from prima_houses import EXCLUDE as prima_plots
     from ovalvillage import EXCLUDE as gasworks
     from dulwich import EXCLUDE as dulwich_plots
+    from lidoside import EXCLUDE as lido_pairs
+    from boulevard import EXCLUDE as electric_boulevard
+    from lordsview import EXCLUDE as lords_flats
+    from ecoworld import EXCLUDE as embassy_flats
+    from heightstudy import EXCLUDE as towers
 
+    return (
+        kilburn_plots | prima_plots | gasworks | dulwich_plots | hackney_plots | warwick_plots
+        | lido_pairs | electric_boulevard | lords_flats | embassy_flats | towers
+    )
+
+
+def fabric():
     excluded, clear = limits()
     addresses = homes.addresses(data(), excluded, MOTOR)
     # Preserve the address survey and fitted ground floors under the new elevations.
-    excluded = excluded | kilburn_plots | prima_plots | gasworks | dulwich_plots | hackney_plots | warwick_plots
+    excluded = excluded | fitted_plots()
     domestic = entrances = 0
     n = pitch = laser = fitted = flat = 0
     for rec in data()["buildings"]:
@@ -944,10 +956,16 @@ def planting():
     detailed = sh.contains_xy(near, xy[:, 0], xy[:, 1])
     # These two street trees are drawn at the same points with individually
     # pruned crowns by camden.py. Keep the index stable for all later trees.
+    import verges
+    corrections = verges.previous()
     pruned = {(-4119.16, 3394.30), (-4120.98, 3397.46)}
     for i, (x, y) in enumerate(xy.tolist()):
         if i in exclude or (x, y) in pruned:
             continue
+        if i in corrections:
+            ox, oy, u, v = corrections[i]
+            assert (x, y) == (ox, oy), "Stale street-tree survey"
+            x, y = u, v
         if detailed[i]:
             plane(x, y, 12000 + i % 40000, 1.12)
             fine += 1

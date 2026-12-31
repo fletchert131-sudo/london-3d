@@ -20,6 +20,12 @@ def shop(name, x, y, u, v):
 
 
 def directory():
+    # Replace three occluded or redundant angles in the Lido approach,
+    # keeping the adjacent viewpoints in walking order.
+    park = group("", "dulwich")[1]
+    east = group("", "lidoside")[1]
+    for index, shot in zip([9, 7, 14], east[:3]):
+        park[index] = shot
     return [
         group(
             "Kilburn",
@@ -36,6 +42,7 @@ def directory():
             "lords",
             slice(None),
             *group("", "parkborders", [0, 1])[1],
+            *group("", "lordsview")[1],
         ),
         group("St Pancras", "pancras", slice(0, 5), *group("", "standard")[1]),
         group(
@@ -52,6 +59,7 @@ def directory():
             "localities",
             [0, 1, 2, 3],
             *group("", "picturehouse")[1],
+            *group("", "narrowway")[1],
             *group("", "parkborders", [3])[1],
         ),
         group("Brick Lane", "brick_lane"),
@@ -89,6 +97,7 @@ def directory():
             "battersea",
             slice(None),
             *group("", "parkborders", [2])[1],
+            *group("", "boulevard")[1],
         ),
         group(
             "The Oval",
@@ -118,7 +127,8 @@ def directory():
             *group("", "parkborders", [5, 6])[1],
             *group("", "casements", [5, 6])[1],
             *group("", "brixton_beach")[1],
-            *group("", "dulwich")[1],
+            *park,
+            *east[3:],
         ),
         group("Wimbledon Centre Court", "wimbledon", slice(0, 6)),
         group(
@@ -157,14 +167,42 @@ def directory():
             *group("", "parkborders", [7])[1],
             *group("", "dutch")[1],
         ),
-        group("Nine Elms & Pimlico", "embassy", slice(None), *group("", "pimlico")[1]),
+        group(
+            "Nine Elms & Pimlico",
+            "embassy",
+            slice(None),
+            *group("", "ecoworld")[1],
+            *group("", "pimlico")[1],
+        ),
         group(
             "Blackfriars",
             "blackfriars",
             slice(None),
             *group("", "bankside")[1],
             *group("", "wharf")[1],
+            *group("", "railstation")[1],
+            *group("", "cubitt")[1],
         ),
+        group(
+            "Fitzroy Square", "adam", slice(None), *group("", "squares", [6, 7, 8])[1]
+        ),
+        group(
+            "Kensington",
+            "lexham",
+            slice(None),
+            *importlib.import_module("lexham").STUDY,
+            *group("", "churchcourt")[1],
+            *group("", "kensington")[1],
+            *group("", "warwick", [7, 8, 9])[1],
+            *group("", "holland")[1],
+            *group("", "squares", [9, 10, 14])[1],
+        ),
+        group("Westbourne", "warwick", slice(0, 7), *group("", "squares", [13, 15])[1]),
+        group("Cable Street", "goodmans"),
+        group("Temple Gardens", "squares", [1, 2, 3, 4, 5, 0]),
+        group("Elephant & Castle", "heightstudy", slice(0, 6)),
+        group("City Road", "heightstudy", slice(6, 11)),
+        group("Millwall Dock", "heightstudy", slice(11, None)),
     ]
 
 
@@ -185,7 +223,7 @@ def run():
         return "V(" + ", ".join(str(round(a, 4)) for a in v) + ")"
 
     groups = directory()
-    assert len(groups) == 32
+    assert len(groups) == 40
     for label, cam in groups:
         assert len(cam)
         rows.append("    (" + q(label) + ", [")

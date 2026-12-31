@@ -73,10 +73,10 @@ def packed():
         or (axis > 0 and 33 <= base <= 1020 and 8 <= rise <= 46)
         for uid, n, a, b, c, d, axis, base, rise in rows
     )
-    from kilnrow import EXCLUDE as kilburn_plots
+    from district import fitted_plots
 
     excluded, _ = limits()
-    excluded = excluded | kilburn_plots
+    excluded = excluded | fitted_plots()
     table = survey()
     assert not set(table).intersection(FITTED)
     records = [r for r in data()["buildings"] if r[0] not in excluded]

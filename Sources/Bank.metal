@@ -206,6 +206,31 @@ inline Finish fitzroviaFinish(float3 p, float3 n, float3 d, int m, uint id, floa
 // use real turns for the principal highlights. Fade the finer detail over distance.
 inline Finish bankSurface(float3 p, float3 n, float3 d, int m, uint id, float fp, thread const Day &l) {
     if (m>=248) return fitzroviaFinish(p,n,d,m,id,fp,l);
+    // Deep green ceramic on the Legacy wings and the reception desk.
+    // Keep the narrower, warmer Fitzrovia pub tiles local to those streets.
+    if (m==213 && id>=60451u && id<=60465u) {
+        float2 tangent = abs(n.z)<.94 ? normalize(float2(n.y,-n.x)) : float2(1.,0.);
+        float2 st=float2(dot(p.xy,tangent),p.z);
+        float2 module=float2(.136,.314);
+        float2 uv=st/module;
+        float2 edge=min(fract(uv),1.-fract(uv))*module;
+        float fine=1.-smoothstep(.019,.126,fp);
+        float mortar=(1.-smoothstep(.001,.004+fp*.51,min(edge.x,edge.y)))*fine;
+        float relief=1.+.093*cos(uv.x*12.56637)*fine;
+        float3 glaze=float3(.015,.106,.086)*relief*(.89+.21*hash(floor(uv),id)*fine);
+        return Finish{mix(glaze,float3(.09,.119,.109),mortar),float3(0.),.186*(1.-mortar),.19};
+    }
+    // Light grazing the inner ironwork at Blackfriars. Use the physical
+    // ribs for the silhouette. Preserve the stone lip and gold mouldings.
+    if (id==60614u && (m==184 || m==190 || m==228)) {
+        float3 coat=m==184 ? float3(.284,.026,.025) :
+                    m==190 ? float3(.161,.188,.203) : float3(.042,.046,.062);
+        float band=.5+.5*cos(.107*p.y+.22*p.z);
+        float3 wash=mix(float3(.247,.016,.025),float3(.148,.031,.087),band);
+        float level=m==228 ? .62 : m==190 ? .47 : .84;
+        float paint=.935+.111*noise(float2(p.x+p.y*.45,p.z+p.x*.19)*6.1);
+        return Finish{coat*paint,wash*(level*paint*l.dusk),.039,.64};
+    }
     float2 e = float2(.983826,.179123);
     float2 v = p.xy - float2(-227.81,401.035);
     float2 q = float2(dot(v,e),dot(v,float2(-e.y,e.x)));

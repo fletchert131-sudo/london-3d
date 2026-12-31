@@ -42,7 +42,7 @@ GREEN, BRICK, SOIL = 194, 196, 47
 LAMP, WARM, RED = 193, 187, 219
 MIRROR, SPANDREL, HOME, OFFICE, LOBBY, SHOP = 191, 188, 207, 165, 164, 231
 CAMERAS = [
-    ("Blackfriars Bridge", (-1453, 68, 43), (-1353, -240, 70), 43),
+    ("South Bank from Blackfriars", (-1453, 68, 43), (-1353, -240, 70), 43),
     ("From the railway", (-1086, -258, 101), (-1352, -233, 76), 43),
     ("Opus crown", (-1412, -279, 184), (-1352, -222, 146), 36),
     ("Stepped shoulder", (-1288, -163, 120), (-1350, -216, 112), 45),

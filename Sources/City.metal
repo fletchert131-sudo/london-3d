@@ -608,7 +608,7 @@ __attribute__((noinline)) Finish building(Face face, float3 p, float3 n, float3 
         if(m==47) albedo=float3(.103,.066,.038);
         if(m==48) albedo=float3(.034,.1,.029)*(.82+.29*n.z);
         if(m==49) albedo=float3(.184,.276,.094);
-        if (id>=56561u && id<=56569u) {
+        if ((id>=56561u && id<=56569u) || id==60521u || id==60522u) {
             if (m==42 || m==48 || m==49) {
                 // Overlapping leaves in the shaded centre of each plant.
                 // Layer the two faces of each blade across its central vein.
@@ -1418,7 +1418,10 @@ inline float3 city(float3 eye, float3 d, World world, FaceTable faces, thread co
     } else if(m==88 && id>=26000u && id<48000u) {
         f = shopGlass(p,N,d,fp,id,windows[3016u+id-26000u],displays,l);
     } else if(m==120 && id>=62500u && id<65516u) {
-        f = shopGlass(p,N,d,fp,id,windows[id-62500u],displays,l);
+        // The packed index closed a two-room gap at Fitzroy Square.
+        // Preserve every later shop's old lighting and display pattern.
+        uint seed = id < 63292u ? id : id+2u;
+        f = shopGlass(p,N,d,fp,seed,windows[id-62500u],displays,l);
     } else if(m>=104 && m<=108 && id!=59200u && id!=65520u &&
               !(abs(p.x+6250.)<30. && abs(p.y-683.)<30.) && abs(N.z)>.72) {
         f = streetFinish(p,fp,nv,m,id,a,courses,aggregate,l);

@@ -20,3 +20,9 @@ The extractor clips the central district separately and merges it with the exist
 ## Check
 
 Use the existing hidden controls replay with `--live-check OUTPUT --controls-only`. The checks cover world and screen projection, pointer anchoring during zoom, drag without arrival, fit, a free aerial arrival, a named street, the district lists and the previous keyboard shortcuts. Inspect the resulting atlas, full map, districts and boroughs frames at actual size. Recheck arrow direction and the scale bar after a change to the flight system.
+
+### Finding a place
+
+From the map, click Search London, press / or use ⌘F. Search uses the local name index for streets, parks and districts as well as the available views. Choose a result with the pointer or arrow keys and Return. The first selection centres the map. Select the ring, click Fly or press Return again to visit. A saved view goes to its camera. A street or green space without a saved view opens above the map location, checking overhead clearance first. Escape cancels the selection before closing the map.
+
+The replay also checks the Lido pool position, the US Embassy alias, apostrophes in Lord’s, the street index at Cable Street and input isolation while typing. Compare the Lido first frame with the settled street drawing and check that the ring sits on the water. Compare the six named borough pins to their landmarks independently of the street photographs.

@@ -48,7 +48,7 @@ final class Stage: NSView {
         let pt = convert(e.locationInWindow, from: nil)
         let hud = app.hud
         if !hud.hiddenAll && app.pilot.touring == nil
-            && (hud.buttons.contains(where: { $0.contains(pt) }) || (hud.mapping && hud.pinAt(pt) != nil))
+            && (hud.buttons.contains(where: { $0.contains(pt) }) || (hud.mapping && (hud.pinAt(pt) != nil || (hud.atlasPage == 3 && hud.searchPanel.contains(pt)))))
         {
             NSCursor.pointingHand.set()
         } else {
@@ -366,6 +366,7 @@ final class CityApp: NSObject, NSApplicationDelegate, NSWindowDelegate {
             pilot.keys.remove(k)
             return
         }
+        if hud.mapping && !hud.hiddenAll && hud.searchKey(e) { return }
         guard !e.isARepeat else { return }
         if [123, 124, 125, 126, 13, 0, 1, 2, 12, 14].contains(k) {
             pilot.takeControl()
@@ -444,6 +445,34 @@ final class CityApp: NSObject, NSApplicationDelegate, NSWindowDelegate {
         }
         hud.needsDisplay = true
     }
+    func goToPin(_ i: Int) {
+        if i < sites.count { fly(i); return }
+        let offset = sites.count + boroughs.count
+        street(i >= offset ? i - offset : firstStreet(i - sites.count))
+        if let name = streetName { notify(name + "   ·   Tab for next view") }
+    }
+    func goToPlace(_ target: MapMatch) {
+        if let i = target.pin { goToPin(i) }
+        else { goAbove(target.point, title: target.name) }
+    }
+    private func goAbove(_ q: CGPoint, title: String? = nil) {
+        let low = max(145, min(410, Float(41 / hud.viewport.scale)))
+        for altitude in [low, max(220, low), max(340, low), Float(410)] {
+            let destination = V(Float(q.x), Float(q.y), altitude)
+            let valid = pilot.walls.moved(destination, by: .zero)
+            guard length(valid - destination) < 1, pilot.walls.clear(destination) else { continue }
+            pilot.stop()
+            pilot.takeControl()
+            streetIndex = nil
+            pilot.camera = Viewpoint(destination, V(destination.x, destination.y + 0.32 * destination.z, 0), 59)
+            hud.mapping = false
+            if let title { notify(title) }
+            r.reset = true
+            hud.needsDisplay = true
+            return
+        }
+        notify("Choose a clear point inside London")
+    }
     func click(_ p: NSPoint) -> Bool {
         if pilot.touring != nil {
             pilot.stop()
@@ -466,31 +495,16 @@ final class CityApp: NSObject, NSApplicationDelegate, NSWindowDelegate {
         }
         if hud.mapping {
             if hud.choosePage(at: p) { return true }
-            if let i = hud.pinAt(p) {
-                if i>=sites.count {
-                    let index = i>=sites.count+boroughs.count ? i-sites.count-boroughs.count:firstStreet(i-sites.count)
-                    street(index)
-                    if let name=streetName {notify(name+"   ·   Tab for next view")}
-                } else {fly(i)}
-                return true
-            }
             if hud.pageRegion.contains(p) {
-                let q=hud.viewport.ground(p)
-                let destination=V(Float(q.x),Float(q.y),max(145,min(410,Float(41/hud.viewport.scale))))
-                let valid=pilot.walls.moved(destination,by:.zero)
-                guard length(valid-destination)<1,pilot.walls.clear(destination) else {
-                    notify("Choose a clear point inside London")
-                    return true
-                }
-                pilot.stop()
-                pilot.takeControl()
-                streetIndex=nil
-                pilot.camera=Viewpoint(destination,V(destination.x,destination.y+0.32*destination.z,0),59)
-                hud.mapping=false
-                r.reset=true
-                hud.needsDisplay=true
+                let here = hud.viewport.ground(p)
+                if let place = hud.selectedPlace,
+                   hypot(place.point.x - here.x, place.point.y - here.y) * hud.viewport.scale < 12 {
+                    goToPlace(place)
+                } else if let i = hud.pinAt(p) { goToPin(i) }
+                else { goAbove(here) }
                 return true
             }
+            if let i = hud.pinAt(p) { goToPin(i); return true }
             if !hud.mapRect.contains(p) || (p.x > hud.mapRect.maxX - 54 && p.y < hud.mapRect.minY + 51) {
                 toggleMap()
             }

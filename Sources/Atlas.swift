@@ -50,6 +50,188 @@ final class Overlay: NSView {
   var mapDown: CGPoint?
   var mapStarted: CGPoint?
   var panned = false
+  // Search is part of the map, so dragging, typing or returning to flight
+  // never needs to move first responder away from the flight surface.
+  var typing = false
+  var query = ""
+  var highlight = 0
+  var matches: [MapMatch] = []
+  var selectedPlace: MapMatch?
+  private lazy var placeIndex: [MapMatch] = {
+    var choices = [MapMatch]()
+    let aliases = [
+      "Embassy pond": "US Embassy U S Embassy United States Embassy",
+      "The Gherkin": "30 St Mary Axe", "Walkie Talkie": "20 Fenchurch Street",
+      "Big Ben": "Elizabeth Tower", "Parliament": "Houses of Parliament Palace of Westminster",
+      "St Paul’s": "St Pauls Cathedral Saint Pauls", "The Oval": "Kia Oval Cricket Ground",
+      "Brockwell Lido": "Rockwell Lido", "Stamford Bridge": "Chelsea FC"
+    ]
+    for i in 0..<(sites.count + boroughs.count + streets.count) {
+      let title = markerTitle(i)
+      let type = i < sites.count ? "Landmark" : (i < sites.count + boroughs.count ? "District" : "View")
+      // Named sights need the building itself even when the picture is
+      // taken on the other side of the road or from well above the river.
+      var point = position(i)
+      let view = i - sites.count - boroughs.count
+      if view >= 0 && ["Brockwell Lido", "Embassy pond", "Blackfriars solar roof"].contains(title) {
+        let centre = streets[view].subject
+        point = CGPoint(x: CGFloat(centre.x), y: CGFloat(centre.y))
+      }
+      choices.append(MapMatch(title, type, point, i, aka: aliases[title] ?? ""))
+    }
+    return choices + atlas.placeIndex()
+  }()
+  var field: CGRect {
+    CGRect(x: pageRegion.minX + 12, y: pageRegion.minY + 12,
+           width: min(pageRegion.width - 85, typing || selectedPlace != nil ? 311 : 218), height: 34)
+  }
+  var visibleRows: Int { min(6, max(1, Int((pageRegion.height - 85) / 31))) }
+  func resultBox(_ i: Int) -> CGRect { field.offsetBy(dx: 0, dy: 39 + 31 * CGFloat(i)).insetBy(dx: 0, dy: 2) }
+  var searchPanel: CGRect {
+    if !typing { return field }
+    return field.union(resultBox(max(0, matches.count - 1)))
+  }
+  func findPlaces() {
+    highlight = 0
+    matches.removeAll(keepingCapacity: true)
+    let q = MapMatch.plain(query)
+    guard !q.isEmpty else { return }
+    var hits: [(rank: Int, score: CGFloat, entry: MapMatch)] = []
+    for entry in placeIndex where entry.term.contains(q) {
+      let text = entry.term
+      let name = entry.plainName
+      let rank = name == q ? 0 : (text.hasPrefix(q) || name == "the " + q) ? 1 :
+        (text.contains(" " + q) ? 2 : 3)
+      let dist = hypot(entry.point.x - viewport.focus.x, entry.point.y - viewport.focus.y)
+      let score = dist + (entry.pin == nil ? 30000 : 0) + CGFloat(name.count) * 7
+      hits.append((rank, score, entry))
+    }
+    hits.sort { ($0.rank, $0.score) < ($1.rank, $1.score) }
+    for hit in hits {
+      let candidate = hit.entry
+      if matches.contains(where: {
+        $0.name == candidate.name &&
+          hypot($0.point.x - candidate.point.x, $0.point.y - candidate.point.y) < 1700
+      }) { continue }
+      matches.append(candidate)
+      if matches.count == visibleRows { break }
+    }
+  }
+  func openSearch() {
+    if atlasPage != 3 { setPage(3) }
+    app.pilot.keys.removeAll()
+    resetSearch()
+    hover = nil
+    typing = true
+    needsDisplay = true
+  }
+  func resetSearch() {
+    typing = false
+    matches.removeAll(keepingCapacity: true)
+    query = ""
+    highlight = 0
+    selectedPlace = nil
+    needsDisplay = true
+  }
+  func locate(_ match: MapMatch) {
+    resetSearch()
+    selectedPlace = match
+    hover = nil
+    viewport.focus = match.point
+    viewport.scale = match.kind == "Area" ? 0.25 : 0.69
+    needsDisplay = true
+  }
+  func searchKey(_ e: NSEvent) -> Bool {
+    if !typing {
+      if e.keyCode == 44 || (e.keyCode == 3 && e.modifierFlags.contains(.command)) {
+        openSearch()
+        return true
+      }
+      guard let m = selectedPlace else { return false }
+      if e.keyCode == 53 { resetSearch(); return true }
+      if e.keyCode == 36 || e.keyCode == 76 { app.goToPlace(m); return true }
+      return false
+    }
+    defer { needsDisplay = true }
+    switch e.keyCode {
+    case 53: resetSearch()
+    case 36, 76:
+      if matches.indices.contains(highlight) { locate(matches[highlight]) }
+    case 125, 126:
+      if !matches.isEmpty { highlight = (highlight + matches.count + (e.keyCode == 125 ? 1 : -1)) % matches.count }
+    case 51, 117:
+      if e.modifierFlags.contains(.command) { query = "" }
+      else if !query.isEmpty { query.removeLast() }
+      findPlaces()
+    default:
+      let paste = e.modifierFlags.contains(.command) && e.keyCode == 9
+      if e.modifierFlags.contains(.command) && !paste { return true }
+      let text = paste ? NSPasteboard.general.string(forType: .string) : e.characters
+      if let input = text {
+        query += input.prefix(42 - query.count).filter { $0.isLetter || $0.isNumber || $0.isPunctuation || $0 == " " }
+        findPlaces()
+      }
+    }
+    return true
+  }
+  private func pressSearch(_ p: CGPoint) -> Bool {
+    guard atlasPage == 3 else { return false }
+    if field.contains(p) {
+      if p.x > field.maxX - 29 && (typing || selectedPlace != nil) { resetSearch() }
+      else if let result = selectedPlace { app.goToPlace(result) }
+      else if !typing { openSearch() }
+      return true
+    }
+    guard typing else { return false }
+    if let i = matches.indices.first(where: { resultBox($0).contains(p) }) { locate(matches[i]) }
+    else { resetSearch() }
+    return true
+  }
+  private func drawSearch() {
+    guard atlasPage == 3 else { return }
+    if let place = selectedPlace {
+      let p = viewport.screen(place.point)
+      let ring = NSBezierPath(ovalIn: CGRect(x: p.x - 11, y: p.y - 11, width: 22, height: 22))
+      ring.lineWidth = 4
+      ink.setStroke()
+      ring.stroke()
+      ring.lineWidth = 2.5
+      amber.setStroke()
+      ring.stroke()
+    }
+    let box = field
+    card(box, radius: 10)
+    symbol(selectedPlace == nil ? "magnifyingglass" : "location.fill", box.minX + 11, box.minY + 10, 14)
+    func line(_ text: String, _ rect: CGRect, _ color: NSColor, _ size: CGFloat = 13) {
+      let style = NSMutableParagraphStyle()
+      style.lineBreakMode = .byTruncatingTail
+      (text as NSString).draw(in: rect, withAttributes: [.font: NSFont.systemFont(ofSize: size, weight: .medium),
+          .foregroundColor: color, .paragraphStyle: style])
+    }
+    let idle = "Search London"
+    let text = selectedPlace?.name ?? (typing ? (query.isEmpty ? "Street, park or landmark" : query) : idle)
+    let limit: CGFloat = selectedPlace == nil ? 66 : 116
+    line(text, CGRect(x: box.minX + 34, y: box.minY + 9, width: box.width - limit, height: 20),
+         typing && !query.isEmpty ? amber : .white)
+    if typing || selectedPlace != nil {
+      symbol("xmark", box.maxX - 20, box.minY + 11, 11)
+    } else { label("/", box.maxX - 20, box.minY + 9, 12, amber, .semibold) }
+    if selectedPlace != nil { label("Fly ↵", box.maxX - 70, box.minY + 9, 12, amber, .semibold) }
+    guard typing else { return }
+    let panel = resultBox(0).union(resultBox(max(0, matches.count - 1)))
+    card(panel, radius: 9)
+    if matches.isEmpty {
+      label(query.isEmpty ? "Type a name to locate it on the map" : "No matching places", panel.minX + 11, panel.minY + 7, 12)
+    }
+    for (i, match) in matches.enumerated() {
+      let row = resultBox(i)
+      if i == highlight { card(row, radius: 9, color: amber) }
+      let ground = i == highlight ? ink : NSColor.white
+      line(match.name, CGRect(x: row.minX + 11, y: row.minY + 6, width: row.width - 91, height: 19), ground)
+      label(match.kind, row.maxX - 70, row.minY + 7, 11, i == highlight ? ink : amber)
+    }
+  }
+
   var mapCorner: NSPoint { mapRect.origin }
   var mapRect: NSRect {
     let pad: CGFloat = bounds.width > 960 ? 26 : 12
@@ -85,6 +267,7 @@ final class Overlay: NSView {
       x: pageRegion.maxX - 46, y: pageRegion.minY + 14 + CGFloat(i) * 39, width: 32, height: 33)
   }
   func setPage(_ i: Int) {
+    resetSearch()
     atlasPage = i
     wide = i == 1
     exploring = i == 2
@@ -118,7 +301,8 @@ final class Overlay: NSView {
     }
     return false
   }
-  func marker(_ id: Int) -> NSPoint {
+  func marker(_ id: Int) -> NSPoint { viewport.screen(position(id)) }
+  func position(_ id: Int) -> CGPoint {
     let xy: XY
     if id < sites.count {
       xy = pointLocations[id]
@@ -128,7 +312,7 @@ final class Overlay: NSView {
       let pos = streets[id - sites.count - boroughs.count].view.eye
       xy = XY(pos.x, pos.y)
     }
-    return viewport.screen(CGPoint(x: CGFloat(xy.x), y: CGFloat(xy.y)))
+    return CGPoint(x: CGFloat(xy.x), y: CGFloat(xy.y))
   }
   func markerTitle(_ i: Int) -> String {
     if i < sites.count { return sites[i].name }
@@ -151,6 +335,7 @@ final class Overlay: NSView {
         return n
       }
     }
+    if atlasPage == 3 && searchPanel.contains(loc) { return nil }
     guard pageRegion.contains(loc), !(0..<4).contains(where: { navigationButton($0).contains(loc) })
     else { return nil }
     var best: Int?
@@ -168,6 +353,7 @@ final class Overlay: NSView {
   }
   func startMap(_ p: CGPoint) -> Bool {
     guard mapping && !hiddenAll && pageRegion.contains(p) else { return false }
+    if pressSearch(p) { return true }
     if let key = (0..<4).first(where: { navigationButton($0).contains(p) }) {
       switch key {
       case 0, 1:
@@ -368,6 +554,7 @@ final class Overlay: NSView {
       10, .white, .semibold)
     NSColor.white.setFill()
     CGRect(x: bar.minX + 10, y: bar.maxY - 8, width: bar.width - 20, height: 1.8).fill()
+    drawSearch()
     NSGraphicsContext.restoreGraphicsState()
     let foot = page.maxY - 24
     label(

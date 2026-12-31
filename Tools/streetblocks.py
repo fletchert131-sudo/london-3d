@@ -366,7 +366,7 @@ def run():
             churchcourt.build(row)
             count += 1
             continue
-        if uid in ESTATES:
+        if uid in ESTATES or uid == 33267604:  # Lexham House is in lexham.py.
             continue
         g = orient(polygon(row), sign=1.0)
         props = db["survey"].get(str(uid))

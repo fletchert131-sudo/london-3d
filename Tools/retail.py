@@ -90,7 +90,10 @@ def room(f, w, source, label=None, default=None, recess=0, height=3.2):
         if (u["origin"][0] - f.x) ** 2 + (u["origin"][1] - f.y) ** 2 < 12**2
     }
     if source == "Harrods":
-        node, trade = 0, (2 if len(units) % 3 else 5)
+        # Two provisional West End rooms on the return of Fitzroy Square
+        # were retired. Keep the approved Harrods stock sequence.
+        ordinal = len(units) + (2 if i >= 63292 else 0)
+        node, trade = 0, (2 if ordinal % 3 else 5)
     if not node and not label and source != "Harrods":
         choices = (2, 5, 2, 0, 7) if source == "Regent Street" else (trade, 7, 2, 0, 1, 3, 6, 4, 5)
         used = {k for k, v in neighbours}

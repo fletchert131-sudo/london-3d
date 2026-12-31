@@ -136,7 +136,7 @@ def prepare():
 def draw():
     from mesh import poly, prism, beam, box, plan, cap
 
-    import cheapside, fleet
+    import cheapside, fleet, railstation
     data = json.loads(filename.read_bytes())
     for r in data["land"]:
         prism(poly(r), -7, 0, 18, 6, 1)
@@ -157,7 +157,7 @@ def draw():
     for r in data["parks"]:
         cap(plan(poly(r), 0.02), 2, 7)
     for i, r, h, brick in data["buildings"]:
-        if i in (24642569,742635807): continue  # Arbor is in bankside.py.
+        if i in (24642569,742635807) or i in railstation.EXCLUDE: continue  # Bespoke Arbor and Blackfriars station.
         p = poly(r)
         material = 30 if brick else (31, 32, 33, 34, 35, 36 if h > 27 else 33)[i % 6]
         if i in (369161987,160621947) or i in fleet.replaced:continue

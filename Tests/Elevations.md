@@ -1,6 +1,6 @@
 # Hyde Park, Paddington and Victoria
 
-The [boroughs register](Boroughs.md) covers the wider city, including the sports grounds, Thames crossings and new shopping streets.
+The [boroughs register](Boroughs.md) covers the wider city, including the sports grounds, Thames crossings and new shopping streets. The [City Atlas register](CityAtlas.md) covers Blackfriars, Battersea, the Oval, Brockwell Lido, residential streets and garden squares.
 
 
 The model uses the existing OpenStreetMap footprint for each site. The heights below are the tops of the modelled details above local ground, estimated from floor counts and proportions. They are not survey measurements. Each source is a reference for the shape or the street setting. All geometry is built locally. No photographs are distributed as textures.
