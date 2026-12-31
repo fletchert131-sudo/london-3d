@@ -25,7 +25,7 @@ ALLOY, STEEL, SLATE = 227, 228, 229
 PAVE, GRANITE, WHITE_LINE, YELLOW = 105, 106, 107, 108
 CAMERAS = [
     F.view("Dulwich Road garden steps", (-54.7, 61.11, 2.12), (-66.1, 40.8, 4.66), 53),
-    F.view("Regent Road mouth", (-17.66, 55.41, 2.12), (-31.5, 73.43, 3.1), 55),
+    F.view("Regent Road mouth", (-18.026, 55.886, 2.12), (-31.5, 73.43, 3.1), 55),
     F.view("Across from Brockwell Lido", (-48.2, 26.2, 57), (-34, 93, 2.47), 58),
     F.view("Front garden", (-78.35, 54.52, 1.98), (-73.7, 42, 3.72), 54),
     F.view("Milton Road corner", (-90.53, 64.29, 2.1), (-113.11, 43.11, 5.38), 49),

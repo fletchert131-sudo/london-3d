@@ -1,8 +1,9 @@
-"""Reconcile mapped street trees with the width of the packed carriageways.
+"""Reconcile mapped street trees with the road edges and building footprints.
 
 Run in the geometry environment after rebuilding the streets and fabric.
 The adjustment file is consumed by district.planting. It carries both the
-original point and the chosen point on the same side of the running surface.
+original point and the nearest suitable planting position. A second register
+keeps roof gardens and positions without safe ground space out of the street layer.
 It never edits the OpenStreetMap snapshot or moves a building.
 """
 
@@ -81,7 +82,15 @@ def occupied(tree, point, offset):
     return len(tree.query(point, predicate="dwithin", distance=offset)) > 0
 
 
-def schedule(folder):
+def raised():
+    path = root / "Model/raised.json.gz"
+    if not path.exists():
+        return {}
+    with gzip.open(path, "rt") as f:
+        return {j: (x, y, why) for j, x, y, why in json.load(f)}
+
+
+def schedule(folder, withheld):
     import district
 
     original = np.array(
@@ -90,13 +99,25 @@ def schedule(folder):
     roads = surfaces(folder)
     points = sh.points(original)
     stems = sh.STRtree(sh.points(trunks(folder)))
+    lots = district.data()["buildings"]
+    footprints = sh.STRtree([district.clean(b[1]) for b in lots])
     changed, _ = roads.query(points, predicate="dwithin", distance=0.402)
+    along_road = set(changed)
+    facades, _ = footprints.query(points, predicate="dwithin", distance=0.364)
+    changed = np.union1d(changed, facades)
+
     present, _ = stems.query(points, predicate="dwithin", distance=0.54)
     moved = previous()
     # Repeatable when the current pack already includes a registration fix.
-    work = np.intersect1d(changed, np.union1d(present, list(moved))).astype(int)
+    work = np.intersect1d(
+        changed, np.union1d(present, list(moved) + list(raised()))
+    ).astype(int)
     print(
-        len(original), "tree locations", len(work), "near running surfaces", flush=True
+        len(original),
+        "tree locations",
+        len(work),
+        "near running surfaces or inside facades",
+        flush=True,
     )
     built = obstacles(folder, original[work])
     neighbours = sh.STRtree(points)
@@ -105,7 +126,19 @@ def schedule(folder):
     skipped = 0
     for index in work:
         point = points[index]
+        plots = footprints.query(point, predicate="intersects")
+        # Planting over the turbine halls and boiler house already has its
+        # own beds at roof level. Do not repeat their crowns at street level.
+        if any(lots[i][0] == 4965216 for i in plots):
+            withheld.append([int(index), point.x, point.y, "Battersea roof"])
+            continue
         extent = roads.geometries[roads.query(point, predicate="dwithin", distance=13)]
+        if index not in along_road:
+            # If the stem starts behind a wall search along the nearest
+            # exterior edge of that group of buildings instead of the road.
+            extent = footprints.geometries[
+                footprints.query(point, predicate="dwithin", distance=13)
+            ]
         mask = sh.union_all(extent, grid_size=0.001)
         # The nearest point on the outer edge of a buffered lane gives a
         # short, perpendicular correction. At a corner search the same
@@ -140,9 +173,13 @@ def schedule(folder):
                     walk = ceil(j / 2) * (0.484 if j % 2 else -0.484)
                     q = line.interpolate((start + walk) % line.length)
                     gap = point.distance(q)
+                    if index not in along_road and gap > 6.25:
+                        continue
                     if gap > span or gap + 0.42 * abs(walk) > score:
                         continue
-                    if occupied(roads, q, distance - 0.037) or occupied(
+                    if occupied(footprints, q, 0.417):
+                        continue
+                    if occupied(roads, q, min(0.644, distance - 0.037)) or occupied(
                         built, q, front
                     ):
                         continue
@@ -163,6 +200,16 @@ def schedule(folder):
                     nearest, score = (xy, c), gap + 0.42 * abs(walk)
                     break
         if nearest is None:
+            # The survey also contains newer podiums and inaccessible
+            # internal courts. Retain the source record for later review.
+            withheld.append(
+                [
+                    int(index),
+                    point.x,
+                    point.y,
+                    "road clearance" if index in along_road else "covered plot",
+                ]
+            )
             skipped += 1
             continue
         xy, c = nearest
@@ -181,7 +228,10 @@ def previous():
 
 
 def update(folder):
-    records = schedule(Path(folder))
+    held = []
+    records = schedule(Path(folder), held)
+    with gzip.GzipFile(root / "Model/raised.json.gz", "wb", mtime=0) as f:
+        f.write(json.dumps(held, separators=(",", ":")).encode())
     path = root / "Model/verges.json.gz"
     with gzip.GzipFile(path, "wb", mtime=0) as f:
         f.write(json.dumps(records, separators=(",", ":")).encode())

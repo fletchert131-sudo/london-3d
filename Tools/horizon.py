@@ -146,6 +146,9 @@ def draw():
             x, y = path.interpolate(k).coords[0]
             if min(abs(abs(x) - 740), abs(abs(x) - 1390)) < 2:
                 continue
+            # The new road bridge spans two former shoreline lamps.
+            if abs(x+1373.67)<.1 and abs(y+146.85)<.1 or abs(x+1366.17)<.1 and abs(y-98.77)<.1:
+                continue
             box(x, y, 0.18, 0.16, 0.16, 3.7, 14, 7)
             box(x, y, 3.88, 0.54, 0.54, 0.53, 61, 7)
         points = plan(poly(r), 0.39)[0]

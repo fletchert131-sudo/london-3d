@@ -777,10 +777,12 @@ def terraces(a, b, c, d, height, crest, key, wall=None, face=-1):
         tri(u, v, w, 139, key)
 
 
-def sapling(x, y, seed, height=None):
+def sapling(x, y, seed, height=None, profile=None):
     h = height if height is not None else 6.6 + ((seed * 379) % 85) * 0.087
     r = h * (0.24 + 0.001 * ((seed * 383) % 110))
-    size = h * 0.017
+    if profile is not None:
+        h,r,start,tilt_scale=profile
+    size = min(.297,h * .017)
     for vx, vy in ((1, 0), (0, 1)):
         quad(
             (x - vx * size, y - vy * size, 0.03),
@@ -794,6 +796,8 @@ def sapling(x, y, seed, height=None):
     # Six sections of the same irregular crown. Retain every trunk face
     # and the 12 non-colliding leaf triangles used by the original tree.
     low = min(3.21, 0.408 * h) if height else max(3.81, h * 0.354)
+    if profile is not None:
+        low=start
     half = 0.515 * (h - low)
     middle = low + half
     for j in range(6):
@@ -802,6 +806,8 @@ def sapling(x, y, seed, height=None):
         sway = sin(seed * 3.71 + j * 1.449)
         spread = cos(seed * 2.176 + j * 1.034)
         tilt = (0.27, 0.495, 0.451, 0.202, 1.235, -1.146)[j] + 0.135 * sway
+        if profile is not None and j<4:
+            tilt*=tilt_scale
         side = r * (1.051 + 0.152 * spread) * (1.0 if j < 4 else 0.94)
         reach = r * sin(tilt)
         up = half * cos(tilt)
@@ -957,21 +963,46 @@ def planting():
     # These two street trees are drawn at the same points with individually
     # pruned crowns by camden.py. Keep the index stable for all later trees.
     import verges
+    import canopy
+    from riverside import crown
     corrections = verges.previous()
+    held = verges.raised()
+    profiles = canopy.profiles()
+    specimens = canopy.specimen_ids(profiles,held)
+    measured_trees = mapped_shapes = leaders = 0
     pruned = {(-4119.16, 3394.30), (-4120.98, 3397.46)}
     for i, (x, y) in enumerate(xy.tolist()):
         if i in exclude or (x, y) in pruned:
             continue
+        if i in held:
+            assert held[i][:2]==(x,y),"Stale roof garden register"
+            continue
+        row=profiles.get(i)
+        profile=None
+        if row:
+            assert row[:2]==(x,y),"Stale crown survey"
+            profile=canopy.shape(row,i)
         if i in corrections:
             ox, oy, u, v = corrections[i]
             assert (x, y) == (ox, oy), "Stale street-tree survey"
             x, y = u, v
         if detailed[i]:
+            # Retain the site-specific trees at the approved landmarks.
             plane(x, y, 12000 + i % 40000, 1.12)
             fine += 1
         else:
-            sapling(x, y, i % 47000)
+            if row:
+                measured_trees+=int(row[4]>0)
+                mapped_shapes+=int(row[2]>0)
+            if i in specimens:
+                h,r,_,_=profile
+                # Keep the fork and foot within the same kerb clearance.
+                crown(x,y,.03,min(17.45,h),min(5.51,r),i%47000,small=True,stem_limit=.222)
+                leaders+=1
+            else:
+                sapling(x, y, i % 47000, profile=profile)
         count += 1
+    print(measured_trees,"tree height readings,",mapped_shapes,"tagged forms,",leaders,"district specimens")
     print(
         count,
         "mapped trees including",

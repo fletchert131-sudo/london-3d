@@ -220,6 +220,28 @@ inline Finish bankSurface(float3 p, float3 n, float3 d, int m, uint id, float fp
         float3 glaze=float3(.015,.106,.086)*relief*(.89+.21*hash(floor(uv),id)*fine);
         return Finish{mix(glaze,float3(.09,.119,.109),mortar),float3(0.),.186*(1.-mortar),.19};
     }
+    // Weathered undersides. Diffuse ribs and plate seams remain visible
+    // while turning, without a reflected second road above the traffic.
+    if (m==228 && (id==58200u || id==58201u) && n.z<-.96) {
+        float2 uv=float2(p.x*.4167,p.y*.725);
+        float joint=max(gridLine(uv.x,.015,fp*.42),gridLine(uv.y,.024,fp*.73));
+        float soot=.825+.185*noise(p.xy*.36)+.084*noise(p.xy*6.6);
+        return Finish{float3(.104,.116,.128)*soot*(1.-.49*joint),float3(0.),0.,.863};
+    }
+    if (id==60621u || id==60622u) {
+        if (m==247) return Finish{float3(.663,.685,.72),float3(1.47,1.56,1.61),0.,.31};
+        if (m==228) return Finish{float3(.051,.054,.062),float3(.014,.016,.019),0.,.74};
+        if (m==190 || m==222 || m==182) {
+            float2 q=float2(p.x,p.z);
+            float2 lines=q*float2(.434,.747);
+            float joint=max(gridLine(lines.x,.01,fp*.44),gridLine(lines.y,.004,fp*.76));
+            float3 colour=m==190 ? float3(.211,.202,.184) :
+                     m==182 ? float3(.361,.329,.262) : float3(.481,.467,.44);
+            colour*=(.78+.162*noise(q*1.542)+.106*noise(q*float2(5.6,.31)))*(1.-.308*joint);
+            float wash=.35+.65*pow(.5+.5*cos((p.x+1380.3)*1.36),3.);
+            return Finish{colour,colour*(.049+.105*wash)*(.66+.34*l.dusk),0.,.78};
+        }
+    }
     // Light grazing the inner ironwork at Blackfriars. Use the physical
     // ribs for the silhouette. Preserve the stone lip and gold mouldings.
     if (id==60614u && (m==184 || m==190 || m==228)) {
@@ -948,6 +970,7 @@ inline Finish bankSurface(float3 p, float3 n, float3 d, int m, uint id, float fp
         if (m==109){
             float blister=1.-smoothstep(.015,.022,length(fract(q/.066)-.5)*.066);
             a.albedo=float3(.389,.31,.212)*(.68+.35*patch+fine*.42*blister);
+            if (id==60624u) a.albedo*=float3(.91,.324,.333);
             a.glass=.036;
         }
         if (m==110) {
@@ -1045,6 +1068,10 @@ inline Finish bankSurface(float3 p, float3 n, float3 d, int m, uint id, float fp
     if(m>=125 && m<=127) {
         float3 lens=m==125?float3(1.,.012,.006):m==126?float3(.012,.85,.486):float3(1.,.341,.046);
         a.albedo=lens*.53;a.emission=lens*(.95+2.38*l.dusk);a.glass=.084;
+    }
+    if(m==124 && id==60626u && p.z<2.47 && p.z>.44) {
+        float band=gridLine((p.z-.665)/.546,.23,fp/.546);
+        a.albedo=mix(a.albedo,float3(.708,.687,.625),band);
     }
     if(m==141){a.albedo=float3(.056,.103,.037)*(.56+.90*noise(tex*6.));a.glass=.023;}
     if(m==129){a.albedo=float3(.675,.012,.017);a.glass=.121;}

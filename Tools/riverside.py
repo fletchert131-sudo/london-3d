@@ -42,7 +42,7 @@ def spray(p, direction, length, angle, roll, mat):
     mesh.tri(p, edge(-1), edge(1), 41, mat)
 
 
-def crown(x, y, z, height, radius, seed, small=False):
+def crown(x, y, z, height, radius, seed, small=False, stem_limit=None):
     rng = Random(round((x + 0.19 * y) * 533) + seed)
     h = height
     # Different habits share the same opening for pedestrian circulation.
@@ -51,6 +51,9 @@ def crown(x, y, z, height, radius, seed, small=False):
     broad = rng.random() < 0.37
     end = 0.845 if broad else 0.934
     scale = (0.017 if small else 0.0146) * h
+    if stem_limit is not None:
+        # Keep the flared foot of a tall specimen inside the verge.
+        scale = min(scale, stem_limit)
     r = radius * (1.08 if broad else 0.94)
     first = (x, y, z)
 

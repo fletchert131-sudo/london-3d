@@ -15,6 +15,9 @@ def run():
             continue
         if -1150 < x < -907 and -382 < y < -166:
             continue  # Original Southwark planes stay in place.
+        # This trunk lies across the tile join on a new carriageway.
+        if (x, y) == (-766.79, -1432.12):
+            x, y = -767.44, -1431.37
         h = 5.3 + (i * 31 % 14) * 0.46
         # The river walk and churchyards have individual forked leaders.
         if (-550 < y < 85 and x < -975) or (340 < y < 720 and x < -965):

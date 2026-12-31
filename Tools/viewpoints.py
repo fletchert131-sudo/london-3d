@@ -200,7 +200,10 @@ def directory():
         group("Westbourne", "warwick", slice(0, 7), *group("", "squares", [13, 15])[1]),
         group("Cable Street", "goodmans"),
         group("Temple Gardens", "squares", [1, 2, 3, 4, 5, 0]),
-        group("Elephant & Castle", "heightstudy", slice(0, 6)),
+        group("Elephant & Castle", "heightstudy", slice(0, 6), *group("", "sessions")[1]),
+        group("St Mary Abbots", "abbots", slice(None),
+              *(importlib.import_module("abbots").STUDY[i] for i in (0,2,4,6,9,12,13,16))),
+        group("Old Bailey", "bailey"),
         group("City Road", "heightstudy", slice(6, 11)),
         group("Millwall Dock", "heightstudy", slice(11, None)),
     ]
@@ -223,7 +226,7 @@ def run():
         return "V(" + ", ".join(str(round(a, 4)) for a in v) + ")"
 
     groups = directory()
-    assert len(groups) == 40
+    assert len(groups) == 42
     for label, cam in groups:
         assert len(cam)
         rows.append("    (" + q(label) + ", [")

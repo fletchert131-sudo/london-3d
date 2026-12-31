@@ -92,6 +92,10 @@ GROUPS = [
     "lexham",
     "adam",
     "heightstudy",
+    "bailey",
+    "sessions",
+    "abbots",
+    "crossings",
 ]
 BATCH = 1900000
 

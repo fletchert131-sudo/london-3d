@@ -6,10 +6,11 @@ Tests/CityAtlas.md for the sources and the deliberately simplified features.
 """
 
 from itertools import pairwise
-from math import atan, cos, pi, sin, sqrt
+from math import atan2, atan, cos, pi, sin, sqrt
 
 import mesh
 from bank_forms import Frame
+import embankment
 from bank_street import signal
 from fleet_roads import stop_post
 from fulham import Frame as View
@@ -40,8 +41,25 @@ def grade(y):
     # A shallow camber over the river. Retain the walk below the northern end.
     if y < -142:
         return lerp(y, [(-175.29, 0.212), (-161, 1.04), (-142, 1.903)])
-    if y > 94:
-        return lerp(y, [(94, 2.453), (126, 2.14), (140, 1.53), (164, 0.228)])
+    # The flat street model has no excavated cutting at the northern end.
+    # Lift the north spans to preserve the real stacked pedestrian, cycle,
+    # vehicle and bridge routes, then meet the old junction on its datum.
+    if y >= 90:
+        return lerp(
+            y,
+            [
+                (90, 5.603),
+                (109, 5.722),
+                (123, 5.62),
+                (127, 5.39),
+                (132, 4.821),
+                (158, 0.76),
+                (164, 0.228),
+            ],
+        )
+    if y >= -14:
+        t = (y + 14) / 104
+        return 3.884 + 1.719 * t * t * (2.66 - 1.66 * t)
     return 3.884 - 0.000121 * (y + 14) ** 2
 
 
@@ -192,6 +210,11 @@ def carriageways():
             105,
             110,
             116,
+            90,
+            109,
+            123,
+            127,
+            158,
             122,
             128,
             132,
@@ -366,7 +389,9 @@ def carriageways():
 def ribs():
     # The iron rib pairs share the stone springings. Nine parallel sections
     # are sampled on the ellipse, more closely at its steeper ends.
-    for span, (a, b) in enumerate(pairwise(BEARINGS)):
+    # On the reclaimed north foreshore the road box cuts behind the
+    # ironwork. End the exposed arch on the river side of Paul's Walk.
+    for span, (a, b) in enumerate(pairwise((*BEARINGS[:-1], 112.02))):
         run = 0.5 * (b - a) - 2.07
         y = 0.5 * (a + b)
         arch = grade(y) - 1.71
@@ -618,6 +643,21 @@ def balustrade():
                         STONE,
                     )
             lamp(curb(x, (a + b) * 0.5, 0.261, 0))
+    # The west coping curves out beyond the fourth pier. Align each
+    # stone with its tangent, including across the flared abutment.
+    for a, b in [(89.21, 109), (109, 125), (125, 128.92)]:
+        n = round((b - a) / 0.708)
+        for j in range(n):
+            y = a + (b - a) * j / n
+            v = a + (b - a) * (j + 1) / n
+            x = west(y)
+            w = sqrt((west(v) - x) ** 2 + (v - y) ** 2)
+            f = curb(x, y, 0.293, atan2(v - y, west(v) - x))
+            f.block(0, 0, 0, 0.159, 0.282, 1.014, STONE)
+            f.block(0, 0, 0.411, 0.227, 0.313, 0.215, STONE)
+            f.rail((0.033, 0, 0.59), (w * 0.5, 0, 0.903), 0.112, STONE)
+            f.rail((w * 0.5, 0, 0.903), (w - 0.033, 0, 0.59), 0.112, STONE)
+    lamp(curb(west(109), 109, 0.295, 0))
     for y in (-147, 129):
         for s in (-1, 1):
             x = west(y) if s < 0 else EAST
@@ -633,6 +673,7 @@ def run():
     for y in PIERS:
         pier(y)
     balustrade()
+    embankment.lower(F, grade, west, EAST)
 
 
 CAMERAS = [
@@ -669,3 +710,17 @@ CAMERAS = [
         54,
     ),
 ]
+
+CAMERAS.extend(
+    [
+        VIEW.view("Blackfriars Underpass", (-53, 120.55, 1.958), (-3, 120.4, 2.19), 55),
+        VIEW.view(
+            "Cycleway below the bridge", (12, 125.1, 1.909), (-31, 124.38, 1.93), 58
+        ),
+        VIEW.view("Paul’s Walk", (-33, 101.59, 1.997), (11, 102.59, 1.82), 54),
+        VIEW.view(
+            "Victoria Embankment slip", (-121, 127.29, 2.23), (-64, 136.82, 1.97), 58
+        ),
+        VIEW.view("The north abutment", (-63, 73, 21), (-12, 111, 1.86), 57),
+    ]
+)

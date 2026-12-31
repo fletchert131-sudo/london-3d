@@ -94,7 +94,6 @@ def run():
     ):
         pool(x - 1.46 * cos(a), y - 1.46 * sin(a), 1, 247, 0.88)
     lamps = crossings = stops = signals = 0
-    used = set()
     for (k, x, y, u), j in zip(centres, nearest):
         if sh.contains_xy(mask, x, y):
             continue
@@ -187,11 +186,9 @@ def run():
                     mat,
                 )
             signals += 1
-        elif k == "crossing" and diff < 0.56 and w >= 2.15:
-            cell = (round(x / 3), round(y / 3))
-            if cell in used:
-                continue
-            used.add(cell)
+        elif k == "crossing" and (x, y) == SIGNAL_CROSSING:
+            # Keep Kiln Theatre's manually positioned pair of hooded signals,
+            # road studs and pads together. All other sites use crossings.py.
             crossings += 1
             for sign in (-1, 1):
                 f.face(
@@ -201,43 +198,14 @@ def run():
                     (-1.56, (w + 0.87) * sign, 0.166),
                     109,
                 )
-                # Kiln Theatre keeps the mapped studs and tactile pads. Its
-                # two hooded signals and opposing stop bars follow the taper.
-                if (
-                    u in ("traffic_signals", "pelican", "toucan")
-                    and (x, y) != SIGNAL_CROSSING
-                ):
+                for r in range(-int(w / 0.71), int(w / 0.71) + 1):
                     f.face(
-                        (sign * 2.46, 0, 0.169),
-                        (sign * 2.69, 0, 0.169),
-                        (sign * 2.69, sign * w, 0.169),
-                        (sign * 2.46, sign * w, 0.169),
+                        (sign * 1.69, r * 0.71 - 0.063, 0.161),
+                        (sign * 1.825, r * 0.71 - 0.063, 0.161),
+                        (sign * 1.825, r * 0.71 + 0.063, 0.161),
+                        (sign * 1.69, r * 0.71 + 0.063, 0.161),
                         107,
                     )
-            if u == "zebra":
-                for r in range(-int(w / 0.94), int(w / 0.94) + 1):
-                    f.face(
-                        (-1.8, r * 0.94 - 0.221, 0.163),
-                        (1.8, r * 0.94 - 0.221, 0.163),
-                        (1.8, r * 0.94 + 0.221, 0.163),
-                        (-1.8, r * 0.94 + 0.221, 0.163),
-                        107,
-                    )
-                for s in (-1, 1):
-                    f.block(-1.68 * s, (w + 0.47) * s, 0.09, 0.089, 0.089, 2.31, 124)
-                    f.ball(
-                        -1.68 * s, (w + 0.47) * s, 2.5, 0.125, 0.125, 0.125, 127, 6, 3
-                    )
-            elif principal:
-                for s in (-1, 1):
-                    for r in range(-int(w / 0.71), int(w / 0.71) + 1):
-                        f.face(
-                            (s * 1.69, r * 0.71 - 0.063, 0.161),
-                            (s * 1.825, r * 0.71 - 0.063, 0.161),
-                            (s * 1.825, r * 0.71 + 0.063, 0.161),
-                            (s * 1.69, r * 0.71 + 0.063, 0.161),
-                            107,
-                        )
     for g, w, k, n in records:
         if k not in MAIN:
             continue
