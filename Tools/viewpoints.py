@@ -53,6 +53,7 @@ def directory():
             slice(5, None),
             *group("", "wardian")[1],
             *group("", "quayside")[1],
+            *group("", "bankquay")[1],
         ),
         group("The O2", "dome"),
         group("Royal Naval College", "greenwich", [0, 1, 2, 3, 7]),

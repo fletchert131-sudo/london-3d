@@ -51,6 +51,7 @@ GROUPS = [
     "electric",
     "stevenage",
     "fulhamstreets",
+    "bankquay",
 ]
 BATCH = 1900000
 

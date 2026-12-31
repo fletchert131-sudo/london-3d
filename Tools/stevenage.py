@@ -624,3 +624,6 @@ def run():
     for uid in (98, 99, 100, 101):
         villas(records[uid])
     garden_wall()
+    from matchday import fittings
+
+    fittings()

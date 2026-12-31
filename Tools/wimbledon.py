@@ -68,6 +68,12 @@ for small in [TWO, THREE]:
     CLEARANCE = CLEARANCE.union(Polygon([small.p(*modest_outline(i, small is TWO))[:2] for i in range(24)]))
 
 
+# This paved patio is open to the sky, so the building layer alone
+# cannot keep procedural trees from growing through the parasols.
+PATIO = [(34.21, -90.47), (48.38, -90.47), (48.38, -61.12), (34.21, -61.12)]
+CLEARANCE = CLEARANCE.union(Polygon([CENTRE.p(*p)[:2] for p in PATIO]))
+
+
 GREEN, CHALK, NET, IVY, BENCH, IRON = 183, 107, 14, 141, 180, 124
 CHAIR, LINING, RAIL, BRASS, LAMP, WHITE = 224, 181, 152, 119, 123, 172
 GLASS, STEEL, GLAZE, BRICK, IVORY = 121, 232, 230, 139, 128
@@ -85,8 +91,9 @@ CAMERAS = [
     camera(CENTRE, "Umpire’s chair", (-3.56, 4.67, 1.97), (-8.4, -0.31, 1.8), 52),
     camera(CENTRE, "Centre Court clock", (5.3, 7.4, 2.23), (5.9, 19.4, 2.25), 56),
     camera(CENTRE, "Centre Court roof", (5.6, 4.9, 10.3), (-1, 32, 18), 59),
-    camera(CENTRE, "The All England Club", (-24, -66, 3.1), (-4, -46, 8), 58),
+    camera(CENTRE, "The All England Club", (-24, -59, 2.14), (-9.5, -44, 6.8), 58),
     camera(ONE, "No. 1 Court", (23, -22, 13.6), (0, 3, 4.61), 57),
+    camera(CENTRE, "The outside courts", (57, -112, 34), (-1, -54, 3), 57),
 ]
 
 
@@ -520,7 +527,7 @@ def roof(f, shape, main):
         d = v ** (-0.2)
         return x * d, y * d, z
 
-    paint = 225 if main else LINING
+    paint = LINING if main else 169
     for j, b in enumerate(shape):
         a = shape[j - 1]
         n = max(1, round(hypot(a[0] - b[0], a[1] - b[1]) / 4.12))
@@ -549,7 +556,33 @@ def roof(f, shape, main):
                     left[i + 1],
                     paint if i < 3 else LINING if i == 3 else 152,
                 )
-            f.rail(left[0], left[1], 0.131, LINING)
+
+            # Fold the standing seams across the hip of the fixed roof. The
+            # original grey tiles made this olive sheet metal look like masonry.
+            def fold(i, v, left=left, right=right):
+                return tuple((1 - v) * l + v * r for l, r in zip(left[i], right[i]))
+
+            for r in range(5 if main else 3):
+                for i in range(2):
+                    f.rail(
+                        fold(i, r / (5 if main else 3)),
+                        fold(i + 1, r / (5 if main else 3)),
+                        0.091 if r == 0 else 0.048,
+                        GREEN if main else LINING,
+                    )
+            rolled(f, left[0], right[0], 0.206, LINING)
+            rolled(f, left[1], right[1], 0.154, GREEN)
+            # Raised inspection covers on the long side pitches and lead
+            # flashings at the accessible edge of the tracks.
+            if main and j in (0, 8, 14) and k % 3 == 1:
+                u, v = fold(0, 0.5), fold(1, 0.5)
+                x, y, z = [a0 * 0.63 + b0 * 0.37 for a0, b0 in zip(u, v)]
+                angle = atan2(v[1] - u[1], v[0] - u[0])
+                deck = f.child(x, y, angle)
+                deck.block(0, 0, z - 0.22, 1.38, 0.826, 0.478, GREEN)
+                deck.block(0, 0, z + 0.242, 1.44, 0.872, 0.097, 175)
+                for t in (-1, 1):
+                    deck.block(t * 0.324, 0, z + 0.336, 0.512, 0.673, 0.036, 179)
             rolled(f, left[3], right[3], 0.169, RAIL)
             rolled(f, left[4], right[4], 0.204, STEEL)
             if (k + j) % 3 == 0:
@@ -569,6 +602,9 @@ def roof(f, shape, main):
         x = s * span * 0.5
         f.block(x, 6.12, 17.59, 1.17, 75.11, 1.19, LINING)
         f.block(x, 6.12, 18.77, 0.318, 75.11, 0.32, STEEL)
+        f.block(x + s * 0.614, 6.12, 18.694, 0.168, 75.17, 0.258, GREEN)
+        for i in range(28):
+            f.block(x, -30.21 + i * 2.062, 18.741, 0.984, 0.156, 0.128, 175)
         for y in [-24, -8, 8, 24, 40]:
             f.block(x, y, 16.14, 0.84, 0.99, 1.59, STEEL)
 
@@ -662,6 +698,7 @@ def run():
         envelope(f, main)
     western_terraces()
     green_roofs()
+    grounds()
 
 
 # District roof edges expressed in Centre Court's local grid. Existing wall
@@ -895,3 +932,328 @@ def green_roofs():
     rooflight(g, 86.98, 88.148, 10.36, 2.521, 6.568)
     for y in [61.574, 70.13, 98.628]:
         g.block(86.988, y, 10.332, 2.181, 2.135, 0.345, 175)
+
+
+def west_links(f):
+    # The two timber-sided walkways cross above the passage. Both spring
+    # from the dining terrace level. Leave the pavement underneath open.
+    for y, end in ((-25.33, -53.41), (-5.34, -55.21)):
+        g = f.child((end - 63.75) / 2, y)
+        width = end + 63.75
+        g.block(0, 0, 6.566, width, 2.804, 0.417, GREEN)
+        g.block(0, 0, 6.957, width, 2.647, 0.08, BENCH)
+        for sign in (-1, 1):
+            v = 1.357 * sign
+            g.block(0, v, 6.373, width, 0.179, 0.347, BENCH)
+            g.block(0, v, 8.082, width, 0.119, 0.097, BENCH)
+            n = round(width / 1.29)
+            for i in range(n + 1):
+                g.block(width * (i / n - 0.5), v, 6.69, 0.076, 0.073, 1.453, GREEN)
+            for j in range(4):
+                g.block(0, v, 7.038 + 0.255 * j, width, 0.049, 0.052, STEEL)
+            g.block(sign * 0.421 * width, 0, 6.339, 0.133, 2.026, 0.137, LAMP)
+
+
+def bed(f, x, y, w, d=0.78, z=0.106, flowers=True):
+    f.block(x, y, z, w, d, 0.458, BENCH)
+    f.block(x, y, z + 0.414, w + 0.07, d + 0.063, 0.099, GREEN)
+    n = max(1, round(w / 0.643))
+    for j in range(n):
+        u = x - w * 0.5 + (j + 0.5) * w / n
+        v = y + 0.057 * sin(j * 3.11 + x)
+        h = z + 0.89 + 0.106 * sin(j * 2.793 + y)
+        f.lathe(u, v, [(z + 0.48, 0.237), (h - 0.16, 0.442), (h, 0.263)], IVY if j % 3 else 194, 6)
+        if flowers:
+            for k in range(3):
+                a = k * tau / 3 + j
+                f.lathe(
+                    u + 0.22 * cos(a),
+                    v + 0.22 * sin(a),
+                    [(h - 0.1, 0.062), (h + 0.052 + 0.063 * cos(j + k), 0.122)],
+                    (45, 46, IVORY)[(k + j // 3) % 3],
+                    5,
+                )
+
+
+def tea(f, x, y, radius, rotation=0):
+    # Umbrella seam battens meet at the cap. A pedestal table and four
+    # slatted chairs sit below, with two taller parasols in the courtyard.
+    g = f.child(x, y, rotation)
+    if radius:
+        g.lathe(0, 0, [(0.098, 0.213), (0.18, 0.237), (0.216, 0.066), (3.78, 0.043)], BENCH, 8)
+        g.lathe(0, 0, [(2.44, radius), (2.563, radius), (3.604, 0.482), (3.683, 0.136)], 222, 12)
+        for i in range(12):
+            a = i * tau / 12
+            g.rail((0, 0, 3.706), (radius * cos(a), radius * sin(a), 2.56), 0.043, WHITE)
+    g.lathe(0, 0, [(0.142, 0.278), (0.27, 0.083), (0.822, 0.063)], GREEN, 7)
+    g.lathe(0, 0, [(0.817, 0.593), (0.885, 0.591)], 182, 12)
+    for j in range(4):
+        a = j * pi / 2
+        h = g.child(0.91 * cos(a), 0.91 * sin(a), a)
+        for k in (-1, 1):
+            h.block(k * 0.19, 0, 0.146, 0.046, 0.407, 0.414, GREEN)
+        h.block(0, 0, 0.542, 0.42, 0.431, 0.064, BENCH)
+        h.block(0.197, 0, 0.581, 0.054, 0.422, 0.416, BENCH)
+
+
+def pavilion(f):
+    # The courtyard facing the east side of Court 7. The tapered service
+    # range and its northern return are the retained district shell.
+    plan = [
+        (51.1, -63.82),
+        (51.04, -130.74),
+        (52.56, -130.74),
+        (75.52, -74.27),
+        (75.53, -69.16),
+        (78.42, -69.16),
+        (78.44, -55.56),
+        (59.82, -55.52),
+        (59.8, -63.85),
+    ]
+    roof_plate(f, plan, 4.758, 4.986, LINING, BENCH)
+    for i, j in ((0, 1), (6, 7), (7, 8)):
+        a, b = plan[i], plan[j]
+        glazing(f, a, b, 0.39, 3.189)
+        g, width = edge(f, a, b)
+        g.block(0, -0.16, 3.654, width, 0.49, 0.677, BENCH)
+        g.block(0, -0.131, 4.356, width, 0.519, 0.344, GREEN)
+    # The timber arcade wraps three sides of the open garden, with a
+    # glazed lean-to fixed to the longer, windowed block.
+    f.block(42.631, -76.12, 0.091, 21.09, 38.331, 0.059, 111)
+    f.block(33.86, -76.078, 3.703, 3.56, 38.106, 0.372, BENCH)
+    f.block(33.86, -76.078, 4.04, 3.364, 37.914, 0.126, LINING)
+    for side in [-1, 1]:
+        y = -76.078 + side * 17.441
+        f.block(43.413, y, 3.709, 15.749, 3.224, 0.373, BENCH)
+        f.block(43.433, y, 4.044, 15.647, 3.026, 0.114, LINING)
+        for i in range(4):
+            f.block(35.393 + 4.111 * i, y, 0.138, 0.187, 0.194, 3.584, BENCH)
+        for i in range(16):
+            f.block(35.926 + i * 0.99, y, 4.106, 0.047, 3.061, 0.089, GREEN)
+        bed(f, 41.367, y - side * 2.122, 8.54, z=0.158)
+    for i in range(11):
+        y = -94.63 + 3.707 * i
+        f.block(32.476, y, 0.109, 0.234, 0.251, 3.637, BENCH)
+        f.block(32.476, y, 0.127, 0.337, 0.354, 0.41, 173)
+        f.block(34.174, y, 3.514, 2.687, 0.106, 0.206, GREEN)
+        f.block(33.141, y, 3.497, 0.714, 0.14, 0.057, LAMP)
+    for i in range(23):
+        y = -91.51 + i * 1.392
+        f.face(
+            (47.77, y, 3.201), (51.18, y, 3.964), (51.18, y + 1.392, 3.964), (47.77, y + 1.392, 3.201), 191
+        )
+        f.rail((47.77, y, 3.21), (51.18, y, 3.974), 0.097, BENCH)
+    f.block(47.796, -75.515, 3.069, 0.144, 32.173, 0.213, BENCH)
+    for i in range(7):
+        f.block(47.796, -90.824 + i * 5.122, 0.118, 0.113, 0.123, 3.05, GREEN)
+    for i in (-1, 1):
+        y = -76.14 + i * 7.33
+        tea(f, 41.617, y, 5.147, i * 0.172)
+        for j in range(6):
+            a = tau * j / 6
+            tea(f, 41.617 + 3.12 * cos(a), y + 3.12 * sin(a), 0, a)
+    for i in range(3):
+        bed(f, 38.232 + i * 3.262, -76.11, 3.017, z=0.158)
+    # Fans and service screens sit over the solid part, clear of the patio.
+    for k in range(4):
+        condenser(f, 58.7, -99.14 + k * 2.8, 5.021)
+    for x in (57.32, 60.08):
+        f.block(x, -94.93, 4.97, 0.156, 11.39, 0.923, GREEN)
+    rooflight(f, 65.1, -68.82, 4.982, 2.316, 11.107)
+    for i in range(4):
+        bed(f, 65.133 + 3.21 * i, -56.991, 2.943, z=4.978)
+
+
+# Mapped lawn centres in Centre Court’s frame. The underlying stripe, mesh
+# and court surround stay in district.sporting, including their slight skew.
+OUTSIDE = [
+    (4, -52.926, -78.895, -0.688),
+    (5, -28.937, -78.972, 0.053),
+    (6, -5.869, -79.189, -0.219),
+    (7, 18.716, -79.166, -0.606),
+    (8, -53.181, -117.774, -0.426),
+    (9, -29.093, -117.918, -0.952),
+    (10, -6.075, -118.041, -0.35),
+    (11, 18.399, -118.045, -0.511),
+    (14, -42.298, 90.564, -0.09),
+    (15, -12.91, 90.494, -0.056),
+    (16, 16.878, 88.392, -0.578),
+    (17, 46.76, 88.282, -0.427),
+]
+
+
+def bleachers(g, rows):
+    for y in (-11.83, 11.83):
+        g.block(rows * 0.369 + 8.33, y, 0.093, rows * 0.739, 0.126, 0.587, GREEN)
+    for i in range(rows):
+        x, z = 8.647 + i * 0.739, 0.158 + i * 0.327
+        # Open central aisle, two flights of folding seats.
+        for sign in (-1, 1):
+            y = 6.196 * sign
+            g.block(x, y, z - 0.057, 0.741, 10.966, 0.163, 173)
+            g.block(x + 0.327, y, z, 0.082, 11.037, 0.474, GREEN)
+            for j in range(20):
+                v = (j - 9.5) * 0.532 + y
+                a, b = v - 0.239, v + 0.239
+                g.face(
+                    (x - 0.198, a, z + 0.438),
+                    (x - 0.198, b, z + 0.438),
+                    (x + 0.213, b, z + 0.449),
+                    (x + 0.213, a, z + 0.449),
+                    GREEN,
+                )
+                g.face(
+                    (x + 0.213, a, z + 0.415),
+                    (x + 0.213, b, z + 0.415),
+                    (x + 0.32, b, z + 0.829),
+                    (x + 0.32, a, z + 0.829),
+                    GREEN,
+                )
+            g.block(x + 0.224, y, z + 0.381, 0.143, 10.69, 0.094, LINING)
+        for sign in (-1, 1):
+            g.block(x + sign * 0.184, 0, z - 0.082, 0.367, 1.374, 0.17 + sign * 0.082, WHITE)
+    x = 8.321 + rows * 0.739
+    z = 0.197 + rows * 0.327
+    g.block(x, 0, 0.091, 0.136, 23.708, z - 0.091, LINING)
+    for j in range(13):
+        g.block(x, (j - 6) * 1.961, z - 0.06, 0.073, 0.074, 0.97, GREEN)
+    for rise in (0.374, 0.881):
+        g.block(x, 0, z + rise, 0.058, 23.61, 0.059, GREEN)
+
+
+def outer_courts(f):
+    for number, x, y, skew in OUTSIDE:
+        g = f.child(x, y, radians(skew), key=51680 + number)
+        for sign in (-1, 1):
+            h = g.child(0, 0, 0 if sign == 1 else pi)
+            # Slotted channel at the foot of each surround and a slender
+            # wire above it. Neither projects over the painted lawn.
+            slab(h, 8.243, 0, 0.152, 0.164, 34.162, 113)
+            h.block(8.091, 0, 1.168, 0.033, 34.126, 0.033, LINING)
+            for j in range(10):
+                h.block(8.089, (j - 4.5) * 3.762, 0.952, 0.045, 0.042, 0.234, GREEN)
+            h.block(0, 17.123, 1.527, 16.307, 0.143, 1.079, GREEN)
+            for j in range(5):
+                h.block(j * 4.005 - 8.01, 17.211, 0.099, 0.079, 0.086, 2.564, LINING)
+            h.block(0, 17.133, 2.603, 16.282, 0.163, 0.055, LINING)
+            h.block(0, 17.297, 1.161, 2.531, 0.144, 0.926, GREEN)
+            face(h.child(0, 0, pi), "COURT " + str(number), 0, -17.384, 1.446, 1.912, 0.312, IVORY)
+            # Folded covers, player benches and their raised feet.
+            h.limb((-7.747, 5.153, 0.416), (-7.747, 15.728, 0.416), 0.241, 0.22, 182, 8)
+            for j in (-1, 1):
+                h.block(7.486, 2.714 + 0.857 * j, 0.177, 0.399, 0.109, 0.443, WHITE)
+            h.block(7.48, 2.714, 0.604, 0.464, 2.143, 0.083, GREEN)
+            h.block(7.677, 2.714, 0.619, 0.078, 2.159, 0.439, GREEN)
+        # One score panel oriented towards the playing surface.
+        g.block(-5.634, 16.912, 0.617, 3.398, 0.219, 1.603, GREEN)
+        panel(g, -5.635, 16.779, 0.711, 3.138, 1.019, IRON)
+        face(g, "COURT " + str(number), -5.634, 16.76, 1.847, 1.333, 0.204, IVORY)
+        for j in (0, 1):
+            panel(g, -5.714, 16.753, 0.802 + j * 0.477, 2.823, 0.384, 178)
+            for k in range(3):
+                panel(g, -4.529 - 0.332 * k, 16.728, 0.833 + j * 0.477, 0.013, 0.313, GREEN)
+        if number >= 14:
+            for angle in (0, pi):
+                bleachers(g.child(0, 0, angle), 4)
+        elif number < 8:
+            bleachers(g, 2)
+        if number in (4, 5, 6, 7, 14, 15, 16, 17):
+            for sign in (-1, 1):
+                bed(g, 5.581 * sign, 17.565 if number <= 7 else -17.565, 3.632, 0.631)
+
+
+def east_gate(f):
+    # Low, light service lodge and green perimeter screenings on Church
+    # Road. Break at each access and leave the bus stop completely clear.
+    g = f.child(84.484, -36.785, radians(-13.71))
+    g.block(0, 0, 3.934, 6.846, 16.678, 0.247, GREEN)
+    for side in (-1, 1):
+        u = 3.423 * side
+        g.face((u, -8.342, 4.17), (u, 8.342, 4.17), (0, 8.342, 4.596), (0, -8.342, 4.596), 175)
+        for j in range(17):
+            y = j * 1.027 - 8.216
+            g.rail((u, y, 4.176), (0, y, 4.603), 0.071, STEEL)
+        glazing(g, (3.291 * side, -8.152 * side), (3.291 * side, 8.152 * side), 0.882, 2.327)
+        g.block(3.246 * side, 0, 0.079, 0.397, 16.332, 0.841, WHITE)
+    g.block(0, 0, 4.57, 0.226, 16.709, 0.113, WHITE)
+    for a, b in [
+        ((80.66, -74.13), (85.69, -54.02)),
+        ((87.73, -46.88), (92.27, -28.77)),
+        ((92.27, -28.77), (97.339, 7.174)),
+        ((98.145, 23.296), (98.548, 38.291)),
+        ((99.819, 47.861), (101.283, 103.32)),
+    ]:
+        edge_frame, length = edge(f, a, b)
+        count = round(length / 2.119)
+        edge_frame.block(0, 0, 0.071, length, 0.273, 0.416, 173)
+        edge_frame.block(0, 0, 0.468, length, 0.083, 1.181, GREEN)
+        edge_frame.block(0, 0, 1.619, length, 0.11, 0.079, LINING)
+        for i in range(count + 1):
+            t = (i / count - 0.5) * length
+            edge_frame.block(t, 0, 0.139, 0.111, 0.134, 1.617, GREEN)
+            edge_frame.block(t, 0, 1.729, 0.162, 0.162, 0.068, BRASS)
+        if length > 15:
+            for i in range(1, count, 2):
+                t = (i / count - 0.5) * length
+                bed(edge_frame, t, 0.665, 3.435, flowers=False)
+
+
+def media_front(f):
+    # Projecting metal fins, shadow gap between the upper floors and open
+    # planted ledge opposite Court 14. Keep the Media Centre's curved nose.
+    for i in range(2, 15):
+        a, b = MEDIA[i : i + 2]
+        g, w = edge(f, a, b)
+        glazing(f, a, b, 5.666, 3.298)
+        n = max(1, round(w / 0.582))
+        for z, height in ((4.107, 1.56), (8.759, 0.914), (12.642, 0.918)):
+            g.block(0, -0.164, z, w + 0.028, 0.358, height - 0.104, GREEN)
+            for j in range(n):
+                g.block(w * ((j + 0.5) / n - 0.5), -0.373, z, 0.093, 0.334, height, LINING)
+        if w > 18:
+            for j in range(8):
+                bed(g, (j - 3.5) * 5.135, -0.275, 3.973, 0.54, 9.243, False)
+
+
+def grounds():
+    from mesh import cap
+
+    f = CENTRE.child(0, 0, key=51676)
+    # Link the lawns with paved aprons below all mapped paths and service
+    # lanes. The intervals at the gates follow the bends of Church Road.
+    apron = [
+        (-107.62, -48.176),
+        (-65.778, -51.691),
+        (-66.451, -137.884),
+        (49.964, -137.762),
+        (81.03, -74.734),
+        (92.717, -28.91),
+        (98.775, 17.21),
+        (101.684, 104.881),
+        (80.527, 115.531),
+        (33.612, 116.337),
+        (-58.732, 126.292),
+        (-79.2, 125.82),
+        (-79.263, 70.884),
+        (-106.184, 66.882),
+    ]
+    cap([[f.p(x, y, 0.084) for x, y in apron]], 105, f.key)
+    # Narrow bands of darker setts mark the standings along the outer courts.
+    for x, y, w, d in (
+        (-17.1, -57.66, 93.04, 4.043),
+        (-13.304, 69.672, 86.761, 1.873),
+        (33.744, 68.429, 58.782, 1.593),
+        (-59.468, 4.182, 6.688, 81.369),
+    ):
+        slab(f, x, y, 0.097, w, d, 111)
+    for x in (-53, -29, -6, 18.7):
+        for side in (-1, 1):
+            u = x + side * 3.811
+            slab(f, u, -57.66, 0.118, 0.059, 4.013, 106)
+            slab(f, u, -55.632, 0.119, 7.463, 0.073, 106)
+            slab(f, u, -59.654, 0.121, 0.481, 0.218, 113)
+    west_links(f)
+    pavilion(f)
+    outer_courts(f)
+    media_front(f)
+    east_gate(f)

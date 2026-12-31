@@ -89,8 +89,10 @@ def verify():
         "wardian",
         "vauxhall",
         "quayside",
+        "bankquay",
         "electric",
         "stevenage",
+        "fulham",
         "localities",
     ):
         checked = 0

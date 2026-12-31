@@ -38,6 +38,7 @@ LANDMARKS = (
     "quayside",
     "electric",
     "stevenage",
+    "bankquay",
 )
 
 
@@ -379,9 +380,13 @@ def surface():
                 )
             elif land.intersects(tile):
                 fill(land.intersection(tile), 0, 1, 59500)
+    pond = next(clean(r) for i, r, _, _ in data()["water"] if i == 21905)
     for p, z, key in ((river, -5.76, 59499), (docks, -1.39, 59201)):
-        fill(p, z, 2, key)
+        # Barnes Pond has a low timber shore, unlike the deep quays.
+        # Keep its mapped island and water outline in the same mesh.
         for section in pieces(p):
+            level = -0.235 if section.equals(pond) else z
+            cap(plan(section, level), 2, key)
             for ring in (section.exterior, *section.interiors):
                 coords = list(ring.coords)
                 for a, b in zip(coords, coords[1:]):
@@ -393,7 +398,7 @@ def surface():
                         < 0.03
                     ):
                         continue
-                    quad((*a, z - 0.2), (*b, z - 0.2), (*b, 0), (*a, 0), 18, 59004)
+                    quad((*a, level - 0.2), (*b, level - 0.2), (*b, 0), (*a, 0), 18, 59004)
     sh.prepare(river)
     sh.prepare(docks)
     for i, r, k, n in data()["parks"]:
@@ -549,6 +554,12 @@ def streets():
             if k == "unclassified"
             else 0
         )
+        if uid == 969575645:
+            # This spur stops at the Cottage wall. Recess its southern end
+            # by the renderer's end cap and 0.60 m of clear apron.
+            nx, ny = normal(p[0], p[1])
+            trim = min(0.86 * w, 1.88) + 0.6
+            p = [(p[0][0] + ny * trim, p[0][1] - nx * trim), *p[1:]]
         if uid == 925615272:
             # Fit the St George Wharf service loop beside the glazed drum.
             # The default four-metre band clips the columns on the west arc.

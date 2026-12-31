@@ -3,7 +3,7 @@
 from math import acos, atan2, cos, pi, sin
 
 from lettering import letters
-from mesh import beam, box, quad, shaft, tri
+from mesh import beam, box, cap, quad, shaft, tri
 from shapely.geometry import Polygon
 
 EXCLUDE = {
@@ -95,6 +95,7 @@ CAMERAS = [
     GROUND.view("The Cottage", (35, -54, 6), (41, -65.95, 5.6), 45),
     GROUND.view("Stevenage Road", (77, -49, 1.8), (61, -19, 5), 53),
     GROUND.view("Fulham Pier", (-70, -24, 1.95), (-68, 1, 3), 65),
+    GROUND.view("The turnstiles", (75, -82, 1.92), (63, -65, 3.3), 52),
 ]
 
 
@@ -293,12 +294,24 @@ def end_stand(side):
     terraces(f, 56.57, 0.72, 72.3, 33, 0.785, 0.346, 6, pattern=seat)
     if side > 0:
         # The older, darker rear extension is unique to the Hammersmith End.
-        f.b(0, 87.94, 0.23, 72.8, 12.66, 9.02, STEEL)
+        # Recess the lower wall behind service way 785812852. The upper
+        # extension spans the lane and retains its original roof and fascia.
+        f.b(0, 86.19, 0.13, 72.8, 9.16, 4.59, STEEL)
+        f.b(0, 87.94, 4.71, 72.8, 12.66, 4.54, STEEL)
+        for j in range(-7, 8):
+            x = j * 4.76
+            f.b(x, 90.83, 0.14, 0.21, 0.26, 4.58, IRON)
+            f.b(x, 92.49, 4.54, 0.202, 3.48, 0.284, STEEL)
+            f.b(x, 92.11, 4.47, 1.32, 0.178, 0.088, 128)
+            if j % 3 == 0:
+                f.wall(x + 2.39, 90.788, 0.17, 3.88, 3.16, 122)
+                for i in range(1, 19):
+                    f.wall(x + 2.39, 90.806, 0.17 + i * 0.169, 3.88, 0.03, IRON)
         f.plate((-37, 82.4, 15.28), (37, 82.4, 15.28), (37, 95.44, 10.22), (-37, 95.44, 10.22), 19)
-        f.b(0, 94.29, 1.47, 73.86, 0.28, 8.93, ALLOY)
+        f.b(0, 94.29, 4.56, 73.86, 0.28, 5.84, ALLOY)
         for i in range(-15, 16):
             x = i * 2.38
-            f.b(x, 94.55, 1.4, 0.142, 0.17, 9.09, STEEL)
+            f.b(x, 94.55, 4.49, 0.142, 0.17, 6.0, STEEL)
             f.bar((x, 82.41, 15.34), (x, 95.42, 10.29), 0.084, IRON)
     else:
         f.b(2.71, 86.66, 0.19, 77.71, 11.68, 12.51, STEEL)
@@ -367,7 +380,9 @@ def promenade(f):
         u = -94 + 3 * j
         v = u + 3
         a, b = river(u), river(v)
-        f.plate((u, 48, 0.231), (u, a, 0.231), (v, b, 0.231), (v, 48, 0.231), 106)
+        # The northern turning head lies beside the quay, outside its paving.
+        inset = 52.28 if v > 82 else 48
+        f.plate((u, inset, 0.231), (u, a, 0.231), (v, b, 0.231), (v, inset, 0.231), 106)
         f.plate((u, a, -6.34), (v, b, -6.34), (v, b, 0.23), (u, a, 0.23), 18)
         f.bar((u, a + 0.05, 0.08), (v, b + 0.05, 0.08), 0.31, 240)
         for q in range(4):
@@ -545,19 +560,25 @@ def riverside():
 
 
 def arch(f, x, y, z, w, h, m):
-    for j in range(12):
-        a = j * pi / 12
-        b = (j + 1) * pi / 12
-        u = x + w * 0.5 * cos(a)
-        v = x + w * 0.5 * cos(b)
-        f.plate((u, y, z - 0.08), (v, y, z - 0.08), (v, y, z + sin(b) * h), (u, y, z + sin(a) * h), m)
-        f.plate(
-            (u, y - 0.088, z + sin(a) * h),
-            (v, y - 0.088, z + sin(b) * h),
-            (x + (w / 2 + 0.17) * cos(b), y - 0.083, z + sin(b) * (h + 0.21)),
-            (x + (w / 2 + 0.17) * cos(a), y - 0.083, z + sin(a) * (h + 0.21)),
-            174,
-        )
+    # Splayed terracotta arch with a recessed underside and stone keystone.
+    units = 23 if z > 5 else 21
+
+    def edge(t, outer, depth):
+        step = 0.205 if outer else 0
+        return (x + (w / 2 + step) * cos(t), depth, z + (h + step) * sin(t))
+
+    for j in range(units):
+        a = j * pi / units
+        b = (j + 1) * pi / units
+        f.plate(edge(a, 0, y), edge(b, 0, y), (edge(b, 0, y)[0], y, z - 0.072),
+                (edge(a, 0, y)[0], y, z - 0.072), m)
+        key = j == units // 2
+        lip = -0.345 if key else -0.282
+        c, d = a + 0.002, b - 0.002
+        f.plate(edge(c, 0, lip), edge(d, 0, lip), edge(d, 1, lip), edge(c, 1, lip),
+                STONE if key else 174)
+        f.plate(edge(c, 0, lip), edge(c, 0, y), edge(d, 0, y), edge(d, 0, lip), RED)
+        f.plate(edge(c, 1, lip), edge(c, 1, 0), edge(d, 1, 0), edge(d, 1, lip), RED)
 
 
 def finial(f, u, w, h):
@@ -577,6 +598,8 @@ def finial(f, u, w, h):
 
 
 def stevenage():
+    from matchday import cartouche, panelled_door, turnstiles
+
     f = GROUND.at(61.08, 0, pi / 2, 70)
     f.b(0, 1.07, 0.1, 116.84, 2.14, 11.23, RED)
     for z, t, d, m in [
@@ -601,15 +624,18 @@ def stevenage():
         f.b(x, -0.161, 8.29, 3.42, 0.391, 0.17, STONE)
         if j % 3 == 0 and j != 0:
             f.b(x, -0.15, 3.59, 0.124, 0.174, 4.26, STONE)
-            for i in range(9):
-                w = 1.33 * max(0.18, (1 - ((i - 4) * 0.234) ** 2) ** 0.5)
-                f.wall(x, -0.27, 4.89 + i * 0.197, w, 0.201, STONE)
-            f.sign("FFC", x, -0.30, 5.48, 1.02, 0.42, 174)
+            cartouche(f.at(x, 0), j > 0)
         else:
             f.b(x, -0.068, 4.44, 3.25, 0.169, 2.94, 182)
             for i in range(3):
                 f.wall(x + (i - 1) * 0.98, -0.164, 4.7, 0.782, 2.34, 191 if i == 1 else 207)
-                f.b(x + (i - 1) * 0.98 - 0.441, -0.224, 4.64, 0.101, 0.164, 2.56, WHITE)
+                u = x + (i - 1) * 0.98
+                f.b(u, -0.213, 4.62, 0.048, 0.102, 2.48, WHITE)
+                f.b(u, -0.229, 6.51, 0.806, 0.093, 0.059, WHITE)
+                f.b(u, -0.236, 5.73, 0.806, 0.119, 0.084, WHITE)
+            for i in range(4):
+                f.b(x + (i - 1.5) * 0.98, -0.218, 4.64, 0.167, 0.357, 2.56, STONE)
+            f.b(x, -0.21, 7.22, 3.36, 0.45, 0.079, 175)
             for z in (4.48, 7.06):
                 f.b(x, -0.175, z, 3.21, 0.41, 0.165, STONE)
         doorway = j % 3 == 0 or abs(j) in [1, 7, 13]
@@ -633,11 +659,7 @@ def stevenage():
             f.b(x + s * (w * 0.5 + 0.09), -0.143, 0.14, 0.19, 0.278, 2.31, RED)
         f.b(x, -0.161, 2.33, w + 0.092, 0.186, 0.148, WHITE)
         if doorway:
-            for u in [-1, 0, 1]:
-                f.b(x + u * 0.76, -0.135, 0.15, 0.094, 0.19, 2.13, STEEL)
-            f.b(x, -0.204, 3.73, 3.34, 0.232, 0.61, WHITE)
-            label = {0: "MAIN ENTRANCE", -7: "TICKET OFFICE", 7: "TICKET ENQUIRIES"}.get(j, str(24 + j))
-            f.sign(label, x, -0.339, 3.891, min(len(label) * 0.236, 3.13), 0.295, BLACK)
+            panelled_door(f.at(x, 0), j)
         else:
             f.b(x, -0.15, 1.26, 2.78, 0.376, 0.19, STONE)
             f.wall(x + 0.914, -0.12, 0.209, 0.41, 0.913, IRON)
@@ -645,21 +667,7 @@ def stevenage():
             shaft(*f.p(x - 1.84, -0.394, 0.25), 10.21, 0.088, STEEL, f.k, 8)
     for x, w, h in [(0, 12.64, 3.54), (-34.56, 8.39, 2.43), (34.56, 8.39, 2.43)]:
         finial(f, x, w, h)
-    # Separate rows of turnstiles splay towards the changing road edge.
-    for s, n in [(-1, 9), (1, 8)]:
-        g = f.at(s * 70.81, -2.96 if s < 0 else -0.17, 0.185 if s < 0 else -0.011)
-        g.b(0, 0.765, 0.096, 24.56, 1.51, 3.71, RED)
-        g.b(0, 0.34, 3.78, 24.95, 1.05, 0.291, STONE)
-        g.b(0, 0.08, 4.04, 7.54, 0.47, 0.92, RED)
-        g.b(0, -0.19, 4.08, 7.26, 0.18, 0.72, WHITE)
-        g.sign("HOME SUPPORTERS ONLY", 0, -0.302, 4.246, 6.61, 0.39, BLACK)
-        for i in range(n):
-            x = (i + 0.5 - n * 0.5) * (24.53 / n)
-            g.wall(x, -0.053, 0.178, 1.17, 2.49, BLACK)
-            for a in (-1, 1):
-                g.b(x + a * 0.483, -0.13, 0.18, 0.168, 0.252, 2.52, WHITE)
-            g.b(x, -0.183, 2.61, 1.72, 0.211, 0.46, WHITE)
-            g.sign(str(i + (1 if s < 0 else 40)), x, -0.305, 2.713, 0.44, 0.23, BLACK)
+    turnstiles(f)
 
 
 def haynes():
@@ -788,7 +796,13 @@ def perimeter(f, w, d, name, accent):
 
 
 def run():
-    GROUND.flat(0, 0, 0.166, 118, 183, 111)
+    # Keep the grass foundation inside the two service roads at the ends.
+    turf = [
+        (-59, -91.5), (36.5, -91.5), (36.5, -85.37), (59, -85.37),
+        (59, 87.12), (49, 90.0), (-47, 90.0), (-47, 81.2),
+        (-52.28, 81.2), (-52.28, 91.5), (-59, 91.5),
+    ]
+    cap([[GROUND.p(x, y, 0.166) for x, y in turf]], 111, GROUND.k)
     pitch(GROUND, 65, 100)
     for s in (-1, 1):
         end_stand(s)

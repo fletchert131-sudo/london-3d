@@ -94,6 +94,7 @@ def mouth(pts, axis, length, finlay):
     cross = atan2(tangent[1], tangent[0])
     # Each kerb return is tangent to both approaches. Keep road paint on
     # the carriageway side of the stone lip, including at the fillets.
+    ends = []
     for side in [-1, 1]:
         radius = 1.79 if finlay else 1.44
 
@@ -125,6 +126,9 @@ def mouth(pts, axis, length, finlay):
             )
             g = f.at(*(along - n * offset + tangent * side * 2.04), cross)
             g.flat(0, 0, 0.155, 4.08, 0.088, YELLOW)
+            ends.append(
+                (g.p(side * 2.04, -0.044, 0.155), g.p(side * 2.04, 0.044, 0.155))
+            )
         edge(f, centre[0], side, length)
         # Give way on the outbound half only. A lighter broken line spans
         # the receiving half of the junction.
@@ -144,6 +148,7 @@ def mouth(pts, axis, length, finlay):
                 )
     for j in range(4 if finlay else 1):
         f.flat((HALF + 0.722) / n[0] + 0.979 + j * 3.36, 0, 0.155, 1.958, 0.101, PAINT)
+    return ends
 
 
 def cottage_gable():
@@ -186,5 +191,8 @@ def run():
         if uid in (15221138, 3997470, 3997471)
     }
     main = roads[15221138]
-    mouth(roads[3997470], main[1:3], 131, True)
-    mouth(roads[3997471], main[3:5], 139, False)
+    south = mouth(roads[3997470], main[1:3], 131, True)
+    north = mouth(roads[3997471], main[3:5], 139, False)
+    from matchday import paint
+
+    paint(south + north)

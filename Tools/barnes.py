@@ -7,6 +7,7 @@ from brockwell import bench, ringed, roof, stack
 from chelsea import plane
 from fulham import Frame
 from mesh import tri
+from pond import margin, verge
 
 F = Frame(-11305, -4057, 0.407, 55300)
 EXCLUDE = {574526415, 574526409, 594331190, 594331193, 574526411, 594331196, 595216667, 595216668, 595216670}
@@ -15,6 +16,7 @@ CAMERAS = [
     F.view("The Sun Inn", (16.24, -9.6, 1.87), (3.9, 3.71, 5.27), 49),
     F.view("Church Road, Barnes", (-11.417, -12.337, 2.03), (-8.621, 2, 4.924), 52),
     F.view("Barnes Green", (41.08, -9.31, 2.06), (28.64, 3.22, 8.1), 63),
+    F.view("Willows at Barnes Pond", (-7.5, -64, 1.95), (16, -38, 3.21), 62),
 ]
 INK, GLASS, STONE, WHITE, SLATE, GREEN, BRICK, GOLD, TRIM, IRON = (
     178,
@@ -330,6 +332,7 @@ def green():
         (63.3, -39.1),
         (59.8, -32.6),
     ]
+    margin(f, edge)
     for j, (x, y) in enumerate(edge[:-1]):
         u, v = edge[j + 1]
         d = hypot(u - x, v - y)
@@ -390,10 +393,14 @@ def green():
             (39, 7),
         ]
     ):
+        if (x, y) in ((39, -24), (-7, -49), (36, -65)):
+            continue
         plane(*f.p(x, y, 0)[:2], 55325 + i, 1.25 + 0.285 * sin(i * 3.156))
+        if i < 6:
+            tube(f, x, y, -0.31, 0.184, 0.61, 69, 8)
     for j in range(18):
         x, y = 35 + 6.57 * cos(j * 0.349), -62 + 10.56 * sin(j * 0.349)
-        tube(f, x, y, 0.008, 1.523, 1.386 + 0.57 * sin(j * 2.38), 48 + j % 2, 8)
+        tube(f, x, y, -0.29, 1.21, 0.685 + 0.25 * sin(j * 2.38), 48, 8)
     for x, y, a in [
         (3, -28, 0.3),
         (7, -27, 0.3),
@@ -410,8 +417,7 @@ def green():
         y = -16.73 + x * 0.083
         f.b(x, y, 0.088, 0.123, 0.134, 0.738, 180)
         f.b(x + 1.06, y + 0.075, 0.573, 2.129, 0.109, 0.131, 180)
-    for j in range(4):
-        f.b(12.49, -29.91 - 0.71 * j, 0.061, 7.51, 0.785, 0.483 - 0.109 * j, 180)
+    verge(f)
 
 
 def street():
