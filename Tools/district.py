@@ -283,8 +283,12 @@ def envelope(rec):
 
 
 def fabric():
+    from kilnrow import EXCLUDE as kilburn_plots
+
     excluded, clear = limits()
     addresses = homes.addresses(data(), excluded, MOTOR)
+    # Preserve the address survey and fitted ground floors under the new elevations.
+    excluded = excluded | kilburn_plots
     domestic = entrances = 0
     n = pitch = laser = fitted = flat = 0
     for rec in data()["buildings"]:
@@ -501,6 +505,7 @@ def ribbon(
     link=False,
     taper=None,
     cycle_apron=False,
+    skip_first=False,
 ):
     motor = kind in MOTOR
     major = kind in MAIN
@@ -523,6 +528,9 @@ def ribbon(
         + [normals[-1]]
     )
     for j, (a, b) in enumerate(zip(pts, pts[1:])):
+        # Retain the original joint on the second leg at Kiln Theatre.
+        if skip_first and j == 0:
+            continue
         nx, ny = normals[j]
         if abs(nx) + abs(ny) < 0.1:
             continue
@@ -631,6 +639,8 @@ def ribbon(
 def streets():
     from collections import Counter
 
+    import kiln_road
+
     db = data()
     nodes = Counter()
     tags, links = surface_tags.read()
@@ -641,7 +651,7 @@ def streets():
             nodes[tuple(q)] += 1
     approach = next(r for r in db["roads"] if r[0] == 12147701)
     for uid, p, w, k, n, l, b, o in db["roads"]:
-        if uid == approach[0]:
+        if uid in (approach[0], kiln_road.CROSSING, kiln_road.SOUTH):
             continue
         taper = None
         if uid == 1068160884:
@@ -692,6 +702,7 @@ def streets():
             tags.get(uid, 0),
             taper=taper,
             cycle_apron=uid == 1554766748,
+            skip_first=uid == kiln_road.NORTH,
         )
     for _, p, w, k, finish in links:
         ribbon(p, w, k, 0, 0, nodes, 0, finish=finish, link=True)

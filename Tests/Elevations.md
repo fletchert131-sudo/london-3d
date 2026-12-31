@@ -29,3 +29,7 @@ At **Westminster City Hall**, next to Kings Gate, [the mapped covered service ro
 The surrounding rows use the mapped plots and nearest street-facing edges. The model fits 87 shopfronts to nearby shop points and adds 145 residential elevations. Four more shopfronts have [individual treatments on Praed Street](Praed.md). Treat those as representative treatments. They have not all been checked against individual photographs. Signs, displays and the furniture along the roads are illustrative. The bus stops come from the same map layer. Local paint, planting and vehicle positions are estimates.
 
 Run `python Tests/Elevations.py` alongside `python Tests/Paint.py` and `./check.sh`. Check that the turning circle at The Lancasters, the rear drive at Kings Gate and the pavement by The Park are clear at eye height. Check the packed building tops, glazed openings and new clearways. Inspect the same cameras against the last approved model by day, at dusk and after dark. Recheck the site photographs if the silhouette, window rhythm, entrances or neighbouring buildings still look generic.
+
+## Kilburn
+
+The [High Road register](Kilburn.md#the-high-road-at-buckley-road) covers thirteen replacement plots, the two retained venues, the Buckley Road junction and the fitted room at Espalier Gardens. It separates evidence for the street frontage from estimates for internal layouts and the back of the terraces.

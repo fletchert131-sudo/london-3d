@@ -63,6 +63,7 @@ GROUPS = [
     "ranger",
     "corner",
     "dutch",
+    "kilnrow",
 ]
 BATCH = 1900000
 

@@ -28,6 +28,7 @@ def directory():
             shop("Kilburn shopfronts", -7876.51, 3546.44, -7875.77, 3535.65),
             *group("", "casements", [0])[1],
             *group("", "corner")[1],
+            *group("", "kilnrow")[1],
         ),
         group("Camden Town", "camden"),
         group(

@@ -13,6 +13,8 @@ from retailers import PRIORITY
 
 
 def run():
+    from kiln_road import SIGNAL_CROSSING, SIGNALS
+
     _, mask = limits()
     d = data()
     records = [
@@ -168,7 +170,7 @@ def run():
                             )
             stops += 1
         elif k == "traffic_signals":
-            if not principal:
+            if not principal or (x, y) in SIGNALS:
                 continue
             f = Frame(foot.x, foot.y, theta, key=59702).child(-1.62, w + 0.48)
             if sh.contains_xy(mask, f.x, f.y):
@@ -199,7 +201,12 @@ def run():
                     (-1.56, (w + 0.87) * sign, 0.166),
                     109,
                 )
-                if u in ("traffic_signals", "pelican", "toucan"):
+                # Kiln Theatre keeps the mapped studs and tactile pads. Its
+                # two hooded signals and opposing stop bars follow the taper.
+                if (
+                    u in ("traffic_signals", "pelican", "toucan")
+                    and (x, y) != SIGNAL_CROSSING
+                ):
                     f.face(
                         (sign * 2.46, 0, 0.169),
                         (sign * 2.69, 0, 0.169),

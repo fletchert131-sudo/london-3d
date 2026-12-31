@@ -71,7 +71,7 @@ print(
 groups = viewpoints.directory()
 assert len(groups) == 30 and len({name for name, _ in groups}) == 30
 names = [shot[0] for _, points in groups for shot in points]
-assert len(names) == len(set(names)) == 240, "Missing or ambiguous named opening"
+assert len(names) == len(set(names)) == 277, "Missing or ambiguous named opening"
 for name, points in groups:
     assert points and all(q[0] != "Pending" for q in points)
     for title, p, t, fov in points:
