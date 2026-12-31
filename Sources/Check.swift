@@ -50,6 +50,11 @@ final class LiveCheck {
                 }
             }
         }
+        func showPage(_ n:Int) {
+            let b=a.hud.pageButton(n)
+            click(NSPoint(x:b.midX,y:b.midY))
+            require(a.hud.atlasPage==n)
+        }
         func capture(_ name: String) {
             let v = a.hud
             let image = v.bitmapImageRepForCachingDisplay(in: v.bounds)!
@@ -134,6 +139,51 @@ final class LiveCheck {
             require(a.hud.mapping, "Map did not open")
         case 1 where elapsed > 0.85:
             capture("atlas")
+            if a.controlsOnly {
+                let hud=a.hud
+                let v=hud.viewport
+                require(hud.atlasPage==3 && v.scale>0)
+                let original=a.pilot.camera
+                let anchor=a.pilot.anchor
+                let sample=CGPoint(x:v.frame.midX+87,y:v.frame.midY-17)
+                let focus=v.ground(sample)
+                hud.zoomMap(2.7,at:sample)
+                let located=hud.viewport.screen(focus)
+                require(hypot(located.x-sample.x,located.y-sample.y)<0.001,"Zoom lost pointer")
+                require(hud.startMap(sample))
+                let end=CGPoint(x:sample.x+67,y:sample.y+23)
+                hud.dragMap(end)
+                hud.endMap(end)
+                let next=hud.viewport.screen(focus)
+                require(hypot(next.x-end.x,next.y-end.y)<0.001 && a.pilot.camera.eye==original.eye,"Pan moved pilot")
+                let fit=hud.navigationButton(2)
+                click(NSPoint(x:fit.midX,y:fit.midY))
+                require(hud.viewport.scale==hud.viewport.fit,"Fit")
+                capture("full-map")
+                let arbitrary=CGPoint(x:-5510,y:-4130)
+                let arrival=hud.viewport.screen(arbitrary)
+                require(hud.pinAt(arrival)==nil)
+                click(arrival)
+                require(!hud.mapping && abs(a.pilot.camera.eye.x+5510)<1 && abs(a.pilot.camera.eye.y+4130)<1,"Aerial arrival")
+                key(46,"m")
+                let p=CGPoint(x:-8010,y:3710)
+                hud.viewport.focus=p
+                hud.viewport.scale=0.64
+                let guide=hud.viewport.screen(p)
+                let before=hud.viewport.ground(guide)
+                let view=hud.viewport.screen(before)
+                require(hypot(view.x-guide.x,view.y-guide.y)<0.001,"Calibrated scale")
+                let near=streets.firstIndex(where:{$0.name=="Kilburn signals"})!
+                let marker=hud.marker(sites.count+boroughs.count+near)
+                require(hud.pinAt(marker)==sites.count+boroughs.count+near)
+                click(marker)
+                require(a.streetIndex==near && a.streetName=="Kilburn signals","Street arrival")
+                a.pilot.stop()
+                a.pilot.camera=original
+                a.pilot.anchor=anchor
+                key(46,"m")
+                print("Street atlas pan, pointer zoom, fit, projection, free choice and street arrival passed")
+            }
             let origin = a.hud.mapCorner
             for page in [1,0] {
               let button = a.hud.pageButton(page)
@@ -142,7 +192,8 @@ final class LiveCheck {
               if page == 1 { capture("districts") }
               for n in a.hud.pinRange {
                 let rect = a.hud.pinLabel(n)
-                let pin = mapPoint(a.hud.pointLocations[n],wide: a.hud.wide)
+                let marker = a.hud.marker(n)
+                let pin = NSPoint(x:marker.x-a.hud.mapCorner.x,y:marker.y-a.hud.mapCorner.y)
                 for pos in [NSPoint(x: rect.midX, y: rect.midY), pin] {
                     let global = NSPoint(x: origin.x + pos.x, y: origin.y + pos.y)
                     require(a.hud.pinAt(global) == n, "Ambiguous map point")
@@ -190,6 +241,8 @@ final class LiveCheck {
                     key(keys[j],String((j+1)%10),option: true)
                     require(a.pilot.anchor == i, "Option-number shortcut")
                     key(46,"m")
+                    require(a.hud.mapping && a.hud.atlasPage==3, "Interactive map from district")
+                    showPage(1)
                     require(a.hud.mapping && a.hud.wide, "District map selection")
                 }
                 a.pilot.stop()
@@ -269,6 +322,7 @@ final class LiveCheck {
             require(length(a.pilot.camera.eye - sites[10].view.eye) < 0.01)
             key(46, "m")
             require(a.hud.mapping)
+            showPage(0)
             capture("angel-map")
             let rect = a.hud.pinLabel(10)
             let o = a.hud.mapCorner
@@ -280,6 +334,7 @@ final class LiveCheck {
             require(length(a.pilot.camera.eye - sites[11].view.eye) < 0.01)
             key(46, "m")
             require(a.hud.mapping)
+            showPage(0)
             capture("bank-map")
             let rect = a.hud.pinLabel(11)
             let o = a.hud.mapCorner
@@ -291,6 +346,7 @@ final class LiveCheck {
             require(length(a.pilot.camera.eye - sites[12].view.eye) < 0.01)
             key(46, "m")
             require(a.hud.mapping)
+            showPage(0)
             capture("mansion-map")
             let rect = a.hud.pinLabel(12)
             let o = a.hud.mapCorner
@@ -302,6 +358,7 @@ final class LiveCheck {
             require(length(a.pilot.camera.eye - sites[13].view.eye) < 0.01)
             key(46, "m")
             require(a.hud.mapping)
+            showPage(0)
             capture("poultry-map")
             let rect = a.hud.pinLabel(13)
             let o = a.hud.mapCorner
@@ -313,6 +370,7 @@ final class LiveCheck {
             require(length(a.pilot.camera.eye - sites[14].view.eye) < 0.01)
             key(46, "m")
             require(a.hud.mapping)
+            showPage(0)
             capture("ned-map")
             let rect = a.hud.pinLabel(14)
             let o = a.hud.mapCorner
@@ -325,6 +383,7 @@ final class LiveCheck {
             require(length(a.pilot.camera.eye - sites[i].view.eye) < 0.01)
             key(46, "m")
             require(a.hud.mapping)
+            showPage(0)
             capture(["cheapside-map", "bow-map", "paul-map", "ludgate-map", "fleet-map", "court-map", "somerset-map", "strand-map", "trafalgar-map", "guards-map", "hall-map", "abbey-map", "ben-map", "parliament-map", "eye-map", "tower-map"][i-15])
             let r = a.hud.pinLabel(i)
             click(NSPoint(x: a.hud.mapCorner.x + r.midX, y: a.hud.mapCorner.y + r.midY))

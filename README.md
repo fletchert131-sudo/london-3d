@@ -1,4 +1,8 @@
-# London 1.19 · Kilburn
+# London · City Atlas
+
+Open **M** for the [street map](Tests/Atlas.md). Drag to pan, zoom around the pointer and choose a street, landmark or an open point for a view from above. The blue arrow shows your position and heading. The map works offline.
+
+## Kilburn
 
 Choose **Kilburn** with **Option M**. Follow the High Road past the Kiln Theatre and through the crossing at Buckley Road. With **Tab**, look above the shop canopies for the turned bay at Espalier Gardens, then try **L** for dusk outside the Sir Colin Campbell. The [Kilburn field notes](Tests/Kilburn.md) document the changes on both sides of the street.
 
@@ -8,7 +12,7 @@ Follow the [Stockwell Terrace steps](Tests/Residential.md) past eight different 
 
 Fly from the Thames at Canary Wharf to the show courts at Wimbledon. The same scene reaches Kilburn, Hackney, Brixton, Brockwell Park and the bend in the river at Barnes. **Option M** opens a directory with 30 starting points. Choose **Wimbledon Centre Court**, press **Tab** to step down to the baseline, and use **L** to change the light. Drag to look around.
 
-The two maps still have 41 pins. The source build opens at the Shard. **Tab** and **Shift Tab** cycle through 425 views, including the earlier [High Streets study](Tests/HighStreets.md). The [Boroughs field notes](Tests/Boroughs.md) cover the venues, street work, photographic evidence and limits. The surroundings are a reconstruction. For 257,008 outer buildings with no recorded height or floor count, the model estimates height from laser surveys. Many façades, materials, plants and road details are still inferred.
+City and Landmarks have 41 pins between them. The source build opens at the Shard. **Tab** and **Shift Tab** cycle through 425 views, including the earlier [High Streets study](Tests/HighStreets.md). The [Boroughs field notes](Tests/Boroughs.md) cover the venues, street work, photographic evidence and limits. The surroundings are a reconstruction. For 257,008 outer buildings with no recorded height or floor count, the model estimates height from laser surveys. Many façades, materials, plants and road details are still inferred.
 
 See the [Praed Street study](Tests/Praed.md) and the [earlier western streets](Tests/Elevations.md) for the approaches to Hyde Park and the stations.
 
@@ -94,7 +98,7 @@ The walk takes in the [Italian Gardens](https://www.royalparks.org.uk/visit/park
 
 Start at the Shard. Press **Option 1** to fly to **Buckingham Palace** and **L** twice for dusk. Press **Tab** for the gates, balcony, Victoria Memorial, The Mall and Admiralty Arch. Keep going to Piccadilly Circus, the Quadrant, Pall Mall, Bloomsbury, Knightsbridge and the South Bank. **Shift Tab** reverses the sequence. **L** changes the light.
 
-Open **M** for two maps and the Boroughs directory. City & Westminster retains its 31 destinations. Wider London adds ten. **Option 1** through **Option 0** fly to Buckingham Palace, Piccadilly Circus, the British Museum, Marble Arch, Wellington Arch, Harrods, Royal Albert Hall, the Natural History Museum, Tate Modern and the Tower of London. Tab from a new pin starts the corresponding street views. The sequence contains 425 viewpoints in total, including the earlier Strand and Fitzrovia walks.
+Open **M** for the street map and the Boroughs directory. City has 31 destinations and Landmarks has ten. **Option 1** through **Option 0** fly to Buckingham Palace, Piccadilly Circus, the British Museum, Marble Arch, Wellington Arch, Harrods, Royal Albert Hall, the Natural History Museum, Tate Modern and the Tower of London. Tab from a new pin starts the corresponding street views. The sequence contains 425 viewpoints in total, including the earlier Strand and Fitzrovia walks.
 
 The east front and gates, monuments, landmarks and selected street elevations use purpose-built geometry. The wider area uses mapped plots with estimated heights where records are missing. Materials, statuary, shops, planting, lighting and road details are interpretations. The White Tower is modelled in detail within a simpler fortress. The interiors of the palaces and museums are outside this study.
 
@@ -132,7 +136,7 @@ The app prepares one display surface in advance, picks up resumed turns earlier 
 
 ![BT Tower and the London skyline at dusk](Gallery/BT-Tower.jpg)
 
-From BT Tower, **Tab** starts a walk from Charing Cross Road to Howland Street, followed by a climb to the aerial galleries. **M** opens the two maps and the Boroughs directory. The apostrophe shortcut keeps your current light setting.
+From BT Tower, **Tab** starts a walk from Charing Cross Road to Howland Street, followed by a climb to the aerial galleries. **M** opens the map and the Boroughs directory. The apostrophe shortcut keeps your current light setting.
 
 ## From the bookshop to the tower
 

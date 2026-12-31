@@ -4,351 +4,431 @@ import simd
 private let amber = NSColor(srgbRed: 1, green: 0.8, blue: 0.48, alpha: 1)
 private let ink = NSColor(srgbRed: 0.05, green: 0.075, blue: 0.1, alpha: 0.92)
 private func label(
-    _ title: String, _ x: CGFloat, _ y: CGFloat, _ size: CGFloat = 13, _ color: NSColor = .white,
-    _ weight: NSFont.Weight = .medium, mono: Bool = false
+  _ title: String, _ x: CGFloat, _ y: CGFloat, _ size: CGFloat = 13, _ color: NSColor = .white,
+  _ weight: NSFont.Weight = .medium, mono: Bool = false
 ) {
-    let font =
-        mono
-        ? NSFont.monospacedSystemFont(ofSize: size, weight: weight)
-        : NSFont.systemFont(ofSize: size, weight: weight)
-    (title as NSString).draw(at: NSPoint(x: x, y: y), withAttributes: [.font: font, .foregroundColor: color])
+  let font =
+    mono
+    ? NSFont.monospacedSystemFont(ofSize: size, weight: weight)
+    : NSFont.systemFont(ofSize: size, weight: weight)
+  (title as NSString).draw(
+    at: NSPoint(x: x, y: y), withAttributes: [.font: font, .foregroundColor: color])
 }
 private func card(_ rect: NSRect, radius: CGFloat = 12, color: NSColor = ink) {
-    let shape = NSBezierPath(roundedRect: rect, xRadius: radius, yRadius: radius)
-    color.setFill()
-    shape.fill()
-    NSColor.white.withAlphaComponent(0.14).setStroke()
-    shape.lineWidth = 0.8
-    shape.stroke()
+  let shape = NSBezierPath(roundedRect: rect, xRadius: radius, yRadius: radius)
+  color.setFill()
+  shape.fill()
+  NSColor.white.withAlphaComponent(0.14).setStroke()
+  shape.lineWidth = 0.8
+  shape.stroke()
 }
 private func symbol(_ name: String, _ x: CGFloat, _ y: CGFloat, _ size: CGFloat = 16) {
-    guard
-        let icon = NSImage(systemSymbolName: name, accessibilityDescription: nil)?.withSymbolConfiguration(
-            NSImage.SymbolConfiguration(pointSize: size, weight: .semibold).applying(
-                .init(paletteColors: [.white])))
-    else { return }
-    icon.draw(
-        in: NSRect(x: x, y: y, width: size, height: size), from: .zero, operation: .sourceOver, fraction: 1,
-        respectFlipped: true, hints: nil)
+  guard
+    let icon = NSImage(systemSymbolName: name, accessibilityDescription: nil)?
+      .withSymbolConfiguration(
+        NSImage.SymbolConfiguration(pointSize: size, weight: .semibold).applying(
+          .init(paletteColors: [.white])))
+  else { return }
+  icon.draw(
+    in: NSRect(x: x, y: y, width: size, height: size), from: .zero, operation: .sourceOver,
+    fraction: 1,
+    respectFlipped: true, hints: nil)
 }
-func mapPoint(_ xy: XY, wide: Bool = false) -> NSPoint {
-    if wide { return NSPoint(x: 618 + CGFloat(xy.x)*0.08, y: 215 - CGFloat(xy.y)*0.092) }
-    return NSPoint(x: 577 + CGFloat(xy.x) * 0.134, y: 223 - CGFloat(xy.y) * 0.134 + CGFloat(max(0,xy.y - 780)) * 0.055)
-}
-class Atlas {
-    private let river = NSBezierPath(), buildings = NSBezierPath(), roads = NSBezierPath()
-    // Store the base once at Retina scale. Only the heading, position and
-    // hover/selection overlay change as the pilot travels across the map.
-    lazy var base: NSImage = {
-        let size = NSSize(width: 727, height: 426)
-        let bitmap = NSBitmapImageRep(bitmapDataPlanes: nil, pixelsWide: 1454, pixelsHigh: 852,
-            bitsPerSample: 8, samplesPerPixel: 4, hasAlpha: true, isPlanar: false,
-            colorSpaceName: .deviceRGB, bytesPerRow: 0, bitsPerPixel: 32)!
-        bitmap.size = size
-        NSGraphicsContext.saveGraphicsState()
-        NSGraphicsContext.current = NSGraphicsContext(bitmapImageRep: bitmap)!
-        NSColor(srgbRed: 0.24, green: 0.30, blue: 0.35, alpha: 0.95).setFill()
-        buildings.fill()
-        NSColor(srgbRed: 0.10, green: 0.33, blue: 0.43, alpha: 1).setFill()
-        river.fill()
-        NSColor.white.withAlphaComponent(0.3).setStroke()
-        roads.lineWidth = 1
-        roads.stroke()
-        NSGraphicsContext.restoreGraphicsState()
-        let image = NSImage(size: size)
-        image.addRepresentation(bitmap)
-        return image
-    }()
-    private(set) var districts: Atlas?
-    init(_ url: URL, wide: Bool = false) throws {
-        let data = try JSONSerialization.jsonObject(with: Data(contentsOf: url)) as! [String: Any]
-        func path(_ pts: [[Double]], _ shape: NSBezierPath, closed: Bool = true) {
-            for (i, p) in pts.enumerated() {
-                let a = mapPoint(XY(Float(p[0]), Float(p[1])),wide: wide)
-                if i == 0 { shape.move(to: a) } else { shape.line(to: a) }
-            }
-            if closed { shape.close() }
-        }
-        if wide {
-            let folder = url.deletingLastPathComponent()
-            let streets = try Data(contentsOf: folder.appendingPathComponent("royal.json"))
-            let survey = try JSONSerialization.jsonObject(with: streets) as! [String:Any]
-            for item in survey["water"] as! [[[[Double]]]] { path(item[0],river) }
-            for item in survey["plots"] as! [[Any]] { path((item[1] as! [[[Double]]])[0], buildings) }
-            for ring in (survey["forms"] as! [String:[[[Double]]]]).values { path(ring[0], buildings) }
-            for item in survey["roads"] as! [[Any]] where (item[1] as! Double) > 3.4 {
-                path(item[2] as! [[Double]], roads, closed: false)
-            }
-        } else {
-            districts = try Atlas(url,wide: true)
-        }
-        for item in data["river"] as! [[[[Double]]]] { path(item[0], river) }
-        for item in data["buildings"] as! [[Any]] { path((item[1] as! [[[Double]]])[0], buildings) }
-        let valley = url.deletingLastPathComponent().appendingPathComponent("west.json")
-        let tile = try JSONSerialization.jsonObject(with: Data(contentsOf: valley)) as! [String: Any]
-        for item in tile["water"] as! [[[[Double]]]] { path(item[0], river) }
-        for item in tile["plots"] as! [[Any]] { path((item[1] as! [[[Double]]])[0], buildings) }
-        for item in tile["roads"] as! [[Any]] where (item[0] as! Double) > 2.5 {
-            path(item[1] as! [[Double]], roads, closed: false)
-        }
-        let north = url.deletingLastPathComponent().appendingPathComponent("north.json")
-        let district = try JSONSerialization.jsonObject(with: Data(contentsOf: north)) as! [String: Any]
-        for item in district["plots"] as! [[Any]] { path((item[1] as! [[[Double]]])[0], buildings) }
-        for item in district["roads"] as! [[Any]] where (item[2] as! Double) > 2.5 {
-            path(item[4] as! [[Double]], roads, closed: false)
-        }
-        let streetURL = url.deletingLastPathComponent().appendingPathComponent("fleet.json")
-        let street = try JSONSerialization.jsonObject(with: Data(contentsOf: streetURL)) as! [String: Any]
-        for item in street["buildings"] as! [[Any]] {
-            let ring = (item[1] as! [[[Double]]])[0]
-            if ring.contains(where: { $0[0] < -1390 }) { path(ring, buildings) }
-        }
-        for item in street["roads"] as! [[Any]] {
-            let line = item[1] as! [[Double]]
-            if line.contains(where: { $0[0] < -1390 }) { path(line, roads, closed: false) }
-        }
-        // The west end of Cheapside and St Paul's use the adjoining survey tile.
-        let outer = url.deletingLastPathComponent().appendingPathComponent("horizon.json")
-        let west = try JSONSerialization.jsonObject(with: Data(contentsOf: outer)) as! [String: Any]
-        for item in west["buildings"] as! [[Any]] {
-            let ring = (item[1] as! [[[Double]]])[0]
-            if let v = ring.first, v[0] <= -739.9 { path(ring, buildings) }
-        }
-        for item in west["roads"] as! [[[[Double]]]] {
-            if let v = item[0].first, v[0] <= -739.9 { path(item[0], roads) }
-        }
-        for item in west["water"] as! [[[[Double]]]] { path(item[0], river) }
-        for item in data["roads"] as! [[Any]] {
-            if ["primary", "secondary", "tertiary", "trunk"].contains(item[2] as? String ?? "") {
-                path(item[1] as! [[Double]], roads, closed: false)
-            }
-        }
-    }
-}
+
+typealias Atlas = StreetAtlas
 final class Overlay: NSView {
-    weak var app: CityApp!
-    var atlas: Atlas!
-    var mapping = false, help = true, metrics = false, hiddenAll = false
-    var message = ""
-    var fps = 0
-    var hover: Int? = nil
-    var exploring = false
-    var wide = false
-    func groupBox(_ i:Int) -> NSRect {
-        NSRect(x: 18+232*CGFloat(i/10), y: 79+31*CGFloat(i%10), width: 224, height: 28)
+  weak var app: CityApp!
+  var atlas: Atlas!
+  var mapping = false, help = true, metrics = false, hiddenAll = false
+  var message = ""
+  var fps = 0
+  var hover: Int? = nil
+  var exploring = false
+  var wide = false
+  var atlasPage = 3
+  var viewport = MapViewport()
+  var mapDown: CGPoint?
+  var mapStarted: CGPoint?
+  var panned = false
+  var mapCorner: NSPoint { mapRect.origin }
+  var mapRect: NSRect {
+    let pad: CGFloat = bounds.width > 960 ? 26 : 12
+    return NSRect(x: pad, y: pad, width: bounds.width - pad * 2, height: bounds.height - 86 - pad)
+  }
+  var pageRegion: NSRect {
+    let rect = mapRect
+    let extra: CGFloat = atlasPage == 3 ? 0 : (atlasPage == 1 ? 203 : 334)
+    return CGRect(
+      x: rect.minX + 10 + extra, y: rect.minY + 54, width: max(8, rect.width - 20 - extra),
+      height: max(12, rect.height - 86))
+  }
+  var pinRange: Range<Int> { wide ? originalPinCount..<sites.count : 0..<originalPinCount }
+  func groupBox(_ i: Int) -> NSRect { rowLabel(i, count: boroughs.count) }
+  func rowLabel(_ i: Int, count: Int) -> NSRect {
+    let cols = count > 16 ? 2 : 1
+    let half = (count + cols - 1) / cols
+    let pitch = min(38.0, (pageRegion.height - 3) / CGFloat(half))
+    let width = (pageRegion.minX - mapCorner.x - 18) / CGFloat(cols)
+    return NSRect(
+      x: 12 + width * CGFloat(i / half), y: 55 + pitch * CGFloat(i % half), width: width - 4,
+      height: pitch - 2)
+  }
+  func pinLabel(_ n: Int) -> NSRect { rowLabel(n - pinRange.lowerBound, count: pinRange.count) }
+  func pageButton(_ index: Int) -> NSRect {
+    let w = min(123.0, (mapRect.width - 232) / 4)
+    let col = index == 3 ? 0 : index + 1
+    return NSRect(
+      x: mapRect.midX - 2 * w + w * CGFloat(col), y: mapCorner.y + 10, width: w - 4, height: 32)
+  }
+  func navigationButton(_ i: Int) -> CGRect {
+    CGRect(
+      x: pageRegion.maxX - 46, y: pageRegion.minY + 14 + CGFloat(i) * 39, width: 32, height: 33)
+  }
+  func setPage(_ i: Int) {
+    atlasPage = i
+    wide = i == 1
+    exploring = i == 2
+    hover = nil
+    viewport.frame = pageRegion
+    if i == 3 {
+      let e = app.pilot.camera.eye
+      viewport.focus = CGPoint(x: CGFloat(e.x), y: CGFloat(e.y))
+      viewport.scale = e.z < 30 ? 0.34 : max(0.058, min(0.115, pageRegion.width / 11800))
+    } else if i == 2 {
+      viewport.focus = CGPoint(x: -820, y: 240)
+      viewport.scale = viewport.fit
+    } else {
+      let coords = pinRange.map { pointLocations[$0] }
+      let left = CGFloat(coords.map { $0.x }.min()!)
+      let right = CGFloat(coords.map { $0.x }.max()!)
+      let bottom = CGFloat(coords.map { $0.y }.min()!)
+      let top = CGFloat(coords.map { $0.y }.max()!)
+      viewport.scale = max(
+        0.01,
+        min((pageRegion.width - 104) / (right - left), (pageRegion.height - 65) / (top - bottom)))
+      viewport.focus = CGPoint(
+        x: (left + right) * 0.5 + 14 / viewport.scale, y: (bottom + top) * 0.5)
     }
-    var pinRange: Range<Int> { wide ? originalPinCount..<sites.count : 0..<originalPinCount }
-    func pageButton(_ index: Int) -> NSRect {
-        NSRect(x: mapCorner.x + 179 + 160*CGFloat(index), y: mapCorner.y + 11, width: 156, height: 30)
+    needsDisplay = true
+  }
+  func choosePage(at point: NSPoint) -> Bool {
+    for i in 0...3 where pageButton(i).contains(point) {
+      setPage(i)
+      return true
     }
-    func choosePage(at point: NSPoint) -> Bool {
-        for i in 0...2 where pageButton(i).contains(point) {
-            exploring = i == 2
-            wide = i == 1
-            hover = nil
-            needsDisplay = true
-            return true
+    return false
+  }
+  func marker(_ id: Int) -> NSPoint {
+    let xy: XY
+    if id < sites.count {
+      xy = pointLocations[id]
+    } else {
+      let pos =
+        id < sites.count + boroughs.count
+        ? boroughs[id - sites.count].views[0].view.eye
+        : streets[id - sites.count - boroughs.count].view.eye
+      xy = XY(pos.x, pos.y)
+    }
+    return viewport.screen(CGPoint(x: CGFloat(xy.x), y: CGFloat(xy.y)))
+  }
+  func markerTitle(_ i: Int) -> String {
+    if i < sites.count { return sites[i].name }
+    if i < sites.count + boroughs.count { return boroughs[i - sites.count].name }
+    return streets[i - sites.count - boroughs.count].name
+  }
+  func pinIDs() -> Range<Int> {
+    if atlasPage == 2 { return sites.count..<sites.count + boroughs.count }
+    if atlasPage != 3 { return pinRange }
+    return 0..<(sites.count + boroughs.count + (viewport.scale >= 0.35 ? streets.count : 0))
+  }
+  func pinAt(_ loc: NSPoint) -> Int? {
+    if atlasPage != 3 {
+      let p = NSPoint(x: loc.x - mapCorner.x, y: loc.y - mapCorner.y)
+      if exploring {
+        if let group = boroughs.indices.first(where: { groupBox($0).contains(p) }) {
+          return sites.count + group
         }
-        return false
+      } else if let n = pinRange.first(where: { pinLabel($0).contains(p) }) {
+        return n
+      }
     }
-    let pointLocations = [
-        XY(-139, -610), XY(87, 485), XY(-255, -729), XY(153, 430), XY(290, 503), XY(-231, -208), XY(634, -493),
-        XY(386, -344), XY(220, -377), XY(66, 144), XY(-197, 597), XY(-269, 394), XY(-340, 353), XY(-427, 381),
-        XY(-388, 420), XY(-589, 433), XY(-629, 438), XY(-959, 426), XY(-1212, 451), XY(-1575, 483),
-        XY(-1983, 407), XY(-2301, 191), XY(-2522, 68), XY(-3015, -244), XY(-2956, -574), XY(-2887, -809), XY(-3005, -1166), XY(-2782, -1029), XY(-2786, -1170), XY(-2442, -735), XY(-3770,1279),
-        XY(-3975,-956), XY(-3474,17), XY(-2947,1057), XY(-5165,360), XY(-4604,-825),
-        XY(-5491,-1155), XY(-6449,-994), XY(-6380,-1558), XY(-1029,-226), XY(585,-208),
+    guard pageRegion.contains(loc), !(0..<4).contains(where: { navigationButton($0).contains(loc) })
+    else { return nil }
+    var best: Int?
+    var distance: CGFloat = 11
+    for i in pinIDs() {
+      let p = marker(i)
+      guard pageRegion.contains(p) else { continue }
+      let gap = hypot(p.x - loc.x, p.y - loc.y)
+      if gap < distance {
+        best = i
+        distance = gap
+      }
+    }
+    return best
+  }
+  func startMap(_ p: CGPoint) -> Bool {
+    guard mapping && !hiddenAll && pageRegion.contains(p) else { return false }
+    if let key = (0..<4).first(where: { navigationButton($0).contains(p) }) {
+      switch key {
+      case 0, 1:
+        viewport.zoom(key == 0 ? 1.7 : 1 / 1.7, at: CGPoint(x: pageRegion.midX, y: pageRegion.midY))
+      case 2:
+        viewport.focus = CGPoint(x: -820, y: 240)
+        viewport.scale = viewport.fit
+      default:
+        let pos = app.pilot.camera.eye
+        viewport.focus = CGPoint(x: CGFloat(pos.x), y: CGFloat(pos.y))
+        viewport.scale = max(0.20, viewport.scale)
+      }
+      hover = nil
+      needsDisplay = true
+      return true
+    }
+    mapDown = p
+    mapStarted = p
+    panned = false
+    return true
+  }
+  func dragMap(_ p: CGPoint) {
+    guard let prev = mapDown, let from = mapStarted else { return }
+    if !panned && hypot(p.x - from.x, p.y - from.y) < 3 { return }
+    panned = true
+    hover = nil
+    viewport.pan(CGPoint(x: p.x - prev.x, y: p.y - prev.y))
+    mapDown = p
+    needsDisplay = true
+  }
+  func endMap(_ p: CGPoint) {
+    defer {
+      mapDown = nil
+      mapStarted = nil
+      panned = false
+    }
+    guard mapping, mapDown != nil, !panned, pageRegion.contains(p) else { return }
+    _ = app.click(p)
+  }
+  func zoomMap(_ factor: CGFloat, at p: CGPoint) {
+    guard pageRegion.contains(p) else { return }
+    viewport.zoom(factor, at: p)
+    hover = nil
+    needsDisplay = true
+  }
+  let pointLocations = [
+    XY(-139, -610), XY(87, 485), XY(-255, -729), XY(153, 430), XY(290, 503), XY(-231, -208),
+    XY(634, -493),
+    XY(386, -344), XY(220, -377), XY(66, 144), XY(-197, 597), XY(-269, 394), XY(-340, 353),
+    XY(-427, 381),
+    XY(-388, 420), XY(-589, 433), XY(-629, 438), XY(-959, 426), XY(-1212, 451), XY(-1575, 483),
+    XY(-1983, 407), XY(-2301, 191), XY(-2522, 68), XY(-3015, -244), XY(-2956, -574),
+    XY(-2887, -809), XY(-3005, -1166), XY(-2782, -1029), XY(-2786, -1170), XY(-2442, -735),
+    XY(-3770, 1279),
+    XY(-3975, -956), XY(-3474, 17), XY(-2947, 1057), XY(-5165, 360), XY(-4604, -825),
+    XY(-5491, -1155), XY(-6449, -994), XY(-6380, -1558), XY(-1029, -226), XY(585, -208),
+  ]
+  let shortcut = [
+    "1", "2", "3", "4", "5", "6", "7", "8", "9", "0", "C", "B", "N", "O", "T", "J", "K", "U", "I",
+    "V", "Y", "X", "Z", "-", "=", "[", "]", ";", ",", ".", "'",
+  ]
+  var buttons: [NSRect] {
+    [102, 104, 44, 44, 88].enumerated().map { index, width in
+      NSRect(
+        x: bounds.width - [338, 229, 118, 67, 433][index], y: bounds.height - 66,
+        width: CGFloat(width),
+        height: 42)
+    }
+  }
+  override var isFlipped: Bool { true }
+  override var isOpaque: Bool { false }
+  override func hitTest(_ point: NSPoint) -> NSView? { nil }
+  static func locationWidth(_ name: String) -> CGFloat {
+    let font = NSFont.systemFont(ofSize: 13, weight: .semibold)
+    let title = (name as NSString).size(withAttributes: [.font: font])
+    // Left margin, measured title, space, a three-digit altitude and right margin.
+    return max(232, 16 + ceil(title.width) + 20 + 44 + 16)
+  }
+  func drawMap() {
+    let page = mapRect
+    viewport.frame = pageRegion
+    card(page, radius: 18, color: StreetAtlas.deep.withAlphaComponent(0.985))
+    let title =
+      NSFont(name: "NewYork-Medium", size: 24) ?? NSFont.systemFont(ofSize: 22, weight: .semibold)
+    ("London" as NSString).draw(
+      at: CGPoint(x: page.minX + 18, y: page.minY + 10),
+      withAttributes: [.font: title, .foregroundColor: StreetAtlas.light])
+    for (i, name) in ["City", "Landmarks", "Boroughs", "Map"].enumerated() {
+      let r = pageButton(i)
+      let active = i == atlasPage
+      card(r, radius: 10, color: active ? amber : NSColor.white.withAlphaComponent(0.055))
+      let w = (name as NSString).size(withAttributes: [
+        .font: NSFont.systemFont(ofSize: 13, weight: .semibold)
+      ]).width
+      label(name, r.midX - w / 2, r.midY - 8, 13, active ? ink : .white, .semibold)
+    }
+    symbol("xmark", page.maxX - 34, page.minY + 18, 15)
+    if atlasPage != 3 {
+      for i in pinIDs() {
+        let r = (exploring ? groupBox(i - sites.count) : pinLabel(i)).offsetBy(
+          dx: page.minX, dy: page.minY)
+        let selected =
+          hover == i || app.pilot.anchor == i
+          || (exploring && app.streetName != nil
+            && app.streetIndex.map {
+              let start = firstStreet(i - sites.count)
+              return $0 >= start && $0 < start + boroughs[i - sites.count].views.count
+            } == true)
+        let key =
+          exploring
+          ? String(boroughs[i - sites.count].views.count)
+          : (wide ? "⌥" + String((i - originalPinCount + 1) % 10) : shortcut[i])
+        let keySpace: CGFloat = wide ? 32 : 24
+        let text = markerTitle(i) as NSString
+        let font = NSFont.systemFont(ofSize: 11.4, weight: .medium)
+        let width = text.size(withAttributes: [.font: font]).width
+        let size = min(11.4, 11.4 * (r.width - keySpace - 5) / max(1, width))
+        card(r, radius: 5, color: selected ? amber : .white.withAlphaComponent(0.04))
+        label(key, r.minX + 6, r.midY - 6.5, 10, selected ? ink : amber, .medium, mono: true)
+        label(
+          text as String, r.minX + keySpace, r.midY - size * 0.58, size, selected ? ink : .white,
+          .medium)
+      }
+    }
+    let clip = NSBezierPath(roundedRect: pageRegion, xRadius: 12, yRadius: 12)
+    NSGraphicsContext.saveGraphicsState()
+    clip.addClip()
+    let eye = app.pilot.camera.eye
+    let me = viewport.screen(CGPoint(x: CGFloat(eye.x), y: CGFloat(eye.y)))
+    atlas.draw(viewport, in: self, avoiding: pinIDs().map(marker) + [me])
+    let angle = CGFloat(app.pilot.camera.yaw)
+    let cone = NSBezierPath()
+    cone.move(to: me)
+    for i in -8...8 {
+      let a = angle + CGFloat(i) * 0.071
+      cone.line(to: CGPoint(x: me.x + sin(a) * 49, y: me.y - cos(a) * 49))
+    }
+    cone.close()
+    NSColor.cyan.withAlphaComponent(0.20).setFill()
+    cone.fill()
+    for i in pinIDs() {
+      let pt = marker(i)
+      if !pageRegion.contains(pt) { continue }
+      let street = i >= sites.count + boroughs.count
+      let lit = hover == i || app.pilot.anchor == i
+      let r: CGFloat = lit ? 6.8 : street ? 2.9 : 4.4
+      let dot = NSBezierPath(ovalIn: CGRect(x: pt.x - r, y: pt.y - r, width: 2 * r, height: 2 * r))
+      (lit ? NSColor.white : street ? paint(0xbce5de) : amber).setFill()
+      dot.fill()
+      ink.setStroke()
+      dot.lineWidth = street ? 1 : 1.6
+      dot.stroke()
+    }
+    let arrow = NSBezierPath()
+    for (i, d) in [0.0, 2.46, Double.pi, -2.46].enumerated() {
+      let r: CGFloat = i == 2 ? 4.5 : 11
+      let p = CGPoint(x: me.x + sin(angle + CGFloat(d)) * r, y: me.y - cos(angle + CGFloat(d)) * r)
+      if i == 0 { arrow.move(to: p) } else { arrow.line(to: p) }
+    }
+    arrow.close()
+    paint(0x60e5ff).setFill()
+    arrow.fill()
+    NSColor.white.setStroke()
+    arrow.lineWidth = 1.6
+    arrow.stroke()
+    if let id = hover, pinIDs().contains(id), pageRegion.contains(marker(id)) {
+      let dot = marker(id)
+      let name = markerTitle(id)
+      let w =
+        ceil(
+          (name as NSString).size(withAttributes: [
+            .font: NSFont.systemFont(ofSize: 13, weight: .semibold)
+          ]).width) + 20
+      let r = CGRect(
+        x: min(pageRegion.maxX - w - 55, max(pageRegion.minX + 8, dot.x - w * 0.5)),
+        y: min(pageRegion.maxY - 36, max(pageRegion.minY + 6, dot.y - 39)), width: w, height: 29)
+      card(r, radius: 9, color: amber)
+      label(name, r.minX + 10, r.minY + 6, 13, ink, .semibold)
+    }
+    for (i, name) in ["plus", "minus", "arrow.up.left.and.arrow.down.right", "location.fill"]
+      .enumerated()
+    {
+      let b = navigationButton(i)
+      card(b, radius: 9)
+      symbol(name, b.midX - 7, b.midY - 7, 14)
+    }
+    let metres: CGFloat =
+      [5000, 2000, 1000, 500, 200, 100, 50, 20, 10].first { CGFloat($0) * viewport.scale < 118 }.map
+    { CGFloat($0) } ?? 10
+    let bar = CGRect(
+      x: pageRegion.minX + 12, y: pageRegion.maxY - 36, width: metres * viewport.scale + 20,
+      height: 26)
+    card(bar, radius: 6)
+    label(
+      metres >= 1000 ? "\(Int(metres/1000)) km" : "\(Int(metres)) m", bar.minX + 9, bar.minY + 3,
+      10, .white, .semibold)
+    NSColor.white.setFill()
+    CGRect(x: bar.minX + 10, y: bar.maxY - 8, width: bar.width - 20, height: 1.8).fill()
+    NSGraphicsContext.restoreGraphicsState()
+    let foot = page.maxY - 24
+    label(
+      "Drag to pan    ·    Scroll to zoom    ·    Select a pin or choose a viewpoint",
+      page.minX + 16, foot, 11, amber)
+    label(
+      "© OpenStreetMap contributors   ·   ODbL", page.maxX - 227, foot, 10,
+      NSColor(white: 0.78, alpha: 1))
+  }
+  override func draw(_ dirtyRect: NSRect) {
+    guard !hiddenAll, app != nil, app.pilot.touring == nil else { return }
+    let H = bounds.height
+    if mapping { drawMap() }
+    let labels = [
+      "Map   M", ["Sunset", "Daylight", "Dusk", "Night"][Int(app.r.light)], "", "", "Tour",
     ]
-    let labelOrigins = [
-        XY(145, 302), XY(291, 69), XY(145, 364), XY(324, 166), XY(323, 122), XY(91, 249),
-        XY(302, 366), XY(325, 238), XY(303, 323), XY(309, 199), XY(149, 64), XY(194, 107),
-        XY(179, 218), XY(178, 190), XY(173, 136), XY(68, 189), XY(18, 70), XY(79, 127),
-        XY(13, 100), XY(14, 218),
-        XY(170, 125), XY(119, 161), XY(121, 200), XY(20, 235), XY(26, 274), XY(23, 310), XY(17, 364), XY(247, 342), XY(222, 372), XY(281, 300), XY(104,68),
-        XY(336,307), XY(359,184), XY(290,72), XY(83,137), XY(210,235),
-        XY(188,311), XY(19,248), XY(19,369), XY(434,269), XY(540,175),
+    let icons = [
+      "map", ["sun.horizon", "sun.max", "sunset", "moon.stars"][Int(app.r.light)], "camera",
+      "questionmark",
+      "play.fill",
     ]
-    let shortcut = ["1","2","3","4","5","6","7","8","9","0","C","B","N","O","T","J","K","U","I","V","Y", "X", "Z", "-", "=", "[", "]", ";", ",", ".", "'"]
-    var mapCorner: NSPoint { NSPoint(x: bounds.width - 751, y: 44) }
-    var buttons: [NSRect] {
-        [102, 104, 44, 44, 88].enumerated().map { index, width in
-            NSRect(
-                x: bounds.width - [338, 229, 118, 67, 433][index], y: bounds.height - 66, width: CGFloat(width),
-                height: 42)
-        }
+    for (i, r) in buttons.enumerated() {
+      card(
+        r, radius: 14,
+        color: ink.withAlphaComponent((i == 0 && mapping) || (i == 3 && help) ? 0.96 : 0.8)
+      )
+      symbol(icons[i], r.minX + 14, r.minY + 13)
+      label(labels[i], r.minX + 39, r.minY + 13, 12.5, .white, .semibold)
     }
-    var mapRect: NSRect { NSRect(origin: mapCorner, size: NSSize(width: 727, height: 426)) }
-    override var isFlipped: Bool { true }
-    override var isOpaque: Bool { false }
-    override func hitTest(_ point: NSPoint) -> NSView? { nil }
-    static func locationWidth(_ name: String) -> CGFloat {
-        let font = NSFont.systemFont(ofSize: 13, weight: .semibold)
-        let title = (name as NSString).size(withAttributes: [.font: font])
-        // Left margin, measured title, space, a three-digit altitude and right margin.
-        return max(232, 16 + ceil(title.width) + 20 + 44 + 16)
+    if help {
+      card(NSRect(x: 24, y: H - 208, width: 345, height: 184), radius: 16)
+      label("Flight controls", 40, H - 194, 16, .white, .semibold)
+      symbol("xmark", 337, H - 192, 13)
+      let rows = [
+        ("Drag    ↑ ↓ ← →", "Look around"), ("W S     A D", "Fly forward, back or sideways"),
+        ("Q E     Scroll", "Lower, rise or zoom"), ("Shift   Option", "Fast or precise flight"),
+        ("Tab   Shift Tab", "Next or previous street"),
+        ("1–0  CBNO TJKU IV", "Fly to a view"), ("R Space G H L", "Tour, stop, mesh, hide, light"),
+      ]
+      for (i, row) in rows.enumerated() {
+        let y = H - 167 + CGFloat(i) * 19
+        label(row.0, 40, y, 12, amber, .medium, mono: true)
+        label(row.1, 182, y, 12.5, .white, .regular)
+      }
+    } else {
+      let name = app.pilot.anchor.map { sites[$0].name } ?? app.streetName ?? "Free flight"
+      let width = Self.locationWidth(name)
+      card(
+        NSRect(x: 23, y: H - 66, width: width, height: 42), radius: 14,
+        color: ink.withAlphaComponent(0.79))
+      label(name, 39, H - 53, 13, .white, .semibold)
+      label(
+        String(format: "%3d m", Int(app.pilot.camera.eye.z)), 23 + width - 60, H - 53, 12, amber,
+        .medium, mono: true)
     }
-    func pinLabel(_ n: Int) -> NSRect {
-        let p = labelOrigins[n]
-        if n >= originalPinCount {
-            let widths: [CGFloat] = [155,143,138,117,145,92,146,184,115,146]
-            return NSRect(x: CGFloat(p.x), y: CGFloat(p.y), width: widths[n-originalPinCount], height: 24)
-        }
-        return NSRect(
-            x: CGFloat(p.x) + (n < 20 ? 294 : 0), y: CGFloat(p.y) - (n < 20 ? 7 : 0),
-            width: [93, 106, 98, 98, 96, 114, 110, 94, 108, 113, 125, 111, 121, 106, 80, 101, 123, 84, 108, 110, 110, 130, 105, 134, 115, 104, 146, 88, 99, 102, 104][n], height: 24)
+    if !mapping && (metrics || !message.isEmpty) {
+      let info =
+        message.isEmpty
+        ? "\(fps) fps   ·   \(Int(app.stage.layer3D.drawableSize.width)) px" : message
+      let w = CGFloat(info.count) * 7.8 + 32
+      card(NSRect(x: (bounds.width - w) / 2, y: 34, width: w, height: 33))
+      label(info, (bounds.width - w) / 2 + 16, 43, 12, amber, .medium, mono: true)
     }
-    func pinAt(_ loc: NSPoint) -> Int? {
-        let p = NSPoint(x: loc.x - mapCorner.x, y: loc.y - mapCorner.y)
-        if exploring {
-            return boroughs.indices.first { groupBox($0).contains(p) }.map { sites.count+$0 }
-        }
-        if let i = pinRange.first(where: { pinLabel($0).contains(p) }) { return i }
-        // The two Cheapside destinations are less than eight pixels apart.
-        var best: Int?
-        var distance: CGFloat = 8
-        for i in pinRange {
-            let dot = mapPoint(pointLocations[i],wide: wide)
-            let gap = hypot(dot.x - p.x, dot.y - p.y)
-            if gap < distance { best = i; distance = gap }
-        }
-        return best
-    }
-    func drawMap() {
-        NSGraphicsContext.saveGraphicsState()
-        defer { NSGraphicsContext.restoreGraphicsState() }
-        let tr = NSAffineTransform()
-        tr.translateX(by: mapCorner.x, yBy: mapCorner.y)
-        tr.concat()
-        card(NSRect(x: 0, y: 0, width: 727, height: 426), radius: 19, color: ink.withAlphaComponent(0.97))
-        label("Choose a view", 20, 16, 17, .white, .semibold)
-        for (i,title) in ["City & Westminster","Wider London","Boroughs"].enumerated() {
-            let box = pageButton(i).offsetBy(dx: -mapCorner.x, dy: -mapCorner.y)
-            let selected = i == (exploring ? 2 : wide ? 1 : 0)
-            card(box, radius: 9, color: selected ? amber : ink)
-            label(title, box.minX + (i == 0 ? 18 : i == 1 ? 34 : 45), box.minY + 7, 12, selected ? ink : .white, .semibold)
-        }
-        symbol("xmark", 690, 20, 14)
-        if exploring {
-            for (j,name) in ["NORTH & EAST","DOCKLANDS & SOUTH","WEST & THE RIVER"].enumerated() {
-                label(name, 23+232*CGFloat(j),59,11,amber,.semibold)
-            }
-            for (i,group) in boroughs.enumerated() {
-                let rect = groupBox(i)
-                let start = firstStreet(i)
-                let active = app.streetIndex.map { $0>=start && $0<start+group.views.count && app.streetName != nil } ?? false
-                let over = hover == sites.count+i
-                card(rect, radius: 7, color: active ? amber : .white.withAlphaComponent(over ? 0.19 : 0.055))
-                label(group.name,rect.minX+10,rect.minY+6.8,12,active ? ink : .white,.semibold)
-                label(String(group.views.count),rect.maxX-24,rect.minY+7.6,11,active ? ink : amber,.regular,mono:true)
-            }
-            label("Choose a place, then use Tab or Shift Tab to step through the views.",22,399,11,.white,.medium)
-            label("⌥ M    Boroughs",601,399,11,amber,.medium)
-            return
-        }
-        let clip = NSBezierPath(
-            roundedRect: NSRect(x: 14, y: 53, width: 699, height: 346), xRadius: 12, yRadius: 12)
-        NSColor(white: 1, alpha: 0.035).setFill()
-        clip.fill()
-        NSGraphicsContext.saveGraphicsState()
-        clip.addClip()
-        (wide ? atlas.districts! : atlas!).base.draw(in: NSRect(x: 0, y: 0, width: 727, height: 426), from: .zero,
-                        operation: .sourceOver, fraction: 1, respectFlipped: false, hints: nil)
-        let eye = app.pilot.camera.eye
-        let here = mapPoint(XY(eye.x, eye.y),wide: wide)
-        let heading = CGFloat(app.pilot.camera.yaw)
-        let cone = NSBezierPath()
-        cone.move(to: here)
-        for i in -6...6 {
-            let a = heading + CGFloat(i) * 0.085
-            cone.line(to: NSPoint(x: here.x + sin(a) * 70, y: here.y - cos(a) * 70))
-        }
-        cone.close()
-        amber.withAlphaComponent(0.2).setFill()
-        cone.fill()
-        NSGraphicsContext.restoreGraphicsState()
-        for i in pinRange {
-            let r = pinLabel(i)
-            let p = mapPoint(pointLocations[i],wide: wide)
-            let current = app.pilot.anchor == i || hover == i
-            let color: NSColor = current ? amber : .white
-            let line = NSBezierPath()
-            line.move(to: p)
-            line.line(to: NSPoint(x: r.midX, y: r.midY))
-            color.setStroke()
-            color.setFill()
-            line.lineWidth = 1
-            line.stroke()
-            NSBezierPath(ovalIn: NSRect(x: p.x - 3, y: p.y - 3, width: 6, height: 6)).fill()
-        }
-        // Keep all leaders behind the labels, including on the tightly spaced Bank pins.
-        for i in pinRange {
-            let r = pinLabel(i)
-            let current = app.pilot.anchor == i || hover == i
-            card(r, radius: 7, color: current ? amber : ink.withAlphaComponent(0.96))
-            let key = wide ? "⌥"+String((i-originalPinCount+1)%10) : shortcut[i]
-            label(key, r.minX + 8, r.minY + 5, 11, current ? ink : amber, .semibold, mono: true)
-            label(sites[i].name, r.minX + (wide ? 31 : 23), r.minY + 4.5, 11.5, current ? ink : .white, .medium)
-        }
-        let pin = NSPoint(x: min(704, max(23, here.x)), y: min(394, max(59, here.y)))
-        let marker = NSBezierPath()
-        for (i, a) in [0.0, 2.44, -2.44].enumerated() {
-            let pt = NSPoint(x: pin.x + sin(heading + a) * 8, y: pin.y - cos(heading + a) * 8)
-            if i == 0 { marker.move(to: pt) } else { marker.line(to: pt) }
-        }
-        marker.close()
-        amber.setFill()
-        marker.fill()
-        ink.setStroke()
-        marker.stroke()
-        if wide { label("⌥ 1–0 to fly     ·     Tab for street views", 455,405,10,amber,.medium) }
-        label("© OpenStreetMap contributors   ·   ODbL", 19, 405, 10, NSColor(white: 0.75, alpha: 1), .regular)
-    }
-    override func draw(_ dirtyRect: NSRect) {
-        guard !hiddenAll, app != nil, app.pilot.touring == nil else { return }
-        let H = bounds.height
-        if mapping { drawMap() }
-        let labels = ["Map   M", ["Sunset", "Daylight", "Dusk", "Night"][Int(app.r.light)], "", "", "Tour"]
-        let icons = [
-            "map", ["sun.horizon", "sun.max", "sunset", "moon.stars"][Int(app.r.light)], "camera", "questionmark",
-            "play.fill",
-        ]
-        for (i, r) in buttons.enumerated() {
-            card(
-                r, radius: 14, color: ink.withAlphaComponent((i == 0 && mapping) || (i == 3 && help) ? 0.96 : 0.8)
-            )
-            symbol(icons[i], r.minX + 14, r.minY + 13)
-            label(labels[i], r.minX + 39, r.minY + 13, 12.5, .white, .semibold)
-        }
-        if help {
-            card(NSRect(x: 24, y: H - 208, width: 345, height: 184), radius: 16)
-            label("Flight controls", 40, H - 194, 16, .white, .semibold)
-            symbol("xmark", 337, H - 192, 13)
-            let rows = [
-                ("Drag    ↑ ↓ ← →", "Look around"), ("W S     A D", "Fly forward, back or sideways"),
-                ("Q E     Scroll", "Lower, rise or zoom"), ("Shift   Option", "Fast or precise flight"),
-                ("Tab   Shift Tab", "Next or previous street"),
-                ("1–0  CBNO TJKU IV", "Fly to a view"), ("R Space G H L", "Tour, stop, mesh, hide, light"),
-            ]
-            for (i, row) in rows.enumerated() {
-                let y = H - 167 + CGFloat(i) * 19
-                label(row.0, 40, y, 12, amber, .medium, mono: true)
-                label(row.1, 182, y, 12.5, .white, .regular)
-            }
-        } else {
-            let name = app.pilot.anchor.map { sites[$0].name } ?? app.streetName ?? "Free flight"
-            let width = Self.locationWidth(name)
-            card(
-                NSRect(x: 23, y: H - 66, width: width, height: 42), radius: 14, color: ink.withAlphaComponent(0.79))
-            label(name, 39, H - 53, 13, .white, .semibold)
-            label(
-                String(format: "%3d m", Int(app.pilot.camera.eye.z)), 23 + width - 60, H - 53, 12, amber, .medium, mono: true)
-        }
-        if !mapping && (metrics || !message.isEmpty) {
-            let info =
-                message.isEmpty ? "\(fps) fps   ·   \(Int(app.stage.layer3D.drawableSize.width)) px" : message
-            let w = CGFloat(info.count) * 7.8 + 32
-            card(NSRect(x: (bounds.width - w) / 2, y: 34, width: w, height: 33))
-            label(info, (bounds.width - w) / 2 + 16, 43, 12, amber, .medium, mono: true)
-        }
-    }
+  }
 }

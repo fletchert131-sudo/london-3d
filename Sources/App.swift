@@ -1,3 +1,4 @@
+import simd
 import AppKit
 import Metal
 import QuartzCore
@@ -19,17 +20,20 @@ final class Stage: NSView {
         app?.resize()
     }
     override func mouseDown(with e: NSEvent) {
+        if app.hud.startMap(convert(e.locationInWindow, from:nil)) { dragging=false; return }
         dragging = !app.click(convert(e.locationInWindow, from: nil))
         // Avoid starting another expensive still between a press and
         // the first drag delta. A press alone must not stall convergence.
         pressUntil = dragging ? CACurrentMediaTime() + 0.18 : 0
     }
     override func mouseUp(with e: NSEvent) {
+        if app.hud.mapDown != nil {app.hud.endMap(convert(e.locationInWindow, from:nil));return}
         dragging = false
         pressUntil = 0
         app.pilot.cadence = TurnCadence()
     }
     override func mouseDragged(with e: NSEvent) {
+        if app.hud.mapDown != nil {app.hud.dragMap(convert(e.locationInWindow, from:nil));return}
         guard dragging else { return }
         pressUntil = 0
         if app.earlyHelp { app.hud.help = false }
@@ -57,10 +61,18 @@ final class Stage: NSView {
         }
     }
     override func scrollWheel(with e: NSEvent) {
+        if app.hud.mapping && !app.hud.hiddenAll {
+            app.hud.zoomMap(exp(e.scrollingDeltaY*(e.hasPreciseScrollingDeltas ? 0.006:0.15)),at:convert(e.locationInWindow,from:nil))
+            return
+        }
         app.pilot.zoom(-Float(e.scrollingDeltaY) * (e.hasPreciseScrollingDeltas ? 0.0035 : 0.072))
         app.wakeForInput()
     }
     override func magnify(with e: NSEvent) {
+        if app.hud.mapping && !app.hud.hiddenAll {
+            app.hud.zoomMap(max(0.1,1+e.magnification),at:convert(e.locationInWindow,from:nil))
+            return
+        }
         app.pilot.zoom(-Float(e.magnification))
         app.wakeForInput()
     }
@@ -335,12 +347,9 @@ final class CityApp: NSObject, NSApplicationDelegate, NSWindowDelegate {
         if pilot.touring != nil { pilot.stop() }
         hud.hover = nil
         hud.mapping.toggle()
+        hud.mapDown=nil
         if hud.mapping {
-            hud.exploring = pilot.anchor == nil && (streetIndex ?? -1) >= innerStreets.count
-            if let pin = pilot.anchor { hud.wide = pin >= originalPinCount }
-            else if let i = streetIndex, let start = streets.firstIndex(where: { $0.name == "The forecourt" }) {
-                hud.wide = i >= start
-            } else { hud.wide = pilot.camera.eye.x < -4070 }
+            hud.setPage(3)
         }
         hud.hiddenAll = false
         hud.help = false
@@ -410,7 +419,7 @@ final class CityApp: NSObject, NSApplicationDelegate, NSWindowDelegate {
         case 46:
             if e.modifierFlags.contains(.option) {
                 if !hud.mapping { toggleMap() }
-                hud.exploring = true
+                hud.setPage(2)
                 hud.hover = nil
                 hud.hiddenAll = false
             } else { toggleMap() }
@@ -458,10 +467,28 @@ final class CityApp: NSObject, NSApplicationDelegate, NSWindowDelegate {
         if hud.mapping {
             if hud.choosePage(at: p) { return true }
             if let i = hud.pinAt(p) {
-                if hud.exploring {
-                    street(firstStreet(i - sites.count))
-                    if let name = streetName { notify(name + "   ·   Tab for next view") }
-                } else { fly(i) }
+                if i>=sites.count {
+                    let index = i>=sites.count+boroughs.count ? i-sites.count-boroughs.count:firstStreet(i-sites.count)
+                    street(index)
+                    if let name=streetName {notify(name+"   ·   Tab for next view")}
+                } else {fly(i)}
+                return true
+            }
+            if hud.pageRegion.contains(p) {
+                let q=hud.viewport.ground(p)
+                let destination=V(Float(q.x),Float(q.y),max(145,min(410,Float(41/hud.viewport.scale))))
+                let valid=pilot.walls.moved(destination,by:.zero)
+                guard length(valid-destination)<1,pilot.walls.clear(destination) else {
+                    notify("Choose a clear point inside London")
+                    return true
+                }
+                pilot.stop()
+                pilot.takeControl()
+                streetIndex=nil
+                pilot.camera=Viewpoint(destination,V(destination.x,destination.y+0.32*destination.z,0),59)
+                hud.mapping=false
+                r.reset=true
+                hud.needsDisplay=true
                 return true
             }
             if !hud.mapRect.contains(p) || (p.x > hud.mapRect.maxX - 54 && p.y < hud.mapRect.minY + 51) {

@@ -29,7 +29,7 @@ do {
         }
         let application = NSApplication.shared
         application.setActivationPolicy(args.contains("--live-check") ? .accessory : .regular)
-        let atlas = try Atlas(root.appendingPathComponent("Model/map.json"))
+        let atlas = try Atlas(url:root.appendingPathComponent("Model/atlas.bin"))
         let delegate = CityApp(r, atlas)
         application.delegate = delegate
         withExtendedLifetime(delegate) { application.run() }
