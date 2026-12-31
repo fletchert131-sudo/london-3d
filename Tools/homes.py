@@ -7,6 +7,11 @@ import shapely as sh
 
 FIRST = 49204
 LAST = FIRST + 400
+# Material 33 also serves unrelated buildings. The 200 identifiers between
+# LAST and ROW are occupied by other structures in the original city.
+ROW = FIRST + 600
+ROW_END = ROW + 200
+MIN_ROW = 30.0
 WALL = 33
 HOMES = {
     "house",
@@ -110,9 +115,13 @@ def finish(row, z, material, key):
     return FIRST + (palette * 5 + floors - 1) * 10 + key % 10
 
 
-def walls(f, z, seed, front, quad):
+def walls(f, z, seed, front, quad, terrace=False):
     for j, b in enumerate(f):
         a = f[j - 1]
-        quad(
-            (*a, -0.05), (*b, -0.05), (*b, z), (*a, z), WALL, seed + 200 * (j == front)
-        )
+        ident = seed
+        if j == front:
+            # Long front elevations on a mapped terrace can span many doors.
+            # Rear walls, single houses and gardens keep their existing tags.
+            grouped = terrace and hypot(b[0] - a[0], b[1] - a[1]) >= MIN_ROW
+            ident += ROW - FIRST if grouped else 200
+        quad((*a, -0.05), (*b, -0.05), (*b, z), (*a, z), WALL, ident)

@@ -134,7 +134,7 @@ def prepare():
 
 
 def draw():
-    from mesh import poly, prism, beam, box, loft, ring, plan, cap
+    from mesh import poly, prism, beam, box, plan, cap
 
     import cheapside, fleet
     data = json.loads(filename.read_bytes())
@@ -157,7 +157,7 @@ def draw():
     for r in data["parks"]:
         cap(plan(poly(r), 0.02), 2, 7)
     for i, r, h, brick in data["buildings"]:
-        if i == 24642569: continue
+        if i in (24642569,742635807): continue  # Arbor is in bankside.py.
         p = poly(r)
         material = 30 if brick else (31, 32, 33, 34, 35, 36 if h > 27 else 33)[i % 6]
         if i in (369161987,160621947) or i in fleet.replaced:continue
@@ -173,8 +173,7 @@ def draw():
             from trees import plane
             plane(x,y,12003+i)
             continue
-        h = 5.3 + (i * 31 % 14) * 0.46
-        loft([ring(x, y, 1.6, 1, 5), ring(x, y, h * 0.64, h * 0.33, 5), ring(x, y, h, 0.76, 5)], 5, i)
+        # The other 4,452 trees are in the grove section.
 
 
 if __name__ == "__main__":

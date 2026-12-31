@@ -24,7 +24,7 @@ assert (
 )
 p = d / "kilnrow-00.bin"
 _, v, n = next(rec for rec in spec if rec[0] == p.name)
-assert n == 55414
+assert n == 55414 + 2  # The continuous first-floor lid.
 
 
 def shape(t):
@@ -116,7 +116,16 @@ for name, v, n in spec:
 # No. 256 keeps its fitted ground floor. Check the tapered upper work separately.
 end = a[offsets[-2] :]
 assert end[8:, :, 2].min() > fit[:, :, 2].max()
-end_site = sh.union_all(shape(end[8:]))
+# The continuous lid shares all four edges with the retained ground shell.
+# It must stay entirely within that shell including the rear taper.
+lid = end[-2:]
+assert np.all(lid[:, :, 2] == np.float32(4.389)) and np.all(mat[-2:] == 221)
+shell = sh.convex_hull(sh.MultiPoint(end[:8, :, :2].reshape(-1, 2)))
+assert sh.union_all(shape(lid)).equals(shell)
+next_site = sh.union_all(shape(a[: offsets[-2]]))
+assert shell.intersection(next_site).area == 0
+print("Closed salon plan", shell.area, "m², gap to adjacent plots", shell.distance(next_site))
+end_site = sh.union_all(shape(end[8:-2]))
 assert end_site.distance(sh.union_all(shape(a[: offsets[-2]]))) > 0.11
 road = a[(mat == 104)]
 extras["streets"].extend(road)

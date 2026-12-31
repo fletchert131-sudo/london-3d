@@ -49,6 +49,9 @@ LANDMARKS = (
     "ranger",
     "corner",
     "dutch",
+    "parkrow",
+    "embassy",
+    "pimlico",
 )
 
 
@@ -284,11 +287,16 @@ def envelope(rec):
 
 def fabric():
     from kilnrow import EXCLUDE as kilburn_plots
+    from narrowway import EXCLUDE as hackney_plots
+    from warwick import EXCLUDE as warwick_plots
+    from prima_houses import EXCLUDE as prima_plots
+    from ovalvillage import EXCLUDE as gasworks
+    from dulwich import EXCLUDE as dulwich_plots
 
     excluded, clear = limits()
     addresses = homes.addresses(data(), excluded, MOTOR)
     # Preserve the address survey and fitted ground floors under the new elevations.
-    excluded = excluded | kilburn_plots
+    excluded = excluded | kilburn_plots | prima_plots | gasworks | dulwich_plots | hackney_plots | warwick_plots
     domestic = entrances = 0
     n = pitch = laser = fitted = flat = 0
     for rec in data()["buildings"]:
@@ -318,7 +326,7 @@ def fabric():
         for f in r:
             ring = [(x, y, z) for x, y in f]
             if house:
-                homes.walls(f, z, wall, face if f is r[0] else -1, quad)
+                homes.walls(f, z, wall, face if f is r[0] else -1, quad, k == "terrace")
             else:
                 shell([(x, y, -0.05) for x, y in f], ring, m, key)
             top.append(ring)
@@ -640,7 +648,9 @@ def streets():
     from collections import Counter
 
     import kiln_road
+    from prima_houses import drive_masks
 
+    masks = drive_masks()
     db = data()
     nodes = Counter()
     tags, links = surface_tags.read()
@@ -685,7 +695,7 @@ def streets():
             # Keep mapped driveway junctions fixed. These kerbs are estimates.
             w = 1.49
             p = [(x + 1.53 * max(0, min(1, (-2993 - x) / 7.06)), y) for x, y in p]
-        setback = None
+        setback = masks.get(uid)
         if uid in (25157183, 1576180185):
             from marsh import ANNEX
 
@@ -755,8 +765,8 @@ def terraces(a, b, c, d, height, crest, key, wall=None, face=-1):
         tri(u, v, w, 139, key)
 
 
-def sapling(x, y, seed):
-    h = 6.6 + ((seed * 379) % 85) * 0.087
+def sapling(x, y, seed, height=None):
+    h = height if height is not None else 6.6 + ((seed * 379) % 85) * 0.087
     r = h * (0.24 + 0.001 * ((seed * 383) % 110))
     size = h * 0.017
     for vx, vy in ((1, 0), (0, 1)):
@@ -771,7 +781,7 @@ def sapling(x, y, seed):
 
     # Six sections of the same irregular crown. Retain every trunk face
     # and the 12 non-colliding leaf triangles used by the original tree.
-    low = max(3.81, h * 0.354)
+    low = min(3.21, 0.408 * h) if height else max(3.81, h * 0.354)
     half = 0.515 * (h - low)
     middle = low + half
     for j in range(6):

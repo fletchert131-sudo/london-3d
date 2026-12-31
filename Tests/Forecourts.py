@@ -11,7 +11,38 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "Tools"))
 import frontyards
 import homes
 import mesh
+import prima_houses
 from ShopClearance import chunks, meshes
+
+
+def offley_faces(t, keys, m, plots, raised_edges, matched):
+    # Five bespoke thresholds reuse their tiled walks and plinths. Test the
+    # actual letter plates on the new doors, not a proxy residential wall.
+    delta = 0
+    for n, uid in prima_houses.OFFLEY.items():
+        if uid not in prima_houses.JOINERY:
+            continue
+        (i,) = (i for i, p in enumerate(plots) if p.uid == uid)
+        p = plots[i]
+        hit = keys == 59735 + n
+        letter = t[
+            hit
+            & (m == prima_houses.BRASS)
+            & (t[:, :, 2].min(1) > 1.57)
+            & (t[:, :, 2].max(1) < 1.66)
+        ]
+        assert len(letter) == 12, uid
+        centre = (letter.min((0, 1)) + letter.max((0, 1))) * 0.5
+        delta = max(delta, math.dist(centre[:2], p.frame.p(p.door, 0.037)[:2]))
+        assert abs(centre[2] - 1.6145) < 0.001 and i not in matched
+        matched.add(i)
+        # Project every swept face against the raised garden. The step and
+        # its nosing sit directly on the existing stone base at 24 cm.
+        z = t[:, :, 2]
+        a = t[hit & (z.min(1) < 1.93) & (z.max(1) > 0.046)]
+        shapes = sh.convex_hull(sh.linestrings(a[:, :, :2]))
+        assert not sh.intersects(raised_edges[uid], shapes).any(), uid
+    return delta
 
 
 def verify():
@@ -22,6 +53,7 @@ def verify():
     assert np.isfinite(packed).all()
     assert len(np.unique(packed.reshape(-1, 9), axis=0)) == len(packed)
     hulls, raised, doors, corners = [], [], [], []
+    fitted = {}
     start = 0
     for plot in plots:
         # Reconstruct the boundaries of this plot within the packed stream.
@@ -45,10 +77,14 @@ def verify():
         assert not sh.intersects(limits, path).any(), plot.uid
         hulls.append(sh.convex_hull(sh.LineString(a[:, :, :2].reshape(-1, 2))))
         raised.append(sh.convex_hull(sh.LineString(a[tall, :, :2].reshape(-1, 2))))
+        if plot.uid in prima_houses.JOINERY:
+            hard = a[height > 0.245, :, :2]
+            fitted[plot.uid] = sh.union_all(sh.convex_hull(sh.linestrings(hard)))
         doors.append(f.p(plot.door, 0)[:2])
         corners.extend(f.p(plot.door + s * 0.54, -plot.apron)[:2] for s in (-1, 1))
         start = end
     assert start == len(packed)
+    assert set(fitted) == prima_houses.JOINERY and len(fitted) == 5
     trees = {"paths": sh.STRtree(raised), "roads": sh.STRtree(hulls)}
     supported, matched = set(), set()
     door_index = sh.STRtree(sh.points(doors))
@@ -59,6 +95,12 @@ def verify():
         if name in ("surface", "rooflines", "frontyards", "casements"):
             continue
         for p, idx, tags in meshes(name):
+            if name == "prima":
+                keys = (tags >> 8) & 65535
+                delta = max(
+                    delta,
+                    offley_faces(p[idx], keys, tags & 255, plots, fitted, matched),
+                )
             if name == "fabric":
                 keys = (tags >> 8) & 65535
                 mask = (
@@ -104,7 +146,8 @@ def verify():
                                 corner_index.query(g, predicate="intersects")[1]
                             )
                     continue
-                low = t[(z.min(axis=1) < 1.93) & (z.max(axis=1) > 0.046), :, :2]
+                contact = (z.min(axis=1) < 1.93) & (z.max(axis=1) > 0.046)
+                low = t[contact, :, :2]
                 if not len(low):
                     continue
                 tree = trees["roads"]
@@ -116,11 +159,21 @@ def verify():
                     )[0]
                 )
                 if len(nearby):
-                    _, hits = tree.query(
+                    faces, hits = tree.query(
                         sh.convex_hull(sh.linestrings(low[nearby])),
                         predicate="intersects",
                     )
-                    assert not len(hits), (name, plots[hits[0]].uid)
+                    if name == "prima" and len(hits):
+                        # Only the wall that belongs to this garden is allowed.
+                        ids = keys[sl][contact][nearby[faces]]
+                        for key, i in set(zip(ids, hits)):
+                            uid = plots[i].uid
+                            assert (
+                                uid in fitted
+                                and prima_houses.OFFLEY.get(int(key) - 59735) == uid
+                            )
+                    else:
+                        assert not len(hits), (name, plots[hits[0]].uid)
     assert len(matched) == len(plots) and delta < 0.001
     assert len(supported) == len(corners)
     assert all(0.04 <= dist < 3.2 for dist in closest.values())

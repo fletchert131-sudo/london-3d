@@ -160,6 +160,29 @@ final class LiveCheck {
                 click(NSPoint(x:fit.midX,y:fit.midY))
                 require(hud.viewport.scale==hud.viewport.fit,"Fit")
                 capture("full-map")
+                // Destination pins belong to the landmark, even when the best
+                // viewing point is hundreds of metres away on another bank.
+                let bounds = hud.viewport
+                let checks: [(String,CGFloat,CGFloat)] = [
+                    ("Blackfriars",-1418,-240), ("Lord’s Cricket Ground",-6125,2174),
+                    ("Stamford Bridge",-7395,-3145), ("The Oval",-2111,-2914),
+                    ("Battersea Power Station",-4162,-3090), ("The O2",6077,-781)
+                ]
+                for (name,x,y) in checks {
+                    let index=boroughs.firstIndex { $0.name == name }!
+                    let id=sites.count+index
+                    hud.viewport.focus=CGPoint(x:x,y:y)
+                    hud.viewport.scale=0.52
+                    let location=hud.viewport.ground(hud.marker(id))
+                    require(hypot(x-location.x,y-location.y)<1,"Pin misplaced at "+name)
+                    require(hud.pinAt(hud.marker(id)) == id,"Unselectable landmark "+name)
+                    let eye=boroughs[index].views[0].view.eye
+                    let camera=hud.viewport.ground(hud.marker(sites.count+boroughs.count+firstStreet(index)))
+                    require(hypot(camera.x-CGFloat(eye.x),camera.y-CGFloat(eye.y))<0.01,"Lost camera "+name)
+                    if name=="Blackfriars" { capture("south-bank-pin") }
+                }
+                hud.viewport = bounds
+                print("Six named landmark pins checked independently of street camera locations")
                 let arbitrary=CGPoint(x:-5510,y:-4130)
                 let arrival=hud.viewport.screen(arbitrary)
                 require(hud.pinAt(arrival)==nil)
@@ -207,7 +230,7 @@ final class LiveCheck {
                 let anchor = a.pilot.anchor
                 let third = a.hud.pageButton(2)
                 click(NSPoint(x: third.midX, y: third.midY))
-                require(a.hud.exploring && boroughs.count == 30)
+                require(a.hud.exploring && boroughs.count == 32)
                 capture("boroughs")
                 for i in boroughs.indices {
                     let b = a.hud.groupBox(i)
@@ -221,7 +244,7 @@ final class LiveCheck {
                     key(46,"m",option:true)
                     require(a.hud.mapping && a.hud.exploring)
                 }
-                print("Boroughs page and all 30 entries passed")
+                print("Boroughs page and all \(boroughs.count) entries passed")
                 let keys: [UInt16] = [18,19,20,21,23,22,26,28,25,29]
                 for j in keys.indices {
                     let i = originalPinCount + j

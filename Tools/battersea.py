@@ -330,42 +330,19 @@ def winter_garden(x, y, z, w, d, h, k):
     block(x, y, z + h, w - 0.2, d - 0.2, 0.093, 19, k)
 
 
-def bulb(x, y, z, r, h, k, m):
-    x, y, _ = pos(x, y, z)
-    low = ring(x, y, z, 0.55 * r, 6)
-    mid = ring(x, y, z + 0.52 * h, r, 6)
-    top = ring(x, y, z + 0.86 * h, 0.69 * r, 6)
-    shell(low, mid, m, k)
-    shell(mid, top, m, k)
-    for i in range(6):
-        tri(top[i - 1], top[i], (x, y, z + h), m, k)
-
-
 def planter(x, y, z, k, tree=True):
+    from riverside import crown, understorey
+
     rng = Random(k + round(73 * x + 424 * y))
     block(x, y, z, 1.68, 1.76, 0.54, 181, k)
-    bulb(x, y, z + 0.5, 0.94, 0.93, k, rng.choice((5, 49, 48)))
-    if not tree:
-        return
-    h = rng.uniform(2.18, 3.74)
-    beam(pos(x, y, z + 0.46), pos(x, y, z + h * 0.81), 0.106, 69, k)
-    for j in range(3):
-        t = 2.39 * j + k
-        a, b = x + cos(t) * 0.54, y + sin(t) * 0.5
-        base = z + h * (0.34 + j * 0.12)
-        beam(pos(x, y, base - 0.3), pos(a, b, base + 0.68), 0.067, 69, k)
-        bulb(a, b, base + 0.26, 0.78, h * 0.54, k, [48, 5, 49][j])
-        for m in range(13):
-            u = m * 2.4 + t
-            p, q = a + 0.78 * cos(u), b + 0.78 * sin(u)
-            tip = base + rng.uniform(0.85, 1.97)
-            tri(
-                pos(a, b, base + 0.73),
-                pos(p - 0.56 * sin(u), q + 0.56 * cos(u), tip),
-                pos(p + 0.56 * sin(u), q - 0.56 * cos(u), tip + 0.32),
-                41,
-                k + m,
-            )
+    block(x, y, z + 0.54, 1.55, 1.63, 0.056, 47, k)
+    for a in (-1, 1):
+        block(x + a * 0.813, y, z + 0.534, 0.067, 1.76, 0.079, ZINC, k)
+        block(x, y + a * 0.844, z + 0.534, 1.55, 0.068, 0.079, ZINC, k)
+    understorey(*pos(x, y, z + 0.568), k)
+    if tree:
+        h = rng.uniform(2.43, 3.45)
+        crown(*pos(x, y, z + 0.546), h, h * 0.313, k, True)
 
 
 def lantern(x, y, z, w, d, k):

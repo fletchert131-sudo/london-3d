@@ -510,10 +510,307 @@ inline Finish bishopsgate(float3 p, float3 n, float3 d, uint id, float x, float 
     return a;
 }
 
+// The two-storey cottages of Lothrop, Marne and Kilravock Streets.
+// Use the midpoint of the whole wall so both triangles make one choice.
+// The closely spaced parallel terraces follow the diagonal of Harrow Road.
+inline bool queensParkRow(float2 centre, float2 tangent, float w, float levels, bool front) {
+    float2 local = centre - float2(-8732.,2223.);
+    return front && levels==2. && w>=3.8 && w<5.8 && local.x > -179. && local.x < 182.
+        && abs(local.y+.161*local.x)<68. && abs(tangent.y+.161*tangent.x)<.14;
+}
+
+// The main room has a pair of margin-light sashes, the bedrooms have single
+// sashes. All three use the same interior model as the other homes. The
+// patterned brick heads, stone cills, pot guards and door hoods are relief.
+__attribute__((noinline)) Finish queensParkCottage(
+    float x, float z, float w, float h, float2 tangent, float3 n, float3 d,
+    float fp, float row, uint code, uint seed, thread const Day &l) {
+    bool ground = z<h;
+    bool left = x<w*.5;
+    bool door = ground && left==((code&1u)==0u);
+    float y = ground ? z : z-h;
+    float dx = x-w*(left?.25:.75);
+    float ax = abs(dx);
+    float pick = rand(seed+61u);
+    float clay = rand(seed+43u);
+    float detail = 1.-smoothstep(.046,.29,fp);
+    float fine = 1.-smoothstep(.013,.083,fp);
+    float3 chalk = float3(.786,.724,.612)*(.89+.14*pick);
+    float3 joinery = float3(.835,.806,.733)*(.89+.12*clay);
+    float3 fired = float3(.328,.083,.039);
+    float3 stock = mix(float3(.154,.084,.052),float3(.304,.168,.088),.25+.62*clay);
+    float hw = door ? .519 : min(.407*w*.5,ground?.876:.471);
+    float sill = door ? .24 : h*(ground?.224:.195);
+    float head = h*(ground?.789:.748);
+    float spring = head-hw;
+    float arc = length(float2(dx,max(0.,y-spring)))-hw;
+    float jamb = door ? arc : ax-hw;
+    float edge = max(jamb,max(sill-y,y-head));
+    float opening = 1.-smoothstep(-.5*fp,.5*fp+.0001,edge);
+    float3 wall = stock;
+    if (detail>.001) {
+        float course = floor(z/.076);
+        float2 unit = float2(x/.225+.5*fmod(course,2.),z/.076);
+        float joints = max(gridLine(unit.x,.024,fp*2.4),gridLine(unit.y,.058,fp*6.8));
+        float run = hash(unit,seed);
+        float patina = noise(float2(x*.88,z*.42));
+        // Courses of red dressings pass behind the cream lintels.
+        float bond = slot(y,head-.06,.077,fp);
+        float band = slot(y,sill-.038,.04,fp)*(door?0.:1.);
+        float3 brick = mix(stock,fired,.78*max(bond,band));
+        brick *= (.867+.22*patina)*(1.+(run-.5)*.43*fine);
+        brick = mix(brick,float3(.384,.339,.255),.49*joints*fine);
+        brick *= 1.-.34*(1.-smoothstep(.14,.71,z));
+        float tooth = gridLine(x/.26,.24,fp*1.93);
+        brick *= 1.-slot(y,h-.24,.083,fp)*(.32+.17*tooth);
+        float3 dressed = mix(chalk,chalk*.78,slot(y,head+.053,.016,fp));
+        float hood, shadow;
+        if (door) {
+            float pier = slot(ax,hw+.061,.065,fp)*slot(y,.5*(spring+sill),.5*(spring-sill),fp);
+            float capital = slot(ax,hw+.08,.12,fp)*slot(y,spring,.074,fp);
+            float arch = slot(arc,.065,.072,fp)*smoothstep(spring-.029,spring+.029,y);
+            float upper = y-head;
+            // Alternate a hood with coloured voussoirs and a gabled hood
+            // with a small stone badge. Adjacent doors share the same order.
+            bool gable = row < -30. || (row>0. && row<23.);
+            float rise = upper+.63*ax;
+            float span = slot(dx,0.,.758,fp);
+            float ring = slot(arc,.194,.067,fp)*smoothstep(spring-.05,spring+.05,y);
+            brick = mix(brick,fired*(1.-.35*gridLine(ax*6.7,.045,fp*3.4)*fine),ring);
+            float badge = slot(length(float2(dx,upper-.146)),.067,.029,fp);
+            float cap = gable ? max(slot(rise,.342,.063,fp)*span,badge*fine)
+                               : slot(arc,.274,.025,fp)*smoothstep(spring-.05,spring+.05,y);
+            hood = max(max(arch,cap),max(pier,capital));
+            shadow = max(slot(arc,-.035,.038,fp),gable ? slot(rise,.24,.051,fp)*span : 0.);
+        } else {
+            float span = slot(dx,0.,hw+.133,fp);
+            float corbel = slot(ax,hw-.027,.061,fp)*slot(y,sill-.187,.097,fp);
+            float lintel = slot(y,head+.089,.092,fp)*span;
+            float cornice = slot(y,head+.186,.029,fp)*slot(dx,0.,hw+.165,fp);
+            float cill = slot(y,sill-.055,.06,fp)*span;
+            hood = max(max(cill,corbel),max(lintel,cornice));
+            shadow = max(slot(y,sill-.146,.062,fp)*span,slot(ax,hw+.039,.042,fp)*slot(y,head-.025,.19,fp));
+        }
+        brick *= 1.-.36*shadow;
+        brick = mix(brick,dressed,hood);
+        brick *= 1.-.38*slot(edge,.009,.014,fp)*fine;
+        float pipe = x-.086;
+        float strap = gridLine(z/1.48,.017,fp*.43);
+        brick *= 1.-.38*slot(pipe,.069,.049,fp);
+        float metal = .024+.032*strap+.073*slot(pipe,-.017,.009,fp);
+        brick = mix(brick,float3(metal),slot(pipe,0.,.041+.02*strap,fp));
+        wall = mix(wall,brick,detail);
+    }
+    Finish f = {wall,float3(0.),0.,.35};
+    if (opening<.001) return f;
+    float2 slope = float2(dot(d.xy,tangent),d.z)/max(.14,abs(dot(n,d)));
+    float recess = door ? .231 : .143;
+    float2 q = float2(dx,y)+slope*recess;
+    float u = abs(q.x);
+    float side = door ? length(float2(q.x,max(0.,q.y-spring)))-hw : u-hw;
+    float frame = max(side,max(sill-q.y,q.y-head));
+    float inside = 1.-smoothstep(-.5*fp,.5*fp+.0001,frame);
+    float bead = smoothstep(-.064-.5*fp,-.064+.5*fp+.0001,frame);
+    float3 panel;
+    float glass;
+    if (door) {
+        float3 paint = pick < .19 ? float3(.164,.024,.016) : pick < .38 ? float3(.016,.057,.073)
+                     : pick < .64 ? float3(.022,.079,.046) : pick < .85 ? float3(.018,.019,.022)
+                     : float3(.219,.267,.248);
+        float mid = .5*(sill+spring);
+        float groove = max(abs(u-.211)-.154,abs(abs(q.y-mid)-.444)-.346);
+        float bevel = slot(groove,0.,.026,fp);
+        float chevron = gridLine((q.y+.84*u)/.107,.044,4.6*fp)*step(q.y,mid)*step(groove,0.);
+        paint *= 1.+fine*(.39*slot(groove,.031,.012,fp)-.41*bevel-.35*chevron);
+        float face = slot(q.x,0.,.142,fp)*slot(q.y,mid,.041,fp);
+        float handle = slot(length(float2(q.x,q.y-mid-.426)),.046,.015,fp);
+        float brass = slot(q.x,0.,.125,fp)*slot(q.y,mid+.011,.008,fp);
+        paint = mix(paint,float3(.016,.016,.015),max(face,handle)*detail)+brass*fine*float3(.51,.302,.086);
+        float fan = smoothstep(spring-.012,spring+.018,q.y);
+        float spoke = max(slot(q.x,0.,.013,fp),slot(u,q.y-spring,.013,fp));
+        float lights = slot(u,.21,.125,fp)*slot(q.y,mid+.448,.31,fp);
+        glass = max(lights,fan*(1.-spoke))*(1.-max(bead,slot(q.y,spring,.041,fp)));
+        panel = mix(paint,joinery,max(bead,fan));
+        panel = mix(panel,float3(.033,.047,.046),glass);
+        // Hall lights have an independent switch, temperature and shade.
+        // A closed inner blind can darken the door panes but leave the fanlight lit.
+        float hall = rand(seed+251u);
+        float bulb = rand(seed+261u);
+        float3 glow = mix(float3(1.,.51,.239),float3(.878,.792,.646),bulb);
+        float lit = smoothstep(.48+.12*l.night,.65+.12*l.night,hall);
+        float blind = mix(.21,1.,smoothstep(.19,.51,rand(seed+269u)));
+        float power = .003+.194*lit*(.33+.67*clay)*mix(blind,1.,fan);
+        f.emission = glow*power*l.dusk;
+    } else {
+        float centre = .5*(head+sill);
+        float meeting = slot(q.y,centre,.037,fp);
+        float post = ground ? slot(q.x,0.,.069,fp) : 0.;
+        float margin = slot(u,hw-.173,.011,fp);
+        if (ground) margin = max(margin,slot(u,.171,.011,fp));
+        margin = max(margin,slot(abs(q.y-centre),.5*(head-sill)-.175,.011,fp));
+        float bars = max(max(meeting,bead),max(post,margin*detail));
+        glass = 1.-bars;
+        float2 panelSize = float2(.5*w,h);
+        float2 cell = (float2(x,z)+slope*recess)/panelSize;
+        Suite room = rooms(cell,slope,panelSize,fp,seed,false,false,l);
+        float fabric = hash(float2(left?0.:1.,ground?0.:1.),seed+75u);
+        float drawn = smoothstep(hw*(.23+.54*pick),hw*.87,u)*step(.41,fabric);
+        float pleat = .91+.09*cos(71.*q.x)*fine;
+        float3 pane = float3(.021,.033,.041)+.56*room.daylight*(1.-.86*l.dusk);
+        pane += float3(.226,.203,.172)*drawn*pleat*(1.-.82*l.dusk);
+        f.emission = room.radiance*mix(.014,.82,l.dusk)*(1.-.67*drawn);
+        panel = mix(pane,joinery,bars);
+    }
+    float shade = mix(.47,.95,smoothstep(0.,.259,head-q.y));
+    float3 recessed = mix(wall*.25,panel*shade,inside);
+    float guard = 0.;
+    if (!door && pick>.22 && fine>.001) {
+        float curl = slot(length(float2(ax-hw+.114,y-sill-.085)),.057,.011,fp);
+        float iron = slot(y,sill+.148,.012,fp);
+        float foot = slot(ax,hw-.056,.013,fp)*slot(y,sill+.073,.082,fp);
+        guard = max(max(curl,foot),iron)*fine;
+    }
+    f.albedo = mix(wall,mix(recessed,float3(.017,.019,.017),guard),opening);
+    float clear = opening*inside*glass*(1.-guard);
+    f.glass = .188*clear;
+    f.emission *= clear;
+    return f;
+}
+
+// Three comparison streets on the actual centre-line bearings. Restrict
+// these finishes to original two-storey, two-bay street fronts. No known
+// garden paths, hoods, built bay windows or corner returns are in the set.
+inline uint terraceStudy(float2 centre, float2 tangent) {
+    bool west = centre.x < -9000.;
+    bool south = centre.y < -3700.;
+    if ((!west && centre.x < 6300.) || (west && !south && centre.x < -10000.)) return 0u;
+    float2 anchor = !west ? float2(6717.735,2475.39) :
+                    south ? float2(-10724.81,-4106.73) : float2(-9635.04,2436.115);
+    float2 u = !west ? float2(.06630288,.99779954) :
+               south ? float2(.37766432,-.92594258) : float2(-.9801871,-.19807384);
+    float2 v = float2(u.y,-u.x);
+    float2 delta = centre-anchor;
+    float reach = !west ? 182.72 : south ? 144.36 : 162.54;
+    if (abs(dot(delta,u))>=reach || abs(dot(delta,v))>=16. || abs(dot(tangent,v))>=.17)
+        return 0u;
+    return !west ? 2u : south ? 3u : 1u;
+}
+
+// Holland Park Mews. West to east in both elevations. These datums meet
+// the stair landings, balcony returns and projecting stone heads in the mesh.
+__attribute__((noinline)) Finish coachHouse(float x, float z, float w, float2 tangent,
+    float3 n, float3 d, float fp, bool south, thread const Day &l) {
+    float stepWidth = w/(south?34.:33.);
+    float plot = floor(x/stepWidth);
+    float u = x-(plot+.5)*stepWidth;
+    uint seed = uint(plot)+(south?8869u:9239u);
+    float wear = rand(seed+45u);
+    float colour = rand(seed+129u);
+    float detail = 1.-smoothstep(.044,.327,fp);
+    float fine = 1.-smoothstep(.014,.091,fp);
+    float3 cream = float3(.763,.717,.62)*(.87+.16*wear);
+    float3 stock = mix(float3(.209,.139,.083),float3(.352,.264,.156),wear);
+    float3 brick = rand(seed+433u)<.173 ? cream*.89 : stock;
+    float3 coat = colour<.18 ? float3(.023,.049,.073) : colour<.33 ? float3(.025,.079,.052)
+                 : colour<.55 ? float3(.118,.159,.141) : colour<.71 ? float3(.043,.043,.047)
+                 : colour<.81 ? float3(.176,.062,.039) : cream*.83;
+    bool above = z>=3.198;
+    bool garage = !above && u>.77;
+    bool door = above ? abs(u)<1.088 : !garage && u>-1.672;
+    float axis = above ? (door?0.:(u<0.?-2.197:2.197)) : garage?2.231:door?-.974:-2.407;
+    float dx = u-axis;
+    float hw = garage ? 1.155 : above ? (door?.556:.593) : door?.478:.431;
+    float sill = garage ? .14 : above ? (door?3.198:3.899) : door?.148:2.002;
+    float head = garage ? 2.619 : above ? (door?5.606:5.536) : door?2.269:2.883;
+    float curvature = above || garage ? 0. : .119;
+    float curve = head-curvature*(dx*dx)/(hw*hw);
+    float rim = max(abs(dx)-hw,max(sill-z,z-curve));
+    if (detail>.001) {
+        float course = floor(z/.076);
+        float2 bond = float2(u/.224+.5*fmod(course,2.),z/.076);
+        float line = max(gridLine(bond.x,.023,fp*2.47),gridLine(bond.y,.053,fp*6.81));
+        float ash = hash(bond,seed);
+        brick *= (.911+.141*noise(float2(u*.62,z*.384)))*(1.+fine*(ash-.5)*.43);
+        brick = mix(brick,float3(.411,.364,.284),line*.573*fine);
+        float low = 1.-smoothstep(.171,.68,z);
+        brick *= 1.-.32*low;
+        if (curvature>0.) {
+            float arch = slot(z,curve+.087,.091,fp)*slot(dx,0.,hw+.109,fp);
+            float dressed = gridLine(dx*7.1/(1.+max(0.,z-curve)),.028,fp*3.55);
+            brick = mix(brick,stock*1.32*(1.-.46*dressed*fine),arch*detail);
+        }
+        float hood = above && door ? slot(rim,.052,.059,fp) : 0.;
+        brick = mix(brick,cream,hood*detail);
+        brick *= 1.-.41*slot(rim,.01,.017,fp)*fine;
+        brick *= 1.-.32*slot(z,6.296,.102,fp)*detail;
+    }
+    Finish f = {brick,float3(0.),0.,.46};
+    if (rim>=.5*fp+.001) return f;
+    float2 slope = float2(dot(d.xy,tangent),d.z)/max(.14,abs(dot(n,d)));
+    float inset = garage?.099:door?.178:.152;
+    float2 q = float2(dx,z)+inset*slope;
+    float aq = abs(q.x);
+    float frame = max(aq-hw,max(sill-q.y,q.y-head+curvature*(aq*aq)/(hw*hw)));
+    float open = 1.-smoothstep(-fp*.5,fp*.5+.0001,rim);
+    float back = 1.-smoothstep(-fp*.5,fp*.5+.0001,frame);
+    float bead = smoothstep(-.065-fp*.5,-.065+fp*.5+.0001,frame);
+    float glass;
+    float3 face;
+    if (garage) {
+        float panel = .5*hw;
+        float centred = (fract(q.x/panel)-.5)*panel;
+        float stile = gridLine(q.x/panel,.083,fp*.5/panel);
+        float groove = gridLine(q.x*11.72,.059,fp*5.91);
+        float rail = max(slot(q.y,.273,.083,fp),slot(q.y,1.981,.067,fp));
+        float hinge = slot(abs(centred),panel*.5-.064,.036,fp)*slot(abs(q.y-1.301),.782,.041,fp);
+        float latch = slot(aq,.067,.021,fp)*slot(q.y,1.176,.094,fp);
+        float arch = slot(q.y,2.263,.18,fp)*slot(centred,0.,.198,fp);
+        float paint = .736+.249*max(stile,rail)-.312*groove*fine*(1.-max(stile,rail));
+        face = mix(coat*paint,cream*.89,bead);
+        face = mix(face,float3(.021,.024,.027),hinge*detail);
+        face = mix(face,float3(.611,.378,.134),latch*fine);
+        glass = arch*(1.-bead);
+        face = mix(face,float3(.029,.051,.057),glass);
+        f.emission = float3(.067,.039,.015)*l.dusk*smoothstep(.69,.86,wear);
+    } else if (door) {
+        float middle = sill+.98;
+        float field = max(abs(aq-.203)-.136,abs(abs(q.y-middle)-.407)-.322);
+        float panel = 1.-.293*slot(field,0.,.021,fp)*fine+.31*slot(field,.03,.011,fp)*fine;
+        float hardware = max(slot(q.x,0.,.128,fp)*slot(q.y,middle,.031,fp),
+                             slot(length(float2(q.x+.283,q.y-middle)),0.,.044,fp));
+        face = mix(coat*panel,float3(.682,.423,.127),hardware*detail);
+        float fan = above ? smoothstep(5.21,5.26,q.y) : 0.;
+        float spoke = max(slot(aq,.168,.012,fp),slot(q.x,0.,.013,fp));
+        float top = above ? slot(aq,.198,.119,fp)*slot(q.y,4.679,.279,fp) : 0.;
+        face = mix(face,cream,max(bead,fan));
+        glass = max(fan*(1.-spoke),top)*(1.-bead);
+        face = mix(face,float3(.025,.042,.054),glass);
+        f.emission = float3(.213,.139,.064)*l.dusk*smoothstep(.476,.705,rand(seed+86u));
+    } else {
+        float mid = .5*(head+sill);
+        float meeting = slot(q.y,mid,.042,fp);
+        float bars = max(slot(aq,.178,.011,fp),slot(abs(q.y-mid),.389,.012,fp));
+        glass = 1.-max(max(meeting,bead),bars*detail);
+        float2 cell = (float2(dx,z-sill)+slope*inset)/float2(2.197,2.713)+float2(axis<0.?1.5:3.5,0.);
+        Suite room = rooms(cell,slope,float2(2.197,2.713),fp,seed,false,false,l);
+        float curtain = smoothstep(.21,.491,aq)*step(.42,rand(seed+88u));
+        float3 pane = float3(.021,.034,.045)+room.daylight*.49*(1.-.78*l.dusk);
+        pane += float3(.17,.143,.118)*curtain*(1.-.74*l.dusk);
+        f.emission = room.radiance*mix(.016,.76,l.dusk)*(1.-.57*curtain);
+        face = mix(cream,pane,glass);
+    }
+    float shade = mix(.51,.94,smoothstep(0.,.247,head-q.y));
+    f.albedo = mix(brick,mix(brick*.249,face*shade,back),open);
+    f.glass = (garage?.136:.188)*glass*open*back;
+    f.emission *= glass*open*back;
+    return f;
+}
+
 // Outer residential quads use the same two starting edges on either side
 // of their diagonal. The third point is always at the eaves. See homes.py.
 __attribute__((noinline)) Finish dwelling(float3 p, float3 n, float3 d, Face face, float fp, thread const Day &l) {
-    uint code = uint(face.b.w) - 49204u;
+    bool terrace = uint(face.b.w) >= 49804u;
+    uint code = uint(face.b.w) - (terrace ? 49604u : 49204u);
     uint style = (code % 200u) / 50u;
     float levels = float((code / 10u) % 5u + 1u);
     float2 edge = face.b.xy - face.a.xy;
@@ -525,6 +822,46 @@ __attribute__((noinline)) Finish dwelling(float3 p, float3 n, float3 d, Face fac
     uint seed = uint(hash((face.a.xy + face.b.xy)*.5, code) * 16777215.);
     float tone = rand(code % 200u + 337u);
     bool front = code >= 200u;
+    float2 centre = (face.a.xy+face.b.xy)*.5;
+    if (terrace && w>253. && w<257.) {
+        bool south = uint(face.b.w)==49968u && length(centre-float2(-8460.97,-466.895))<.15;
+        bool north = uint(face.b.w)==49870u && length(centre-float2(-8465.915,-458.98))<.15;
+        if (south || north)
+            return coachHouse(south?w-x:x,p.z,w,south?-tangent:tangent,n,d,fp,south,l);
+    }
+    if (queensParkRow(centre,tangent,w,levels,front)) {
+        float row = centre.y-2223.+.161*(centre.x+8732.);
+        return queensParkCottage(x,p.z,w,h,tangent,n,d,fp,row,code,seed,l);
+    }
+    // The shared roof is a single long wall. Partition only those street
+    // faces tagged as a mapped terrace in homes.walls. The same width,
+    // starting point and seed are reconstructed by both triangles.
+    bool east = false;
+    if (terrace) {
+        east = centre.x > 6800. && centre.x < 10260. && centre.y > 0. && centre.y < 5560.;
+        float span = levels==2. ? (east?5.06:5.18) : levels==3. ? (east?4.96:5.38) : 5.73;
+        float homes = max(2.,floor(w/span+.5));
+        w /= homes;
+        uint plot = min(uint(homes)-1u,uint(floor(x/w)));
+        x = clamp(x-float(plot)*w,0.,w-.0005);
+        // Pair neighbours around adjoining entrances. Keep a consistent
+        // building line and distinguish repairs, paint and occupancy by plot.
+        code ^= plot&1u;
+        seed = mash(seed+plot*4051u);
+        tone = .23*tone+.77*rand(seed+337u);
+        if (east && levels==2.) style = uint(rand(seed+23u)<.68);
+    }
+    // Burrows Road, Holbrook Road, and the long straight reach of Elm
+    // Grove Road. The photographed façades include painted brick and exposed
+    // stock, single ground bays and two-storey bays with stone dressings.
+    uint street = !terrace && front && levels==2. && w>=4.04 && w<6.65
+        ? terraceStudy(centre,tangent) : 0u;
+    bool fitted = street!=0u;
+    if (fitted) {
+        float paint = rand(seed+277u);
+        style = paint < (street==2u?.14:.34) ? 2u : paint<.72 ? 1u : 0u;
+        tone = mix(tone,rand(seed+412u),.71);
+    }
     bool classical = style == 3u;
     bool stock = classical || style == 1u;
     bool ground = p.z < h;
@@ -567,7 +904,11 @@ __attribute__((noinline)) Finish dwelling(float3 p, float3 n, float3 d, Face fac
     float head = min(h-.33,h*(ground ? .818 : .79));
     float hw = min(pitch*.318, ground ? .675+.193*variety : .574+.119*variety);
     if (cottage && ground) hw = min(pitch*.365,1.057);
-    bool entry = front && ground && col == ((code&1u)==0u ? 0. : bays-1.);
+    bool entranceBay = col == ((code&1u)==0u ? 0. : bays-1.);
+    bool entry = front && ground && entranceBay;
+    bool bay = !entranceBay && ((terrace && east && levels==2.)
+        || (fitted && (ground || street==1u || (street==3u && variety>.67))));
+    if (bay) hw = min(pitch*.393,1.041);
     if (entry) {
         hw = min(.585,.349*pitch);
         head = min(h-.146,2.852);
@@ -603,6 +944,33 @@ __attribute__((noinline)) Finish dwelling(float3 p, float3 n, float3 d, Face fac
             wall *= 1.-slot(dz,head+.082,.047,fp)*span*.34;
             wall = mix(wall,chalk,cap*fall);
         }
+        if (fitted && entry && !square) {
+            float arch = slot(endDist,.151,.065,fp)*smoothstep(spring-.093,spring+.03,dz);
+            float boss = slot(dx,0.,.078,fp)*slot(dz,head+.111,.134,fp);
+            float pier = slot(s,hw+.072,.113,fp)*slot(dz,spring,.083,fp);
+            float3 stone = mix(lime*.81,chalk,slot(endDist,.182,.018,fp));
+            wall = mix(wall,stone,max(max(arch,pier),boss)*fall);
+        }
+        if ((terrace || fitted) && !entry && (bay || classical || (!render && (ground || fitted)))) {
+            // A cast surround and brackets, with the cornice returning
+            // over the wider paired sash. Match the top shadow to the opening.
+            float lintel = span*slot(dz,head+.087,.088,fp);
+            float shelf = slot(dx,0.,hw+.177,fp)*slot(dz,head+.192,.037,fp);
+            float corbel = slot(s,hw-.038,.059,fp)*slot(dz,sill-.176,.082,fp);
+            wall = mix(wall,chalk,max(max(lintel,shelf),corbel)*fall);
+            wall *= 1.-.29*slot(dz,head+.135,.017,fp)*span*fine;
+            if (bay) {
+                if (fitted && ground) {
+                    float plate = slot(dz,sill*.5,.292*sill,fp)*span;
+                    float relief = slot(max(abs(s-.447*hw)-.293*hw,abs(dz-sill*.5)-.173*sill),0.,.023,fp);
+                    wall = mix(wall,chalk*(.79-.32*relief*fine),plate*fall);
+                }
+                float cheek = slot(s,hw+.044,.044,fp)*slot(dz,.5*(sill+head),.5*(head-sill),fp);
+                float rail = slot(dz,sill-.182,.064,fp)*span;
+                wall = mix(wall,chalk*.93,max(cheek,rail)*fall);
+                wall *= 1.-.33*span*slot(dz,sill-.293,.045,fp)*fall;
+            }
+        }
         wall *= 1.-slot(reveal,.012,.019,fp)*.36*fall;
     }
     float lip = z-p.z;
@@ -620,7 +988,11 @@ __attribute__((noinline)) Finish dwelling(float3 p, float3 n, float3 d, Face fac
     Finish ret = {wall, float3(0), 0., .25};
     if (open < .001) return ret;
     float2 slope = float2(dot(d.xy,tangent),d.z)/max(.135,abs(dot(d,n)));
-    float2 q = float2(dx,dz)+slope*(entry ? .23 : .148);
+    // Keep the existing mesh. A shallow central pane and two deeper
+    // side lights give the wider assembly different parallax at the edges.
+    float paneDepth = entry ? .23 : .148;
+    if (bay) paneDepth=.052+.128*smoothstep(.52*hw,.99*hw,s);
+    float2 q = float2(dx,dz)+slope*paneDepth;
     float top = entry ? spring : head;
     float depth = entry && !square ? length(float2(q.x,max(0.,q.y-spring)))-hw : abs(q.x)-hw;
     float border = max(depth,max(sill-q.y,q.y-head));
@@ -652,20 +1024,53 @@ __attribute__((noinline)) Finish dwelling(float3 p, float3 n, float3 d, Face fac
         inner = mix(paint, timber, max(frame,max(fan,slot(q.y,spring,.044,fp))));
         inner = mix(inner,float3(.04,.052,.057),glass);
         ret.emission = float3(1.,.535,.241)*(.21+.55*tone)*l.dusk;
+        if (fitted) {
+            float handle = slot(length(float2(q.x,q.y-mid-.396)),.049,.018,fp);
+            float escutcheon = slot(q.x,0.,.162,fp)*slot(q.y,mid,.062,fp);
+            inner *= 1.-.34*max(escutcheon,handle)*fine;
+            inner += max(handle,slot(q.x,0.,.116,fp)*slot(q.y,mid+.009,.013,fp))
+                *float3(.52,.271,.088)*fine;
+        }
+        if (terrace || fitted) {
+            float active = smoothstep(.47+.11*l.night,.69+.11*l.night,rand(seed+251u));
+            ret.emission = mix(float3(1.,.51,.24),float3(.82,.76,.65),rand(seed+261u))
+                         *(.003+.181*active*(.31+.68*tone))*l.dusk;
+        }
     } else {
         float centre = (head+sill)*.5;
         float meeting = slot(q.y,centre,.039,fp);
         float panes = classical || tone<.39 ? 3. : 2.;
         float muntin = gridLine((q.x/(2.*hw)+.5)*panes,.018,fp*panes/(4.*hw));
         float crossbar = classical || (cottage && variety>.62) ? slot(abs(q.y-centre),(head-sill)*.25,.013,fp) : 0.;
+        if (bay) {
+            muntin = slot(abs(q.x),hw*.56,.043,fp);
+            crossbar = slot(q.y,head-.316,.031,fp);
+            meeting = slot(q.y,centre,.029,fp);
+        }
         float bars = max(max(meeting,frame),max(muntin,crossbar)*fall);
         glass = 1.-bars;
-        float2 cell = (float2(x,p.z)+slope*.148)/float2(pitch,h);
+        float2 cell = (float2(x,p.z)+slope*paneDepth)/float2(pitch,h);
         Suite r = rooms(cell,slope,float2(pitch,h),fp,seed,false,false,l);
         float3 pane = float3(.021,.034,.041) + r.daylight*.55*(1.-.84*l.dusk);
         float curtain = smoothstep(hw*.62,hw*.83,abs(q.x))*step(.45,hash(floor(cell),seed+228u));
         pane += float3(.151,.133,.104)*curtain*(1.-.73*l.dusk)*(.9+.1*sin(q.x*76.)*fine);
         ret.emission = r.radiance*mix(.014,.822,l.dusk)*(1.-.36*curtain);
+        if ((terrace || fitted) && fp<.29) {
+            float privacy = hash(float2(col,floor(p.z/h)),seed+993u);
+            float height = sill+(head-sill)*(.16+.38*rand(seed+283u));
+            float fabric = (1.-smoothstep(height-.017-fp,height+.017+fp,q.y))
+                         *step(.67,privacy)*fall;
+            float folds = .94+.06*cos(q.x*64.)*fine;
+            pane = mix(pane,float3(.28,.254,.219)*folds*(1.-.81*l.dusk),.72*fabric);
+            ret.emission *= 1.-.52*fabric;
+            if (bay) pane *= 1.-.26*smoothstep(hw*.51,hw*.61,abs(q.x))*fall;
+            if (fitted && privacy<.28) {
+                float slat = gridLine((q.y-sill)/.061,.12,fp*8.2);
+                float shutter = slot(q.y,sill+.365,.379,fp)*fall;
+                pane = mix(pane,chalk*(.53-.23*slat*fine)*(1.-.79*l.dusk),shutter);
+                ret.emission *= 1.-.76*shutter;
+            }
+        }
         inner = mix(pane,timber, bars);
     }
     ret.albedo = mix(wall,mix(recess,inner*shade,back),open);

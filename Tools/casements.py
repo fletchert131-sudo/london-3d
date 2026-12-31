@@ -127,9 +127,13 @@ def moulding(f, w, z, uid):
 
 
 def run():
+    from prima_houses import JOINERY
+
     records = {r[0]: r for r in district.data()["buildings"]}
     bays = canopies = ledges = 0
     for p in frontyards.plots():
+        if p.uid in JOINERY:
+            continue
         rec = records[p.uid]
         z, m, k, *_ = district.envelope(rec)
         code = homes.finish(rec, z, m, k) - homes.FIRST

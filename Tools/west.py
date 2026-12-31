@@ -80,6 +80,9 @@ def plots(data, polys, tree):
     import strand_blocks, river_stages
 
     for (i, r, h, l), q in zip(data["plots"], polys):
+        # River studies in blackfriars.py and wharf.py supersede these prisms.
+        if i in (389881291,389881294,659501771,28815418,25298098,28967337,121558828,77739560):
+            continue
         if i == 5987419:
             river_stages.draw_hall(river_stages.festival,q)
             continue

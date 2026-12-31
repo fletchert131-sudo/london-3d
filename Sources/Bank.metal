@@ -572,11 +572,17 @@ inline Finish bankSurface(float3 p, float3 n, float3 d, int m, uint id, float fp
             a.glass=m==191?.548:.406;
             float2 floors=float2(s*.38,p.z*.246);
             float glow=.068+.19*step(.62,hash(floors,71));
+            // A single lit room behind each arch. Never vary its light by
+            // the quantised tangent of individual fan triangles at Lord’s.
+            if(id==54912u && m==191 && p.z<7.184)
+                glow=.18+.03*cos(dot(p.xy-float2(-6129.03,2169.91),float2(.52,.31)));
             a.emission=honey*glow*night*(.27+.73*step(.82,fract(floors.y)));
         } else if(m==193) {
             a.albedo=float3(.85,.721,.521);a.emission=honey*(.205+1.92*night);
         } else if(m==194) {
-            a.albedo=float3(.078,.132,.039)*(.68+.55*rain);
+            // Weathering runs down walls. Use the actual ground plane on lawns.
+            float cover = abs(n.z)>.95 ? .29+.513*noise(p.xy*.57)+.19*noise(p.xy*5.91) : rain;
+            a.albedo=float3(.078,.132,.039)*(.68+.55*cover);
         } else {
             a.albedo=float3(.235,.167,.109)*wear;
             a.emission=a.albedo*honey*(.05+.49*night);
@@ -1022,4 +1028,68 @@ inline Finish bankSurface(float3 p, float3 n, float3 d, int m, uint id, float fp
     if(m==133){a.albedo=float3(.018,.053,.104);}
     if(m==134){a.albedo=float3(.141,.144,.148);a.glass=.26;}
     return a;
+}
+
+// One Blackfriars, its plaza and the retained concrete frame of King's Reach.
+// The outer pane picks up the skyline. Behind it warmer winter gardens give
+// way to silver fins at the shoulder, and an unoccupied glass hood at the top.
+inline Finish southGlass(Face face, float3 p, float3 n, float3 d, int m, uint id, float fp, thread const Day &l) {
+    bool vase = id==31341u, hotel = id==32906u;
+    bool kings = id==51699u;
+    float2 local = p.xy + (vase ? float2(1413.644,231.962) : kings ? float2(1576.64,255.11) : float2(1427.,264.));
+    float2 axis=normalize(float2(-n.y,n.x)+float2(.000001,0));
+    float facing=max(.17,abs(dot(d,n)));
+    float2 slope=float2(dot(d.xy,axis),d.z)/facing;
+    float along=dot(local,axis);
+    if(id==31344u && m==222) {
+        // Fritted lozenges on the rounded return. Horizontal position is
+        // constant down each facet, so the joint stays put at grazing angles.
+        float h = (p.z-6.66)/2.206;
+        float u = along/1.364;
+        float w = fp/facing;
+        float joint = max(gridLine(h+u,.009,w),gridLine(h-u,.009,w));
+        float glaze=.058*noise(local*.411+p.z*.131);
+        float3 clay=float3(.817,.811,.782)*(.944+glaze-.46*joint);
+        return Finish{clay,clay*.045*l.dusk,.064,.388};
+    }
+    float warmth=1.-smoothstep(4.,91.,p.z);
+    float3 alloy=mix(float3(.466,.563,.596),float3(.413,.235,.134),warmth);
+    if(vase && m==207) {
+        float2 uv=float2(atan2(local.x,local.y)*13.369,p.z);
+        float seam=gridLine(uv.x,.025,fp*.84);
+        float3 top = mix(float3(.189,.274,.314),float3(.461,.511,.536),abs(n.z));
+        return Finish{top*(1.-.523*seam),top*.04*l.dusk,.473,.162};
+    }
+    bool ground = m==201;
+    float level0 = vase ? 8.08 : kings ? 5.147 : 4.728;
+    float pitch = vase ? 3.22383 : (kings ? (p.z>108.213 ? 3.549 : 3.55417) : 3.301);
+    float width = vase ? 1.267 : kings ? 1.518 : 1.847;
+    float2 panel=float2(ground ? 1.866 : width,ground ? level0 : pitch);
+    // Use azimuth for the continuous double skin around the leaning corners.
+    if(vase) along=atan2(local.y*.72,local.x)*19.36;
+    float2 uv=float2(along,ground ? p.z : p.z-level0)/panel;
+    float2 secondaryUV=uv+(vase?.379:.114)*slope/panel;
+    Suite inside=rooms(secondaryUV,slope,panel,fp,id,kings && p.z<35.,ground,l);
+    float panelID=hash(float2(floor(uv.x),floor(uv.y)),id);
+    float floorEdge=slot(fract(uv.y),.137,.076,fp/panel.y);
+    float shade=saturate(.57+.372*panelID+.079*inside.blinds);
+    float3 pigment=kings ? float3(.038,.066,.069) : hotel ? float3(.044,.085,.104) : float3(.057,.094,.128);
+    float3 glass=pigment*(.804+.431*shade)+inside.daylight*(ground?.74:.483);
+    float3 emitted=inside.radiance*(ground?.109:.03)+inside.radiance*l.dusk*(vase?.99:1.156);
+    float reflectance=ground?.215:(vase?.496:kings?.286:.354);
+    if(vase && !ground) {
+        float ribs=slot(fract(secondaryUV.x),.46,.067,fp/width);
+        float screen=saturate((m==188 ? .85 : .029)+ribs*(.38+.513*panelID)+.68*floorEdge);
+        glass=mix(glass,alloy*(.741+.229*shade),screen*.879);
+        glass+=float3(.044,.049,.053)*smoothstep(37.,103.,p.z);
+        reflectance-=.107*screen;
+        emitted*=1.-screen*.921;
+    } else if(!ground) {
+        glass=mix(glass,pigment*.56,.68*floorEdge);
+        emitted*=1.-.925*floorEdge;
+    } else {
+        float strip=slot(fract(secondaryUV.y),.792,.018,fp*.208);
+        emitted += float3(1.,.692,.357)*(.046+.219*l.dusk)*strip;
+    }
+    return Finish{glass,emitted,reflectance-.064*inside.blinds,.128};
 }

@@ -40,7 +40,11 @@ STREETS = {
     "Biggerstaff Road": (5331, 3049),
     "Mellish Street": (4501, -1434),
     "Aste Street": (5028, -1243),
-    "Park Row": (5688, -3076),
+    # Park Row has bespoke plots now. Include the painted doors along the
+    # three north-west terraces without assuming every house has a garden.
+    "Lothrop Street": (-8732, 2220),
+    "Kilravock Street": (-8724, 2166),
+    "Marne Street": (-8722, 2272),
     "Roan Street": (5075, -3309),
     "Stewarts Road": (-4091, -3492),
     "Baytree Road": (-2326, -5700),
@@ -256,7 +260,9 @@ RAILINGS = {
     "Cheyne Row",
     "Greenland Road",
     "Alderney Street",
-    "Park Row",
+    "Lothrop Street",
+    "Kilravock Street",
+    "Marne Street",
     "Hamilton Gardens",
     "Waterford Road",
     "Offley Road",

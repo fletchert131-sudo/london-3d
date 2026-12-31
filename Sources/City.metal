@@ -281,12 +281,81 @@ struct Finish {
 #include "Praed.metal"
 #include "Street.metal"
 inline bool dwellingWall(int m, uint id) {
-    return m == 33 && id >= 49204u && id < 49604u;
+    return m == 33 && ((id >= 49204u && id < 49604u) || (id >= 49804u && id < 50004u));
 }
 __attribute__((noinline)) Finish building(Face face, float3 p, float3 n, float3 d, int m, uint id, float fp, thread const Day &l) {
     if (dwellingWall(m, id))
         return dwelling(p,n,d,face,fp,l);
     if (m==88) m=120;
+    if (m==190 && (id==54804u || id==54805u || id==54807u) && abs(p.x+3313.)<36. && abs(p.y+3043.)<36.) {
+        // Tensioned ETFE over the curtain wall. The printed dot pattern
+        // converges on its area average before the pattern is subpixel.
+        float2 uv = float2(id==54804u ? p.x : p.y,p.z);
+        float scale = fp / max(.22,abs(dot(n,d)));
+        float coverage = .52;
+        if (scale < .041) {
+            float2 cell = uv * 23.;
+            cell.x += .5 * fmod(abs(floor(cell.y)),2.);
+            float distance = length(fract(cell)-.5);
+            float w = max(.015,scale*12.);
+            float dotMask = 1.-smoothstep(.407-w,.407+w,distance);
+            coverage = mix(dotMask,.52,smoothstep(.009,.041,scale));
+        }
+        float under = smoothstep(-.16,.12,-n.z);
+        float3 coating = mix(float3(.745,.807,.843),float3(.399,.465,.509),under);
+        float3 wall = float3(.069,.134,.216);
+        float3 cloth = mix(wall,coating,coverage);
+        float sky = smoothstep(-.5,.7,reflect(d,n).z);
+        float3 back = mix(float3(.025,.034,.049),float3(.09,.121,.148),sky);
+        return Finish{cloth,back*(.20+.29*l.dusk),.041+.048*sky,.50};
+    }
+    // Letter edges and recessed strips between adjacent north-facing bays.
+    // The material and parcel pair is constrained to the riverfront because
+    // parcel keys can coincide with those of unrelated objects.
+    if (m==215 && (id==7055u || id==6992u) &&
+        p.x > -1696. && p.x < -1484. && p.y > -172. && p.y < -141. && p.z > 7.8) {
+        float power = id==6992u ? .42 : p.z > 48.1 ? .99 : .466;
+        return Finish{float3(.058,.153,.289),float3(.074,.304,1.32)*power*l.dusk,.161,.177};
+    }
+    // The Oxo arcade, riverside bars and pub. Restrict the fit-out to lower
+    // panes and the elevated dining room. Use the existing interior sample.
+    if ((m==201 || m==207) && (id==6992u || id==7055u || id==17373u || id==31654u) &&
+        abs(p.x+1548.)<151. && abs(p.y+190.)<46. &&
+        (p.z<4.2 || (id==31654u && p.z<14.38) || (id==6992u && p.z>27.1 && p.z<32.16))) {
+        bool pub=id==31654u, oxo=id==6992u;
+        bool dining=oxo && p.z>27.1;
+        float2 axis=normalize(float2(-n.y,n.x)+float2(.000001,0));
+        float along=dot(p.xy+float2(1548.,190.),axis);
+        float facing=max(.21,abs(dot(n,d)));
+        float2 slope=float2(dot(d.xy,axis),d.z)/facing;
+        float2 panel=float2(pub?1.94:oxo?1.48:1.63,pub?4.608:dining?5.11:oxo?3.45:4.28);
+        float2 local=float2(along,p.z-(dining?27.14:.097));
+        float2 uv=(local+.09*slope)/panel;
+        Suite room=rooms(uv,slope,panel,fp,id,false,true,l);
+        float3 timber=pub?float3(.163,.078,.036):float3(.081,.073,.063);
+        float3 tint=timber*.34+room.daylight*float3(1.17,.92,.74);
+        float3 light=room.radiance*(.203+.793*l.dusk);
+        // Bar pendants and short rows of shelving sit at different depths.
+        if (fp<.24 && id!=17373u) {
+            float2 nearPlane=float2(along,fract(local.y/panel.y)*panel.y)+slope*1.14;
+            float2 back=nearPlane+slope*1.53;
+            float band=slot(back.y,1.49,.676,fp);
+            float shelf=gridLine(back.y*2.08,.064,2.08*fp)*band;
+            float jars=slot(fract(back.x*5.11),.5,.307,5.11*fp)*slot(fract(back.y*2.08),.293,.262,2.08*fp)*band;
+            float bulb=slot(fract(nearPlane.x*.611),.5,.042,fp*.611)*slot(nearPlane.y,2.51,.12,fp);
+            float shade=slot(fract(nearPlane.x*.611),.5,.093,fp*.611)*slot(nearPlane.y,2.639,.068,fp);
+            float detail=1.-smoothstep(.06,.24,fp);
+            float3 honey=float3(1.,.549,.227);
+            tint=mix(tint,timber,.546*shelf*detail);
+            tint+=detail*(.044*jars+.079*shade)*honey;
+            light+=detail*(.22+.78*l.dusk)*(.072*jars+.062*shelf+1.62*bulb+.192*shade)*honey;
+        }
+        return Finish{tint,light,(dining?.198:pub?.104:.127)-.045*room.blinds,.196};
+    }
+    if ((id==31341u || id==31344u || id==32906u || id==51699u) &&
+        abs(p.x+1499.)<107. && abs(p.y+252.)<62. &&
+        (m==191 || m==201 || (id==31341u && (m==188 || m==207)) || (id==31344u && m==222)))
+        return southGlass(face,p,n,d,m,id,fp,l);
     if (m==181 && id==55705u) {
         float stain=.72+.27*noise(p.xy*1.73)+.17*noise(p.xy*8.5);
         float3 green=float3(.111,.369,.299)*stain;
@@ -518,7 +587,7 @@ __attribute__((noinline)) Finish building(Face face, float3 p, float3 n, float3 
         Finish enamel={float3(.186,.425,.536),float3(0.),.012,.34};
         return enamel;
     }
-    if (m == 27 || m == 28 || m == 209 || m == 40 || (m >= 42 && m <= 49)) {
+    if (m == 27 || m == 28 || (m == 209 && id>=59186u && id<=59189u) || m == 40 || (m >= 42 && m <= 49)) {
         float2 uv = p.xy + float2(.47,-.73)*p.z;
         float mottling = noise(uv * 4.28);
         float close = 1. - smoothstep(.011,.16,fp);

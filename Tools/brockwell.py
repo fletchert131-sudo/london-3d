@@ -69,148 +69,6 @@ def pavilion(f, width, d, z):
     f.flat(0, d * 0.5, z + 0.096, width - 0.285, d - 0.24, 175)
 
 
-def clock(f):
-    f.b(0, -0.112, 3.18, 1.34, 0.236, 1.34, INK)
-    f.wall(0, -0.238, 3.243, 1.228, 1.219, TRIM)
-    for j in range(12):
-        a = j * pi / 6
-        f.bar(
-            (0.455 * cos(a), -0.266, 3.85 + 0.455 * sin(a)),
-            (0.556 * cos(a), -0.266, 3.85 + 0.556 * sin(a)),
-            0.041,
-            INK,
-        )
-    f.bar((-0.31, -0.279, 4.06), (0, -0.279, 3.85), 0.061, INK)
-    f.bar((0.384, -0.281, 4.104), (0, -0.281, 3.85), 0.036, INK)
-
-
-def changing():
-    f = LIDO.at(0, -17.7, pi, 2)
-    pavilion(f, 6.4, 18.46, 5.04)
-    for x in (-1.84, 0, 1.84):
-        window(f, x, 0, 0.342, 1.51, 2.41, 2, 3, TRIM, BLUE)
-    clock(f)
-    f = f.at(0, 18.46, pi)
-    f.sign("BROCKWELL LIDO", 0, -0.109, 3.55, 5.36, 0.406, TRIM)
-    for x in (-1.94, 0, 1.94):
-        window(f, x, 0, 0.34, 1.47, 2.41, 2, 3)
-    for s in (-1, 1):
-        for g, width, d, h, n in [
-            (LIDO.at(9.34 * s, -18.66, pi, 3), 12.31, 16.18, 4.34, 3),
-            (LIDO.at(26.88 * s, -20.54, pi, 4), 22.83, 12.74, 3.74, 7),
-            (LIDO.at(38.22 * s, -13.62, -pi * s / 2, 5), 13.89, 7.55, 3.87, 4),
-            (LIDO.at(36.99 * s, -0.42, -pi * s / 2, 6), 12.61, 9.47, 4.86, 5),
-            (LIDO.at(37.78 * s, 10.97, -pi * s / 2, 7), 10.36, 7.82, 3.92, 3),
-            (LIDO.at(42.1 * s, -27.04, pi, 8), 7.95, 8.02, 4.12, 2),
-        ]:
-            pavilion(g, width, d, h)
-            for face in (g, g.at(0, d, pi)):
-                for j in range(n):
-                    u = (j + 0.5 - n / 2) * width / n
-                    door = j == n // 2 and n in (3, 5)
-                    window(
-                        face,
-                        u,
-                        0,
-                        0.31 if door else 1.31,
-                        1.58 if door else width / n - 0.73,
-                        2.47 if door else 1.26,
-                        2 if door else 5,
-                        3,
-                    )
-            for j in range(n // 2):
-                x = (j + 0.5 - (n // 2) * 0.5) * width / (n // 2)
-                g.b(x, d * 0.5, h + 0.11, 1.87, 2.17, 0.155, IRON)
-                g.b(x, d * 0.5, h + 0.254, 1.63, 1.94, 0.14, 230)
-                for v in (-0.42, 0, 0.42):
-                    g.b(x + v, d * 0.5, h + 0.394, 0.05, 2, 0.046, ZINC)
-    f = LIDO.at(-0.34, 29.04, 0, 14)
-    pavilion(f, 14.68, 6.47, 4.53)
-    pavilion(f.at(-5.82, -2.94), 3.11, 3.08, 3.62)
-    for face in (f, f.at(0, 6.47, pi)):
-        for u in (-3.25, -1.14, 0.97, 3.08, 5.39):
-            window(face, u, 0, 0.31, 1.84, 2.55, 3, 4, TRIM, GREEN)
-        for z in (3.37, 3.73):
-            face.b(0, -0.075, z, 13.35, 0.07, 0.075, TRIM)
-        face.b(0, -0.081, 3.105, 3.6, 0.119, 0.981, BRICK)
-        face.sign("CAFE", 0, -0.17, 3.32, 2.66, 0.572, TRIM)
-    for i in range(5):
-        x = -2.97 + i * 2.249
-        tube(f, x, -2.2, 0.23, 0.058, 0.701, INK)
-        tube(f, x, -2.2, 0.927, 0.453, 0.057, 186, 16)
-        for s in (-1, 1):
-            f.b(x, -2.2 + s * 0.73, 0.265, 0.394, 0.38, 0.464, GREEN)
-            f.b(x, -2.2 + s * 0.881, 0.605, 0.407, 0.07, 0.458, GREEN)
-    for s in (-1, 1):
-        p = [
-            (45.45 * s, 15.51),
-            (44.73 * s, 24.28),
-            (42.68 * s, 29.13),
-            (36.55 * s, 33.63),
-            (7.15 * s, 34.72),
-        ]
-        for i, (x, y) in enumerate(p[:-1]):
-            a, b = p[i + 1]
-            g = LIDO.at((x + a) / 2, (y + b) / 2, atan2(b - y, a - x), 16)
-            d = hypot(a - x, b - y)
-            g.b(0, 0, 0.151, d + 0.111, 0.326, 3, BRICK)
-            g.b(0, 0, 3.097, d + 0.124, 0.384, 0.18, 199)
-            for j in range(round(d / 3.7)):
-                g.b(j * d / round(d / 3.7) - d / 2, 0, 0.156, 0.452, 0.483, 3.17, BRICK)
-
-
-def pool():
-    f = LIDO
-    prism(f.outline(SITE), 0.048, 0.192, 173, f.k, 105)
-    f.flat(0, 0, 0.235, 50, 27, 2)
-    for j in range(-3, 4):
-        y = j * 2.463
-        for x in (-25, 25):
-            f.b(x, y, 0.247, 0.36, 0.08, 0.391, INK)
-            f.b(x, y, 0.63, 0.54, 0.47, 0.07, TRIM)
-            f.b(x, y, 0.7, 0.497, 0.431, 0.037, BLUE)
-        if j == 0:
-            continue
-        f.b(0, y, 0.251, 50, 0.07, 0.059, TRIM)
-        for i in range(63):
-            f.b((i - 31) * 0.793, y, 0.249, 0.367, 0.091, 0.067, 184 if i < 6 or i > 56 else 185)
-    for s in (-1, 1):
-        for a in [0, pi / 2]:
-            g = f.at(0, 0, a)
-            u, w = (13.5, 50) if a == 0 else (25, 27)
-            g.b(0, s * (u + 0.28), 0.196, w + 1.12, 0.559, 0.145, TRIM)
-            g.b(0, s * (u + 0.11), 0.296, w, 0.19, 0.058, 188)
-            for j in range(round(w / 0.62)):
-                g.flat((j + 0.5) * w / round(w / 0.62) - w / 2, s * (u + 0.34), 0.348, 0.015, 0.395, 173)
-        for x in (-21, -7, 7, 21):
-            g = f.at(x, s * 13.5)
-            for u in (-0.31, 0.31):
-                g.b(u, s * 0.682, 0.317, 0.066, 0.066, 0.665, ZINC)
-                g.b(u, -s * 0.132, 0.234, 0.066, 0.066, 0.751, ZINC)
-                for k in range(9):
-                    a, b = pi * k / 9, pi * (k + 1) / 9
-                    g.bar(
-                        (u, s * (0.274 + 0.405 * cos(a)), 0.972 + 0.32 * sin(a)),
-                        (u, s * (0.274 + 0.405 * cos(b)), 0.972 + 0.32 * sin(b)),
-                        0.066,
-                        ZINC,
-                    )
-            g.b(0, s * 1.21, 0.215, 0.781, 0.333, 0.052, INK)
-        for i in range(4):
-            f.b(s * (29.68 + i * 1.47), 0.62, 0.193, 1.51, 30, 0.136 + i * 0.15, 172)
-            f.b(s * (28.99 + i * 1.47), 0.62, 0.333 + i * 0.15, 0.091, 30, 0.043, TRIM)
-        for x in (18 * s,):
-            for i in range(9):
-                g = f.at(x + (i - 4) * 1.677, 20.35, 0.171)
-                g.b(0, 0, 0.511, 0.688, 1.474, 0.095, TRIM)
-                g.bar((0, 0.73, 0.569), (0, 1.31, 1.11), 0.14, TRIM)
-                g.plate(
-                    (-0.34, 0.716, 0.585), (0.34, 0.716, 0.585), (0.34, 1.31, 1.11), (-0.34, 1.31, 1.11), TRIM
-                )
-                for r in (-1, 1):
-                    g.b(0, r * 0.591, 0.191, 0.651, 0.077, 0.324, IRON)
-
-
 def roof(f, w, d, z, rise):
     a = w * 0.5 + 0.174
     b = d * 0.5 + 0.168
@@ -559,8 +417,9 @@ def terraces():
 
 
 def run():
-    changing()
-    pool()
+    from brixton_beach import run as build_lido
+
+    build_lido()
     mansion()
     stables()
     terraces()

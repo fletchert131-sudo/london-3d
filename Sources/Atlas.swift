@@ -93,7 +93,7 @@ final class Overlay: NSView {
     if i == 3 {
       let e = app.pilot.camera.eye
       viewport.focus = CGPoint(x: CGFloat(e.x), y: CGFloat(e.y))
-      viewport.scale = e.z < 30 ? 0.34 : max(0.058, min(0.115, pageRegion.width / 11800))
+      viewport.scale = e.z < 30 ? 0.39 : max(0.058, min(0.115, pageRegion.width / 11800))
     } else if i == 2 {
       viewport.focus = CGPoint(x: -820, y: 240)
       viewport.scale = viewport.fit
@@ -122,11 +122,10 @@ final class Overlay: NSView {
     let xy: XY
     if id < sites.count {
       xy = pointLocations[id]
+    } else if id < sites.count + boroughs.count {
+      xy = boroughs[id - sites.count].views[0].subject
     } else {
-      let pos =
-        id < sites.count + boroughs.count
-        ? boroughs[id - sites.count].views[0].view.eye
-        : streets[id - sites.count - boroughs.count].view.eye
+      let pos = streets[id - sites.count - boroughs.count].view.eye
       xy = XY(pos.x, pos.y)
     }
     return viewport.screen(CGPoint(x: CGFloat(xy.x), y: CGFloat(xy.y)))
@@ -309,7 +308,9 @@ final class Overlay: NSView {
     cone.close()
     NSColor.cyan.withAlphaComponent(0.20).setFill()
     cone.fill()
-    for i in pinIDs() {
+    // Draw the gold destinations above street cameras. At identical locations
+    // the first destination also wins the pointer hit in pinAt.
+    for i in pinIDs().reversed() {
       let pt = marker(i)
       if !pageRegion.contains(pt) { continue }
       let street = i >= sites.count + boroughs.count

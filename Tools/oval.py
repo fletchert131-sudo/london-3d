@@ -1,4 +1,4 @@
-"""Surrey's Kennington ground, with the open iron guide frame of Gasholder No. 1.
+"""Surrey's Kennington ground, with the iron guide frame of Gasholder No. 1.
 
 Local north looks along the wicket to the Vauxhall End. Angles increase
 anticlockwise from the Galadari Stand. Heights in metres above the city plane.
@@ -808,19 +808,8 @@ def girder(f, p, q, width, m):
 
 def gasholder():
     f = GAS
-    # Historic open guide frame with the four lifts telescoped down at the base.
+    # The guide frame and masonry remain. The gas lifts were removed for The Halo.
     f.lathe(0, 0, [(0.096, 32.294), (0.546, 32.294), (0.828, 31.683), (1.211, 31.619)], BROWN, 72)
-    for i in range(4):
-        r = 31.117 - i * 0.314
-        h = 1.435 + 0.332 * i
-        f.lathe(0, 0, [(0.873, r), (h, r), (h + 0.141, r + 0.092)], METAL, 72)
-    f.lathe(
-        0,
-        0,
-        [(2.557, 29.881), (2.981, 29.732), (3.647, 24.863), (4.559, 17.419), (4.934, 8.725), (5.051, 0.682)],
-        183,
-        72,
-    )
     for i in range(24):
         a, b = i * 15, (i + 1) * 15
         g = f.child(*polar(a, 31.79)[:2], radians(a - 90), key=55251 + i)
@@ -872,8 +861,6 @@ def gasholder():
                 )
         g.rail((0, -0.399, 39.96), (0, -0.618, 40.99), 0.123, IRON)
         g.rail((0, 0.394, 39.917), (0, -0.599, 40.927), 0.118, METAL)
-        girder(f, polar(a, 29.677, 3.041), polar(a, 16.94, 4.666), 0.084, METAL)
-        girder(f, polar(a, 16.94, 4.666), polar(a, 0.676, 5.161), 0.083, METAL)
         for h in [0.298, 0.768, 1.313]:
             f.rail(polar(a, 32.944, h), polar(b, 32.944, h), 0.055, IRON)
         for j in range(12):

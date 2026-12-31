@@ -94,6 +94,8 @@ def run():
     top = len(mesh.buf)
     opposite_bay()
     gable(F, WIDTH)
+    # Seal the first floor below the recessed gable before the rear taper.
+    mesh.quad(*[(x, y, 4.389) for x, y in ring], 221, F.k)
 
     # Pull the rear corner in along the oblique service lane, keeping
     # the whole frontage at street level. No other plot is transformed.

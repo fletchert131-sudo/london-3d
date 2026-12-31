@@ -81,6 +81,7 @@ def directory():
             *group("", "parkborders", [4])[1],
             *group("", "ranger")[1],
             *group("", "casements", [2])[1],
+            *group("", "parkrow")[1],
         ),
         group("Cutty Sark", "greenwich", [4, 5, 6, 8]),
         group(
@@ -89,7 +90,15 @@ def directory():
             slice(None),
             *group("", "parkborders", [2])[1],
         ),
-        group("The Oval", "oval", slice(None), *group("", "casements", [3])[1]),
+        group(
+            "The Oval",
+            "oval",
+            slice(None),
+            *group("", "casements", [3])[1],
+            *group("", "prima")[1],
+            *group("", "ovalvillage")[1],
+            *group("", "villagegardens")[1],
+        ),
         group(
             "Brixton",
             "brixton",
@@ -108,6 +117,8 @@ def directory():
             *group("", "parkside", [0, 1, 2, 3])[1],
             *group("", "parkborders", [5, 6])[1],
             *group("", "casements", [5, 6])[1],
+            *group("", "brixton_beach")[1],
+            *group("", "dulwich")[1],
         ),
         group("Wimbledon Centre Court", "wimbledon", slice(0, 6)),
         group(
@@ -146,6 +157,14 @@ def directory():
             *group("", "parkborders", [7])[1],
             *group("", "dutch")[1],
         ),
+        group("Nine Elms & Pimlico", "embassy", slice(None), *group("", "pimlico")[1]),
+        group(
+            "Blackfriars",
+            "blackfriars",
+            slice(None),
+            *group("", "bankside")[1],
+            *group("", "wharf")[1],
+        ),
     ]
 
 
@@ -166,7 +185,7 @@ def run():
         return "V(" + ", ".join(str(round(a, 4)) for a in v) + ")"
 
     groups = directory()
-    assert len(groups) == 30
+    assert len(groups) == 32
     for label, cam in groups:
         assert len(cam)
         rows.append("    (" + q(label) + ", [")

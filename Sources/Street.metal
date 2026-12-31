@@ -169,14 +169,17 @@ __attribute__((noinline)) Finish streetFinish(float3 p,float fp,float nv,thread 
                 (p.x>=-4070. && p.x<=-2150. && p.y>=420. && p.y<=1710.) ||
                 (p.x>=-3570. && p.x<=-1390. && p.y>=-1660. && p.y<=784.) ||
                 (p.x>=-1390. && p.x<=1390. && p.y>=-1435. && p.y<=1445.);
-    bool district = !core && m==104 && id>=21000u && id<57000u &&
-                    face.a.z>.14555 && face.a.z<.15127;
+    // Streets restored from the atlas cross the clipped early districts.
+    // Their asphalt sits 110 mm above the original approach layer.
+    bool restored=face.a.z>.25555 && face.a.z<.26127;
+    bool district = m==104 && id>=21000u && id<57000u &&
+                    (restored || (!core && face.a.z>.14555 && face.a.z<.15127));
     // Encoded only on non-marked surfaces in the outer street mesh.
     // Keep the packed collision class. Apply the visible surface to both
     // the base finish and the downstream lamp and reflection passes.
     uint surface=0u;
     if ((m==104 || m==105) && id>=62500u && id<65388u &&
-        face.a.z>.1079 && face.a.z<.1485 && face.a.z==face.c.z) {
+        ((face.a.z>.1079 && face.a.z<.1485) || (face.a.z>.2532 && face.a.z<.2537)) && face.a.z==face.c.z) {
         surface=1u+(id-62500u)/361u;
         id=61000u+(id-62500u)%361u;
         m=surface==1u ? 104 : 105;
@@ -216,7 +219,7 @@ __attribute__((noinline)) Finish streetFinish(float3 p,float fp,float nv,thread 
             // endpoint. Use the diagonal, which both triangles share, so
             // the signed end distances agree across the whole carriageway.
             float2 ends=float2(dot(p.xy-a,tangent),dot(p.xy-c,tangent));
-            float level=(face.a.z-.1457)/.0017;
+            float level=(face.a.z-(restored?.2557:.1457))/.0017;
             float flag=level-round(level);
             toEnd=flag>.18 ? -min(ends.x,ends.y) : flag>.05 ? max(ends.x,ends.y) :
                          min(abs(ends.x),abs(ends.y));
@@ -277,6 +280,8 @@ __attribute__((noinline)) Finish streetFinish(float3 p,float fp,float nv,thread 
         glass=.009+damp*(.061+.105*l.dusk)+.009*kerb*fade;
         if((district || (core && !keyed)) && reach<.51)
             streetRepair(a,glass,p.xy,reach,g,district,route,face,courses);
+        if (id==60979u && abs(face.a.z-.272)<.00001)
+            a=mix(a,float3(.025,.179,.287)*(.87+.28*g.x),.83);
         if(district && style!=0u && fp<.56) {
             float divider = abs(fract((side+route.w)/laneWidth+.5)-.5)*laneWidth;
             float dash = smoothstep(.05,.19,fract(q.x/6.)*6.)*(1.-smoothstep(2.03,2.16,fract(q.x/6.)*6.));

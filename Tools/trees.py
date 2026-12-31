@@ -15,10 +15,10 @@ def foliage():
     for j in range(4):
         rng = random.Random(4218 + j)
 
-        def P(x, y):
+        def P(x, y, j=j):
             return (int((x + j % 2) * 512), int((y + j // 2) * 512))
 
-        def blade(x, y, r, a):
+        def blade(x, y, r, a, rng=rng):
             colour = rng.randint(74, 241)
             u = rng.uniform(0.38, 0.97)
             pts = []
@@ -62,6 +62,15 @@ def plane(x, y, j, growth=1):
     rng = random.Random(9912 + j)
     h = rng.uniform(6.5, 12.1) * growth
     r = h * rng.uniform(0.231, 0.345) * (1.23 if growth > 1 else 1)
+    # Trees along the power station park, Coaling Jetty and both river walks.
+    if -4367 < x < -3942 and -3340 < y < -2370 and growth > 1:
+        from riverside import crown
+
+        young = y < -2870
+        height = h * (0.83 if young else 1.04)
+        radius = min(r, height * (0.287 if young else 0.375))
+        crown(x, y, 0.015, height, radius, j)
+        return
     near = any(
         math.dist((x, y), p) < 143
         for p in [(66, 144), (634, -493), (-140, -610), (221, -376), (-230, -210), (289, 503), (140, -163)]
@@ -98,7 +107,7 @@ def plane(x, y, j, growth=1):
                     mid = shoot(tip, phi + j0 * 1.57, r * 0.218, r * rng.uniform(-0.18, 0.243))
                     for axis in (0, 1):
 
-                        def shift(pt, v):
+                        def shift(pt, v, axis=axis):
                             return pt[0] + axis * v, pt[1] + (1 - axis) * v, pt[2]
 
                         quad(
@@ -122,7 +131,7 @@ def plane(x, y, j, growth=1):
                 )
                 w = length * rng.uniform(0.47, 0.899)
 
-                def edge(sign):
+                def edge(sign, w=w, centre=centre, side=side):
                     return tuple(q + w * v * sign for q, v in zip(centre, side))
 
                 tri(start, edge(-1), edge(1), 41, (j * 48 + (k * 3 + b * 5 + s) % 48))
