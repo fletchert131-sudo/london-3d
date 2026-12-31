@@ -32,6 +32,9 @@ LANDMARKS = (
     "oval",
     "barnes",
     "lords",
+    "marsh",
+    "vauxhall",
+    "wardian",
 )
 
 
@@ -63,6 +66,53 @@ def limits():
     return excluded, clear
 
 
+# These mapped structures support purpose-built fronts or roof gardens.
+# The terrain survey predates several of these installations.
+FITTED = {
+    534219765,
+    189241330,
+    532616070,
+    140129369,
+    183373687,
+    140144141,
+    806991132,
+    121750019,
+    121750021,
+    142371471,
+    271641402,
+    271641403,
+    271641404,
+    271641406,
+    271641407,
+    357556094,
+    357556136,
+    770558493,
+    840995688,
+    955830218,
+    955830219,
+    955830220,
+    955830221,
+    955830224,
+    955830227,
+    955830229,
+}
+
+
+@lru_cache(None)
+def survey():
+    with gzip.open(root / "Model/roof-survey.json.gz") as f:
+        # Samples, P15, P40, P65, P90, roof direction, eaves, rise.
+        return {
+            uid: tuple(fields) for uid, *fields in json.load(f) if uid not in FITTED
+        }
+
+
+def measured(row):
+    if row[2] or row[3]:
+        return None
+    return survey().get(row[0])
+
+
 def mass(f):
     uid, r, h, levels, k, name, material, roof, street = f
     h = {
@@ -74,6 +124,9 @@ def mass(f):
         140144141: 68,
     }.get(uid, h)
     v = (uid * 2654435761) % 65521
+    cell = measured(f)
+    if cell:
+        h = cell[3] * 0.1
     small = k in {"house", "detached", "semidetached_house", "terrace", "bungalow"}
     office = k in {"office", "commercial", "hotel"}
     heavy = k in {
@@ -116,61 +169,119 @@ def mass(f):
     return h, m, small
 
 
+def terrace_height(b, c, z, cell):
+    height = min(10.8, max(z, 6.85))
+    crest = height + min(3.8, math.dist(b, c) * 0.245)
+    if cell:
+        if cell[5] > 0:
+            height = cell[6] * 0.1
+            crest = height + cell[7] * 0.1
+        else:
+            rise = min(
+                3.8, math.dist(b, c) * 0.245, max(0.66, (cell[4] - cell[1]) * 0.131)
+            )
+            height = z - 0.65 * rise
+            crest = height + rise
+
+    return height, crest
+
+
+def envelope(rec):
+    """Resolved eaves and roof geometry for both walls and their attached shops."""
+    i, r, h, _, k, _, _, shape, _ = rec
+    z, m, small = mass(rec)
+    key = 1000 + (i * 2654435761) % 46873
+    f = r[0]
+    # Measure the slope across the block, perpendicular to the ridge.
+    slope = shape in ("gabled", "hipped", "pitched", "half-hipped") or (
+        not shape
+        and (small or k in ("yes", "residential") and key % 3)
+        and 5.3 < z < 14.6
+    )
+    cell = measured(rec)
+    profile = cell[5] if cell else 0
+    if cell:
+        if profile == -1 and not shape:
+            slope = False
+        if (
+            profile > 0
+            and shape in ("", "gabled", "hipped", "pitched", "half-hipped")
+            and (small or k in ("residential", "apartments", "yes"))
+            and z < 21
+        ):
+            slope = True
+    roof = None
+    # Many mapped streets are a single footprint spanning a row of houses.
+    # Build bays across that long edge and a shared slate ridge with chimney stacks.
+    if (
+        len(r) == 1
+        and len(f) == 4
+        and k in ("yes", "terrace", "residential", "house")
+        and 4.37 < z < 15
+        and profile != -1
+        and not shape
+    ):
+        a, b, c, d = f
+        rotate = math.dist(a, b) < math.dist(a, d)
+        if rotate:
+            a, b, c, d = b, c, d, a
+        w, depth = math.dist(a, b), math.dist(b, c)
+        if (
+            27 < w < 250
+            and 6 < depth < 20.5
+            and w > depth * 2.6
+            and hypot(a[0] + c[0] - b[0] - d[0], a[1] + c[1] - b[1] - d[1]) < 2.5
+        ):
+            # Use a collective roof only when the fitted slope runs across
+            # the short side. Keep conflicting surveys at the measured level.
+            if profile == 0 or profile == (1 if rotate else 2):
+                height, crest = terrace_height(b, c, z, cell)
+                if h:
+                    height, crest = z - min(crest - height, z * 0.31), z
+                return height, m, key, None, (a, b, c, d, height, crest), cell
+    if slope and len(r) == 1 and len(f) == 4:
+        a, b, c, d = f
+        w = hypot(b[0] - a[0], b[1] - a[1])
+        depth = hypot(d[0] - a[0], d[1] - a[1])
+        if (
+            3.2 < min(w, depth)
+            and max(w, depth) < 26
+            and hypot(a[0] + c[0] - b[0] - d[0], a[1] + c[1] - b[1] - d[1]) < 1.45
+        ):
+            if profile == 2 or (profile <= 0 and w < depth):
+                a, b, c, d = b, c, d, a
+                w, depth = depth, w
+            rise = min(3.15, w * 0.232, z * 0.31)
+            if profile > 0:
+                z, rise = cell[6] * 0.1, cell[7] * 0.1
+            elif cell:
+                rise = min(rise, max(0.51, (cell[4] - cell[1]) * 0.131))
+                z -= rise * 0.65
+            elif h:
+                z -= rise
+            roof = (a, b, c, d, rise)
+
+    return z, m, key, roof, None, cell
+
+
 def fabric():
     excluded, clear = limits()
-    n = pitch = 0
+    n = pitch = laser = fitted = flat = 0
     for rec in data()["buildings"]:
         i, r, h, _, k, _, _, shape, _ = rec
         if i in excluded:
             continue
-        z, m, small = mass(rec)
-        key = 1000 + (i * 2654435761) % 46873
-        f = r[0]
-        # Ridge runs parallel to the short party wall in long back-to-back terraces.
-        slope = shape in ("gabled", "hipped", "pitched", "half-hipped") or (
-            not shape
-            and (small or k in ("yes", "residential") and key % 3)
-            and 5.3 < z < 14.6
-        )
-        roof = None
-        # Many mapped streets are a single footprint spanning a row of houses.
-        # Build bays across that long edge and a shared slate ridge with chimney stacks.
-        if (
-            len(r) == 1
-            and len(f) == 4
-            and k in ("yes", "terrace", "residential", "house")
-            and z < 15
-            and not shape
-        ):
-            a, b, c, d = f
-            if math.dist(a, b) < math.dist(a, d):
-                a, b, c, d = b, c, d, a
-            w, depth = math.dist(a, b), math.dist(b, c)
-            if (
-                27 < w < 250
-                and 6 < depth < 20.5
-                and w > depth * 2.6
-                and hypot(a[0] + c[0] - b[0] - d[0], a[1] + c[1] - b[1] - d[1]) < 2.5
-            ):
-                terraces(a, b, c, d, z, key)
-                n += 1
-                continue
-        if slope and len(r) == 1 and len(f) == 4:
-            a, b, c, d = f
-            w = hypot(b[0] - a[0], b[1] - a[1])
-            depth = hypot(d[0] - a[0], d[1] - a[1])
-            if (
-                3.2 < min(w, depth)
-                and max(w, depth) < 26
-                and hypot(a[0] + c[0] - b[0] - d[0], a[1] + c[1] - b[1] - d[1]) < 1.45
-            ):
-                if w < depth:
-                    a, b, c, d = b, c, d, a
-                    w, depth = depth, w
-                rise = min(3.15, w * 0.232, z * 0.31)
-                if h:
-                    z -= rise * 0.67
-                roof = (a, b, c, d, rise)
+        z, m, key, roof, terrace, cell = envelope(rec)
+        if cell:
+            laser += 1
+            if cell[5] == -1 and not shape:
+                flat += 1
+            if cell[5] > 0 and (roof or terrace):
+                fitted += 1
+        if terrace:
+            terraces(*terrace, key)
+            n += 1
+            continue
         top = []
         for f in r:
             ring = [(x, y, z) for x, y in f]
@@ -203,6 +314,15 @@ def fabric():
             cap(top, 19 if key % 4 else 24, key)
         n += 1
     print(n, "mapped shells,", pitch, "ridged roofs", flush=True)
+    print(
+        laser,
+        "survey heights,",
+        fitted,
+        "fitted ridges,",
+        flat,
+        "flat profiles",
+        flush=True,
+    )
 
 
 @lru_cache(None)
@@ -324,7 +444,7 @@ def join(a, b):
     return ((a[0] + b[0]) * w, (a[1] + b[1]) * w)
 
 
-def ribbon(pts, w, kind, lanes, oneway, nodes, priority):
+def ribbon(pts, w, kind, lanes, oneway, nodes, priority, setback=None):
     motor = kind in MOTOR
     major = kind in MAIN
     rail = kind == "rail"
@@ -365,6 +485,11 @@ def ribbon(pts, w, kind, lanes, oneway, nodes, priority):
             B = (x + ax * r, y + ay * r, z)
             C = (X + bx * r, Y + by * r, z)
             D = (X + bx * l, Y + by * l, z)
+            if setback is not None:
+                # The two service entrances end at the apron in front of the mullions.
+                pavement = sh.Polygon([v[:2] for v in (A, B, C, D)])
+                fill(pavement.difference(setback), z, m, k)
+                return
             # Each triangle begins with an across-road edge. The shader reconstructs
             # the lane offset at every sample without a district-sized lookup map.
             tri(A, B, C, m, k)
@@ -417,18 +542,27 @@ def streets():
             if k == "unclassified"
             else 0
         )
-        ribbon(p, w, k, l, o, nodes, level)
+        if uid == 925615272:
+            # Fit the St George Wharf service loop beside the glazed drum.
+            # The default four-metre band clips the columns on the west arc.
+            # Keep mapped driveway junctions fixed. These kerbs are estimates.
+            w = 1.49
+            p = [(x + 1.53 * max(0, min(1, (-2993 - x) / 7.06)), y) for x, y in p]
+        setback = None
+        if uid in (25157183, 1576180185):
+            from marsh import ANNEX
+
+            setback = sh.Polygon(ANNEX).buffer(0.43, join_style="mitre")
+        ribbon(p, w, k, l, o, nodes, level, setback)
     for uid, p, b in db["rails"]:
         ribbon(p, 1.4, "rail", 0, 0, nodes, 0)
     print("Streets, paths & tracks", len(db["roads"]), len(db["rails"]), flush=True)
 
 
-def terraces(a, b, c, d, z, key):
+def terraces(a, b, c, d, height, crest, key):
     width = math.dist(a, b)
     count = max(3, round(width / 5.9))
     theta = atan2(b[1] - a[1], b[0] - a[0])
-    height = min(10.8, max(z, 6.85))
-    crest = height + min(3.8, math.dist(b, c) * 0.245)
 
     def interpolate(u, v, t, h):
         return (u[0] + t * (v[0] - u[0]), u[1] + t * (v[1] - u[1]), h)

@@ -1,14 +1,17 @@
 """Anchor the high-street shop system to mapped trades and street-facing wall segments."""
 
+import gzip
 import json
 import struct
 import unicodedata
+import zlib
 from collections import Counter, defaultdict
 from math import atan2, dist
 
+import numpy as np
 import shapely as sh
 from bank_forms import Frame
-from district import MOTOR, data, limits
+from district import MOTOR, data, envelope, limits
 from lettering import glyphs, letters
 from mesh import root
 from retail import USES
@@ -94,7 +97,53 @@ def labels(text):
     return " ".join("".join(c for c in s if c in glyphs).split())
 
 
-def frontages():
+# Complete hand-built displays in Camden and at the Electric Cinema.
+# Suppress the extra frontage only after the trade has matched its plot,
+# so that the shop cannot spill over onto a neighbouring building.
+BESPOKE = {
+    955830227,
+    955830229,
+    955830218,
+    955830224,
+    955830219,
+    955830220,
+    955830221,
+    357556094,
+    357556136,
+}
+
+
+def fits_shop(row):
+    # Back panel starts at 0.14 m and rises 4.17 m. Keep its top under the eaves.
+    return envelope(row)[0] >= 4.32
+
+
+def carriageways():
+    """Use both packed road triangles including junction mitres and end caps."""
+    blocks = []
+    for path in sorted((root / "Model/Outer").glob("streets-*.bin")):
+        with path.open("rb") as stream:
+            magic, n, m, _ = struct.unpack("<4sIII", stream.read(16))
+            assert magic == b"LND2"
+            xyz = np.fromfile(stream, "<f4", count=3 * n).reshape(-1, 3)
+            faces = np.fromfile(stream, "<u4", count=3 * m).reshape(-1, 3)
+            tags = np.fromfile(stream, "<u4", count=m)
+        # Exclude cycle tracks. Include service roads.
+        selected = faces[((tags & 255) == 104) & (xyz[faces[:, 0], 2] > 0.135)]
+        blocks.append(xyz[selected, :2])
+    return sh.STRtree(sh.polygons(np.concatenate(blocks)))
+
+
+def clear_shop(index, f, width, depth):
+    edge = width * 0.5 + 0.04
+    corners = [
+        f.p(x, y)[:2]
+        for x, y in [(0, edge), (-depth, edge), (-depth, -edge), (0, -edge)]
+    ]
+    return not len(index.query(sh.Polygon(corners), predicate="dwithin", distance=0.06))
+
+
+def frontages(index):
     db = data()
     exclude, mask = limits()
     roads = [row for row in db["roads"] if row[3] in MOTOR or row[3] == "pedestrian"]
@@ -106,7 +155,13 @@ def frontages():
         if k == "shop" and not sh.contains_xy(mask, x, y):
             outlets.append((x, y, t, n))
     points = sh.points([(x, y) for x, y, *_ in outlets])
-    nearest = network.nearest(points)
+    nearest = {}
+    for point, road in zip(*network.query_nearest(points, all_matches=True)):
+        if point not in nearest or (roads[road][0], road) < (
+            roads[nearest[point]][0],
+            nearest[point],
+        ):
+            nearest[point] = road
     shopIndex = sh.STRtree(points)
     candidates = []
     for row in db["buildings"]:
@@ -122,7 +177,7 @@ def frontages():
             "industrial",
         ):
             continue
-        if h and h < 4.3:
+        if not fits_shop(row):
             continue
         candidates.append(row)
     choices = {}
@@ -184,6 +239,8 @@ def frontages():
         grouped[key].append((*arg, outlets[i]))
     for key, items in sorted(grouped.items()):
         uid, a, b = key
+        if uid in BESPOKE:
+            continue
         slots = sorted(items)
         taken = 0
         for j, (offset, length, road, (nx, ny), (x, y, kind, text)) in enumerate(slots):
@@ -200,23 +257,46 @@ def frontages():
             )
             taken = middle + width * 0.5 + 0.095
             cx, cy = [a[j] + (b[j] - a[j]) * middle / length for j in (0, 1)]
-            yield cx, cy, atan2(-ny, -nx), width, road, kind, text
+            angle = atan2(-ny, -nx)
+            f = Frame(cx, cy, angle)
+            # A corner may have less space at the end of the bay than in the centre.
+            # Keep the doorway centred while reducing width on constrained plots.
+            depth = 0.73 if road in PRIORITY else 0.29
+            while width >= 2.92 and not clear_shop(index, f, width, depth):
+                width -= 0.48
+            if width >= 2.92:
+                yield cx, cy, angle, width, road, kind, text
+
+
+def palette():
+    # Preserve the original Boroughs colour and door choices at their
+    # millimetre anchor, independent of subsequent buffer renumbering.
+    with gzip.open(root / "Model/outer-palette.json.gz") as fp:
+        return {tuple(xy): FIRST + i for i, xy in enumerate(json.load(fp))}
+
+
+def design(anchors, x, y):
+    xy = (round(round(x, 3) * 1000), round(round(y, 3) * 1000))
+    return anchors.get(xy, zlib.crc32(struct.pack("<ii", *xy)))
 
 
 def run():
+    anchors = palette()
     units = []
     packed = bytearray()
     signed = 0
-    for x, y, a, w, road, k, text in frontages():
+    index = carriageways()
+    for x, y, a, w, road, k, text in frontages(index):
         key = len(units) + FIRST
         assert key < 48000
         f = Frame(x, y, a, key=key)
+        seed = design(anchors, x, y)
         sign = labels(text)
         style = TYPES.get(
             k,
             next(
                 (i for i, words in enumerate(USES) if any(s in sign for s in words)),
-                (1, 2, 4, 5, 6)[key % 5],
+                (1, 2, 4, 5, 6)[seed % 5],
             ),
         )
         if k in (
@@ -237,7 +317,7 @@ def run():
             word in sign for word in ("FABRICS", "SILK", "BRIDAL", "TAILOR", "TEXTILES")
         ):
             style = 2
-        accent = 2 * style + (key % 2)
+        accent = 2 * style + (seed % 2)
         packed.extend(
             struct.pack(
                 "<8f",
@@ -264,7 +344,7 @@ def run():
                 accent,
             ]
         )
-        paint = (183, 185, 118, 124, 184, 188, 189)[(key * 13 + style) % 7]
+        paint = (183, 185, 118, 124, 184, 188, 189)[(seed * 13 + style) % 7]
 
         def panel(y, z, width, h, depth, mat, f=f):
             l, r = y - width / 2, y + width / 2
@@ -281,7 +361,7 @@ def run():
         panel(0, 0.45, w - 0.32, 2.6, 0.102, 88)
         panel(0, 3.13, w, 0.85, 0.22, paint)
         # Avoid running the stone stallriser across the entrance.
-        door = min(w * 0.5 - 0.76, 1.86) * (1 if key % 2 else -1)
+        door = min(w * 0.5 - 0.76, 1.86) * (1 if seed % 2 else -1)
         bays = [(-w * 0.5, door - 0.58), (door + 0.58, w * 0.5)]
         for lo, hi in bays:
             if hi - lo > 0.12:
@@ -307,7 +387,7 @@ def run():
                 3.55 - h * 0.5,
                 min(w * 0.79, h * len(sign) * 0.91),
                 h,
-                119 if key % 5 == 0 else 128,
+                119 if seed % 5 == 0 else 128,
                 weight=0.126,
             )
             signed += 1
@@ -341,17 +421,21 @@ def run():
             if w > 4.2:
                 # Transom lights and brackets under the projecting cornice.
                 for j in range(1, int(w / 0.52)):
-                    panel(w * (j / int(w / 0.52) - 0.5), 2.53, 0.026, 0.511, 0.16, paint)
+                    panel(
+                        w * (j / int(w / 0.52) - 0.5), 2.53, 0.026, 0.511, 0.16, paint
+                    )
                 for j in (-1, 1):
                     f.block(-0.257, j * (w / 2 - 0.138), 3.768, 0.238, 0.17, 0.221, 118)
             f.block(-0.221, 0, 3.984, 0.463, w + 0.05, 0.147, paint)
             f.block(-0.145, 0, 3.071, 0.259, w, 0.12, 118)
             if style in (0, 3, 4, 6, 7):
                 depth = 0.94 if w < 5 else 1.32
+                while depth > 0.73 and not clear_shop(index, f, w, depth):
+                    depth = max(0.73, depth - 0.20)
                 for j in range(11):
                     y0 = w * (j / 11 - 0.5)
                     y1 = y0 + w / 11
-                    mat = paint if j % 2 or key % 3 else 128
+                    mat = paint if j % 2 or seed % 3 else 128
                     f.face(
                         (-0.207, y0, 3.052),
                         (-depth, y0, 2.75),

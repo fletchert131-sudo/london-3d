@@ -1,16 +1,13 @@
-from math import hypot, pi
-
-from lettering import letters
-
 """Mapped crossings, stops, posts and light pools for populated high streets."""
 
 import json
-from math import atan2, cos, sin
+from math import atan2, cos, hypot, pi, sin
 
 import numpy as np
 import shapely as sh
 from bank_forms import Frame
 from district import MAIN, MOTOR, data, limits
+from lettering import letters
 from mesh import root
 from retailers import PRIORITY
 
@@ -117,14 +114,11 @@ def run():
         elif k == "bus_stop":
             if diff < w - 0.18 or diff > w + 4.5:
                 continue
-            post(f, 0, 0, 3.41, 0.05, 124)
-            f.face(
-                (-0.265, 0, 2.51),
-                (0.265, 0, 2.51),
-                (0.265, 0, 3.26),
-                (-0.265, 0, 3.26),
-                128,
-            )
+            # Fit the pole beneath the flag. Both faces of the timetable
+            # case clear the pole when viewed obliquely from the pavement.
+            post(f, 0, 0, 2.52, 0.05, 124)
+            f.block(0, 0, 2.51, 0.53, 0.022, 0.75, 128)
+            f.block(0, 0, 1.07, 0.346, 0.11, 0.61, 115)
             for side in (-1, 1):
                 f.face(
                     (-0.265, side * 0.014, 3.03),
@@ -132,13 +126,6 @@ def run():
                     (0.265, side * 0.014, 3.26),
                     (-0.265, side * 0.014, 3.26),
                     129,
-                )
-                f.face(
-                    (-0.173, side * 0.014, 1.07),
-                    (0.173, side * 0.014, 1.07),
-                    (0.173, side * 0.014, 1.68),
-                    (-0.173, side * 0.014, 1.68),
-                    115,
                 )
             if focus and diff > w + 0.75 and hypot(x + 2126, y + 5306) > 14:
                 f.block(1.9, 0, 2.32, 3.36, 0.97, 0.088, 124)
@@ -158,6 +145,7 @@ def run():
                         g, "BUS STOP", -0.007, 0, 2.91, 0.396, 0.064, 124, weight=0.16
                     )
                     g.block(-0.014, 0, 2.794, 0.015, 0.485, 0.042, 124)
+                    g = f.child(0, sign * 0.057, -pi * 0.5 * sign)
                     for r in range(4):
                         for k in (-1, 1):
                             g.block(

@@ -46,8 +46,8 @@ def directory():
         group("Brick Lane", "brick_lane"),
         group("London Stadium", "stratford", slice(0, 5)),
         group("Aquatics Centre & Orbit", "stratford", slice(5, None)),
-        group("Canary Wharf", "canary", slice(0, 5)),
-        group("South Dock", "canary", slice(5, None)),
+        group("Canary Wharf", "canary", slice(0, 5), *group("", "marsh")[1]),
+        group("South Dock", "canary", slice(5, None), *group("", "wardian")[1]),
         group("The O2", "dome"),
         group("Royal Naval College", "greenwich", [0, 1, 2, 3, 7]),
         group("Cutty Sark", "greenwich", [4, 5, 6, 8]),
@@ -74,7 +74,7 @@ def directory():
         ),
         group("Albert Bridge", "bridges", [0, 1, 4, 8]),
         group("Chelsea Bridge", "bridges", [2, 9]),
-        group("Vauxhall & Lambeth", "bridges", [10, 11]),
+        group("Vauxhall & Lambeth", "bridges", [10, 11], *group("", "vauxhall")[1]),
         group("Portobello Road", "portobello"),
     ]
 

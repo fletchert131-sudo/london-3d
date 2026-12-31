@@ -48,6 +48,8 @@ for name, v, n in manifest:
     material = tags & 255
     keys = (tags >> 8) & 65535
     assert (tags >> 24).max() <= 1
+    if name.split("-")[0] in {"wardian", "vauxhall", "marsh"}:
+        assert not np.any(material == 131), "Vehicle windows in a tower"
     if name.startswith("retailers-"):
         flags.update(np.unique(keys[material == 88]).tolist())
     if name.startswith("streets-"):
@@ -69,7 +71,7 @@ print(
 groups = viewpoints.directory()
 assert len(groups) == 30 and len({name for name, _ in groups}) == 30
 names = [shot[0] for _, points in groups for shot in points]
-assert len(names) == len(set(names)) == 153, "Missing or ambiguous named opening"
+assert len(names) == len(set(names)) == 168, "Missing or ambiguous named opening"
 for name, points in groups:
     assert points and all(q[0] != "Pending" for q in points)
     for title, p, t, fov in points:
@@ -108,6 +110,9 @@ for uid in (
     30104578,
     229259441,
     5986754,
+    184057015,
+    532616070,
+    499615258,
 ):
     assert uid in ids and uid in district.limits()[0], uid
 assert len(data["roads"]) > 170000
