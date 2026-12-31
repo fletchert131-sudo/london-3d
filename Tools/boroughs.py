@@ -99,6 +99,8 @@ GROUPS = [
     "arcade",
     "bourse",
     "quaypark",
+    "carmelite",
+    "school",
 ]
 BATCH = 1900000
 

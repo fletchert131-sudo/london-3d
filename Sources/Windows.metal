@@ -124,7 +124,12 @@ inline Finish frontage(float3 p, float3 n, float3 d, int m, uint id, float x, fl
     // ground edge in plan and end at eaves height. Reconstruct the whole
     // frontage so a return never cuts a sash in half. This table excludes
     // custom shop meshes, individually coded houses and the historic core.
-    uint code = uint(face.c.w);
+    uint code = uint(face.c.w) & 255u;
+    uint location = uint(face.c.w) >> 8;
+    bool entry = false;
+    bool blank = false;
+    float courseX=x;
+    float origin=0.;
     bool fitted = code >= 128u;
     uint use = (code >> 4) & 7u;
     bool homes = fitted && (use==1u || use==6u);
@@ -141,6 +146,7 @@ inline Finish frontage(float3 p, float3 n, float3 d, int m, uint id, float x, fl
         axis = edge/span;
         x = clamp(dot(p.xy-face.a.xy,axis),0.,span-.0001);
         right = span-x;
+        courseX=x;
         float top = face.c.z;
         float rise = homes ? 3.01 : use==5u ? 3.62 : classic ? 3.24 : 3.66;
         float effective = max(2.1,top-.186);
@@ -155,12 +161,35 @@ inline Finish frontage(float3 p, float3 n, float3 d, int m, uint id, float x, fl
         margin = min(.123*span,classic?.317:.188);
         float bayWidth = base && !homes ? (use==5u ? 2.57 : 3.09+.56*shift)
                        : classic ? 2.11+.83*seed : 1.71+.59*seed;
-        bays = max(1.,rint((span-2.*margin)/bayWidth));
-        width = max(.16,(span-2.*margin)/bays);
-        // Hold the last fraction of the bay on both masonry returns.
+        float run=span;
+        if (base && location!=0u) {
+            // An off-centre opening separates two independent runs of bays.
+            // Keep brick bonds, parapets and upper floors continuous.
+            float pos=clamp(span*float(location-1u)/126.,.847,span-.847);
+            float halfDoor=min(homes?.873:1.16,min(pos,span-pos));
+            if (abs(x-pos)<=halfDoor) {
+                entry=true;
+                run=2.*halfDoor;
+                x-=pos-halfDoor;
+                origin=24.;
+                margin=0.;
+            } else {
+                if (x>pos) {
+                    x-=pos+halfDoor;
+                    run=span-pos-halfDoor;
+                    origin=48.;
+                } else {
+                    run=pos-halfDoor;
+                }
+                blank=run<1.23;
+                margin=min(margin,.123*run);
+            }
+        }
+        bays = entry ? 1. : max(1.,rint((run-2.*margin)/bayWidth));
+        width = max(.16,(run-2.*margin)/bays);
         x = clamp(x-margin,.0,width*bays-.0001);
     }
-    float2 cell = float2(x / width, base ? p.z / datum : 1. + (p.z - datum) / height);
+    float2 cell = float2(origin+x/width, base ? p.z/datum : 1.+(p.z-datum)/height);
     float2 f = fract(cell), df = fp / float2(width, height);
     float2 along = float2(dot(d.xy, axis), d.z);
     float2 slope = along / max(.146, abs(dot(d, n)));
@@ -189,14 +218,8 @@ inline Finish frontage(float3 p, float3 n, float3 d, int m, uint id, float x, fl
         bottom = .061;
         top = classic ? .773 : .891;
     }
-    bool entry = false;
     if (fitted) {
-        // Deep reveals, a continuous shop cornice and a discrete entrance
-        // rather than a display window repeated along every short wall.
-        float bay=floor(cell.x);
-        float door=seed<.28 ? 0. : seed>.79 ? bays-1. : floor(.5*bays);
-        entry = base && bay==door && span>3.44 && !service && (homes || shop || use==2u || use==5u);
-        if (base && homes && !entry) {
+        if (base && (homes || (use==0u && classic && face.c.z<15.75)) && !entry) {
             side=classic?.211:.132;
             bottom=.213;
             top=.787;
@@ -211,7 +234,7 @@ inline Finish frontage(float3 p, float3 n, float3 d, int m, uint id, float x, fl
             bottom=base?.033:.427;
             top=base?min(.873,4.07/height):.769;
         }
-        if (span<1.66 || height<2.19 || p.z>face.c.z-.18)
+        if (blank || span<1.66 || height<2.19 || p.z>face.c.z-.18)
             side=.499;
     }
     float foot = slot(f.y, bottom - .014, .022, df.y);
@@ -231,13 +254,13 @@ inline Finish frontage(float3 p, float3 n, float3 d, int m, uint id, float x, fl
     float recess = 1. - .62 * (opening - paneArea) - .23 * lintelShadow;
     float3 sill = classic ? float3(.46, .421, .37) : metal;
     if (fp < .52) {
-        float2 block = float2(x, p.z) * (brick ? float2(4.57, 13.333) : float2(.843, 1.62));
+        float2 block = float2(courseX, p.z) * (brick ? float2(4.57, 13.333) : float2(.843, 1.62));
         block.x += .5 * floor(block.y);
         float joint = max(gridLine(block.x, .026, fp * (brick ? 2.18 : .51)),
                           gridLine(block.y, .049, fp * (brick ? 6.66 : .81)));
         float granular = hash(block, id);
-        float mottled = layers(float2(x * .62, p.z * .114));
-        float runoff = noise(float2(x * 2.43, p.z * .11));
+        float mottled = layers(float2(courseX * .62, p.z * .114));
+        float runoff = noise(float2(courseX * 2.43, p.z * .11));
         float3 aged = wall * (.825 + .263 * mottled + .071 * runoff + (.5 - granular) * (brick ? .33 : .109));
         aged = mix(aged, brick ? float3(.269, .213, .179) : wall * .538, joint * .63);
         wall = mix(wall, aged, 1. - smoothstep(.17, .52, fp));
@@ -252,7 +275,7 @@ inline Finish frontage(float3 p, float3 n, float3 d, int m, uint id, float x, fl
     }
     float post = gridLine(g.x - .5, .018, df.x * .52);
     float rail = gridLine(g.y - (classic ? .531 : .685), .013, df.y * .53);
-    if (base && !homes) {
+    if (base && !homes && !(fitted && use==0u && classic && !entry && face.c.z<15.75)) {
         post = gridLine(g.x * 3., .022, df.x * 1.4);
         rail = gridLine(g.y - .616, .015, df.y * .5);
     }
@@ -268,7 +291,7 @@ inline Finish frontage(float3 p, float3 n, float3 d, int m, uint id, float x, fl
         float span = 1.-smoothstep(halfSpan.x+.041,halfSpan.x+.075,abs(f.x-.5));
         wall = mix(wall,sill*1.18,close*span*slot(f.y,bottom-.019,.022,df.y));
         wall *= 1.-.27*close*span*slot(f.y,bottom-.055,.018,df.y);
-        if (!base) {
+        if (!base || (fitted && !shop && !service && !entry)) {
             // Small masonry buildings. A splayed lintel above the opening,
             // shallow keystone, drip edge, lower staining and inner sash shadow.
             float h = (f.y-top)*height;
@@ -284,7 +307,7 @@ inline Finish frontage(float3 p, float3 n, float3 d, int m, uint id, float x, fl
                 * slot(dx,halfSpan.x*width-.02,.031,fp)*slot(f.y,bottom-.111,.079,df.y);
             wall *= 1.-.264*streak*close;
         }
-        if (base) {
+        if (base && (!fitted || (shop && !entry))) {
             float3 fascia=mix(float3(.019,.068,.061),float3(.095,.035,.023),seed);
             float mask=slot(f.y,.884,.084,df.y)*span;
             wall=mix(wall,fascia,mask*close);
@@ -296,7 +319,7 @@ inline Finish frontage(float3 p, float3 n, float3 d, int m, uint id, float x, fl
     float3 pane = mix(float3(.013, .020, .027), float3(.04, .077, .093), seed);
     pane += room.daylight * (brick ? .68 : .45) * (1. - .81 * l.dusk);
     float3 casing = classic && seed > .62 ? float3(.48, .472, .44) : metal * .58;
-    if (base && classic && fp<.31 && !homes && !service) {
+    if (base && classic && fp<.31 && !homes && !service && (!fitted || shop || entry)) {
         float close = 1.-smoothstep(.087,.31,fp);
         float transom = slot(g.y,.685,.011,df.y);
         float fanlight = gridLine(g.x*6.,.039,df.x*3.)*step(.686,g.y);
@@ -312,7 +335,7 @@ inline Finish frontage(float3 p, float3 n, float3 d, int m, uint id, float x, fl
     if (base && top > .81)
         a.emission += slot(f.y, .881, .006, df.y) * region.x * float3(.62, .41, .226) * l.dusk;
     if (fitted) {
-        float z=p.z, distance=min(x+margin,right);
+        float z=p.z, distance=min(courseX,right);
         float3 pale=float3(.447,.409,.339);
         float3 coat=seed<.23?float3(.022,.059,.044):seed<.52?float3(.031,.058,.086):
                     seed<.78?float3(.123,.048,.034):float3(.043,.038,.033);
@@ -339,11 +362,20 @@ inline Finish frontage(float3 p, float3 n, float3 d, int m, uint id, float x, fl
                 float rim=inset-slot(dx,.266,.166,fp)*slot(fract(v*.997),.5,.342,fp);
                 float pull=slot(dx,homes?.438:.093,.022,fp)*slot(v,1.13,.176,fp);
                 float stiles=max(slot(dx,.0,.039,fp),slot(v,.87,.037,fp));
-                float mask=paneArea*near*max(pull,homes?wood:stiles);
+                float lock=slot(v,1.035,.044,fp)*slot(dx,.392,.03,fp);
+                float brass=homes?max(lock,slot(v,.985,.027,fp)*slot(dx,0.,.164,fp)):pull;
+                float mask=paneArea*near*max(brass,homes?wood:stiles);
                 float3 joinery=coat*(1.05+.41*rim-.34*inset);
-                a.albedo=mix(a.albedo,mix(joinery,float3(.632,.381,.093),pull),mask);
+                a.albedo=mix(a.albedo,mix(joinery,float3(.632,.381,.093),brass),mask);
                 a.glass*=1.-.762*mask;
                 a.emission*=1.-mask;
+                float frame=width*(.5-side);
+                float casingEdge=slot(abs((f.x-.5)*width),frame+.052,.042,fp);
+                float barEdge=slot(f.y,top+.01,.017,df.y)*slot(f.x,.5,.5-side+.093,df.x);
+                float trim=near*max(barEdge,casingEdge*step(f.y,top+.032));
+                a.albedo=mix(a.albedo,homes?pale:coat,trim);
+                a.glass*=1.-trim;
+                a.emission*=1.-trim;
             }
             if (shop && base && !entry) {
                 float panel=slot(g.y,.081,.069,df.y);

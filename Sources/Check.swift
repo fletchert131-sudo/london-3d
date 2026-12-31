@@ -287,7 +287,7 @@ final class LiveCheck {
                 let anchor = a.pilot.anchor
                 let third = a.hud.pageButton(2)
                 click(NSPoint(x: third.midX, y: third.midY))
-                require(a.hud.exploring && boroughs.count == 45)
+                require(a.hud.exploring && boroughs.count == 47)
                 capture("boroughs")
                 for i in boroughs.indices {
                     let b = a.hud.groupBox(i)

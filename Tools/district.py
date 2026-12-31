@@ -341,6 +341,11 @@ def profile(kind, levels, height):
 
 def fabric():
     storeys.clear()
+    # One street-facing door on the recorded wall. The matching second
+    # triangle holds its position, with 0 and 128..255 reserved.
+    with gzip.open(root / "Model/entryways.json.gz") as stream:
+        doors = {uid:(edge,fraction) for uid,edge,fraction,*_ in json.load(stream)}
+    placed = 0
     excluded, clear = limits()
     addresses = homes.addresses(data(), excluded, MOTOR)
     # Preserve the address survey and fitted ground floors under the new elevations.
@@ -380,7 +385,13 @@ def fabric():
                     code = profile(k, rec[3], z)
                     if code:
                         storeys.extend(bytes(len(mesh.buf)//48-len(storeys)))
-                        storeys.extend(bytes([code])*(2*len(f)))
+                        start = len(storeys)
+                        storeys.extend(bytes([code]) * (2 * len(f)))
+                        if f is r[0] and i in doors:
+                            edge, fraction = doors[i]
+                            assert 0 <= edge < len(f) and 0 < fraction < 1
+                            storeys[start + 2 * edge + 1] = 1 + round(126 * fraction)
+                            placed += 1
                 shell([(x, y, -0.05) for x, y in f], ring, m, key)
             top.append(ring)
         if roof:
@@ -412,6 +423,8 @@ def fabric():
         n += 1
     storeys.extend(bytes(len(mesh.buf)//48-len(storeys)))
     print(domestic, "residential plots,", entrances, "street elevations", flush=True)
+    assert placed == len(doors), (placed,len(doors))
+    print(placed,"entrances on street walls",flush=True)
     print(n, "mapped shells,", pitch, "ridged roofs", flush=True)
     print(
         laser,

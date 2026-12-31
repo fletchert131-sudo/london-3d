@@ -31,7 +31,7 @@ BRONZE, RUST, HONEY, TIMBER, WHITE, STEEL, BASALT, METAL = (
 
 CAMERAS = [
     Q.view(
-        "Bazalgette Embankment from the Thames", (-113, -8, 77), (-123, 85, 1.8), 55
+        "Bazalgette from the Thames", (-113, -8, 77), (-123, 85, 1.8), 55
     ),
     Q.view("The Blackfriars gardens", (-66, 65, 12), (-48.31, 98.31, 1.21), 58),
     Q.view("Paul's Walk", (-45.19, 94.63, 1.92), (-20.23, 101.17, 2.34), 63),

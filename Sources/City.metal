@@ -18,7 +18,20 @@ struct FaceTable {
         // Only the original district shells carry storey and use codes.
         // Other materials retain the old fourth component.
         float profile = float(tag >> 24);
-        if (local < count) profile = float(profiles[local]);
+        if (local < count) {
+            // A wall is always two successive triangles. Its first byte
+            // encodes use and storeys. If the second is 1..127 it locates
+            // the front door. Repeated bytes describe unbroken elevations.
+            uint meta = profiles[local];
+            uint other = meta >= 128u ? local + 1u : local - 1u;
+            if (meta != 0u && other < count) {
+                uint pair = profiles[other];
+                uint door = min(meta, pair);
+                if (door > 0u && door < 128u)
+                    meta = max(meta, pair) | (door << 8);
+            }
+            profile = float(meta);
+        }
         return {float4(float3(points[indices[j]]), float(tag & 255)),
                 float4(float3(points[indices[j + 1]]), float((tag >> 8) & 65535)),
                 float4(float3(points[indices[j + 2]]), profile)};
