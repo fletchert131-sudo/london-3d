@@ -1,4 +1,10 @@
-# London 1.16 · Hyde Park, Paddington and Victoria
+# London 1.17 · Praed Street
+
+The 25,756,411 triangles include a detailed [block on Praed Street](Praed.md). There are 41 map destinations and 136 street cameras. The 6,560 flight tests and nine tour shots passed. The camera clears the 23.5 m pavement every 5 cm both ways.
+
+Two M5 Pro runs turning through the 12 new views each measured 2,088 offscreen GPU frames at 2200 × 1237. The medians were 8.30 and 8.38 ms. The first run had two samples above 16.67 ms with a maximum of 24.55 ms. The repeat had none. These measurements exclude input latency and frame presentation.
+
+## London 1.16 · Hyde Park, Paddington and Victoria
 
 The complete model has 25,663,436 triangles, 41 map destinations and 124 street cameras. The 6,560 flight tests and nine tour shots passed. The [street tests](Elevations.md) cover six individually modelled buildings and 29 marked stops. The camera passed through Angela Hooper Place, Thirleby Road and the two service drives tested at eye height.
 

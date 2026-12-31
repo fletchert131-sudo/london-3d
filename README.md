@@ -1,12 +1,16 @@
-# London · Praed Street preview
+# London 1.17 · Praed Street
 
-This local study adds 12 views to the complete London 1.16 model. From the Shard, press **Shift Tab** to arrive at Praed Street. Follow the shops, then look back across the road to see what the windows reflect. The [photographs and modelling notes](Tests/Praed.md) identify each plot.
+The full city opens at the Shard. Press **Shift Tab** to arrive at Praed Street and keep going backwards to see the London Street corner, the Mercure and the four shops. **L** changes the light. Look through the coffee shop window as you move along the pavement.
 
-The downloads below are the approved **London 1.16** release through Hyde Park, Paddington and Victoria.
+See the [photographs and reconstruction notes](Tests/Praed.md) for the shops and the [earlier studies](Tests/Elevations.md) for the route from Hyde Park to Victoria.
 
-From Park Modern, use **Tab** to follow the terrace and garden at Lancaster Gate, the station hotel on Praed Street and the offices and apartments on Victoria Street. See the [photographs, dimensions and modelling limits](Tests/Elevations.md).
+[London 1.17 for Mac](https://github.com/fletchert131-sudo/london-3d/releases/download/v1.17/London.zip) · [Full project](https://github.com/fletchert131-sudo/london-3d/archive/refs/tags/v1.17.zip) · [System requirements](#run-it)
 
-[London 1.16 for Mac](https://github.com/fletchert131-sudo/london-3d/releases/download/v1.16/London.zip) · [Full project](https://github.com/fletchert131-sudo/london-3d/archive/refs/tags/v1.16.zip) · [System requirements](#run-it)
+![Praed Street in the evening](Gallery/Praed-Row.jpg)
+
+![Inside the coffee shop window](Gallery/Praed-Coffee.jpg)
+
+![Along the kerb towards London Street](Gallery/Praed-Kerb.jpg)
 
 ![Park Modern from the park](Gallery/Park-Modern.jpg)
 
@@ -86,7 +90,7 @@ The [Adelphi](https://historicengland.org.uk/listing/the-list/list-entry/1264304
 
 ## Tower lights
 
-**London 1.16** includes the full model from the Shard to Parliament and BT Tower. Start at the Shard, press **apostrophe** to fly to the tower and press **L** twice for dusk.
+**London 1.17** includes the full model from the Shard to Parliament and BT Tower. Start at the Shard, press **apostrophe** to fly to the tower and press **L** twice for dusk.
 
 ![BT Tower after dark](Gallery/Tower-Lights.jpg)
 
@@ -259,7 +263,7 @@ The [tower model](Tools/angel_court.py) uses the mapped 101 m part above the ori
 
 **Free to fly.** You don’t need a GitHub account or AI tokens. The app runs offline on an Apple silicon Mac with macOS 26 or later and Metal ray tracing. M3 or newer recommended.
 
-1. [Download London.zip](https://github.com/fletchert131-sudo/london-3d/releases/download/v1.16/London.zip), unzip it and open **London**.
+1. [Download London.zip](https://github.com/fletchert131-sudo/london-3d/releases/download/v1.17/London.zip), unzip it and open **London**.
 2. Press **R** for a tour or **7** to fly to Tower Bridge. Drag to look around and hold **W** to move forward.
 
 **Want to reuse it?** See the [model](Model/) and [source code](Sources/). The code uses the [MIT licence](LICENSE). The [map data has separate terms and credits](#map).
