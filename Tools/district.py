@@ -8,8 +8,10 @@ import math
 from functools import lru_cache
 from math import atan2, cos, hypot, pi, sin
 
+import homes
 import mesh
 import shapely as sh
+import surface_tags
 from district_map import REGION
 from mesh import box, cap, pieces, plan, poly, quad, root, shell, tri
 
@@ -39,6 +41,14 @@ LANDMARKS = (
     "electric",
     "stevenage",
     "bankquay",
+    "stockwell",
+    "eastbank",
+    "parkside",
+    "stockedge",
+    "standard",
+    "ranger",
+    "corner",
+    "dutch",
 )
 
 
@@ -274,6 +284,8 @@ def envelope(rec):
 
 def fabric():
     excluded, clear = limits()
+    addresses = homes.addresses(data(), excluded, MOTOR)
+    domestic = entrances = 0
     n = pitch = laser = fitted = flat = 0
     for rec in data()["buildings"]:
         i, r, h, _, k, _, _, shape, _ = rec
@@ -286,14 +298,25 @@ def fabric():
                 flat += 1
             if cell[5] > 0 and (roof or terrace):
                 fitted += 1
+        house = i in addresses and 2.68 <= z < 15.4
+        face = -1
+        wall = None
+        if house:
+            face = homes.entrance(terrace[:4] if terrace else r[0], addresses[i])
+            wall = homes.finish(rec, z, m, key)
+            domestic += 1
+            entrances += int(face >= 0 and (not terrace or face in (1, 3)))
         if terrace:
-            terraces(*terrace, key)
+            terraces(*terrace, key, wall, face)
             n += 1
             continue
         top = []
         for f in r:
             ring = [(x, y, z) for x, y in f]
-            shell([(x, y, -0.05) for x, y in f], ring, m, key)
+            if house:
+                homes.walls(f, z, wall, face if f is r[0] else -1, quad)
+            else:
+                shell([(x, y, -0.05) for x, y in f], ring, m, key)
             top.append(ring)
         if roof:
             pitch += 1
@@ -316,11 +339,13 @@ def fabric():
             tile = 23 if key % 5 == 0 else 19
             quad(a, d, v, u, tile, key)
             quad(c, b, u, v, tile, key)
-            tri(a, b, u, tile if fraction else m, key)
-            tri(c, d, v, tile if fraction else m, key)
+            end = tile if fraction else 139 if house else m
+            tri(a, b, u, end, key)
+            tri(c, d, v, end, key)
         else:
             cap(top, 19 if key % 4 else 24, key)
         n += 1
+    print(domestic, "residential plots,", entrances, "street elevations", flush=True)
     print(n, "mapped shells,", pitch, "ridged roofs", flush=True)
     print(
         laser,
@@ -398,7 +423,14 @@ def surface():
                         < 0.03
                     ):
                         continue
-                    quad((*a, level - 0.2), (*b, level - 0.2), (*b, 0), (*a, 0), 18, 59004)
+                    quad(
+                        (*a, level - 0.2),
+                        (*b, level - 0.2),
+                        (*b, 0),
+                        (*a, 0),
+                        18,
+                        59004,
+                    )
     sh.prepare(river)
     sh.prepare(docks)
     for i, r, k, n in data()["parks"]:
@@ -456,7 +488,20 @@ def join(a, b):
     return ((a[0] + b[0]) * w, (a[1] + b[1]) * w)
 
 
-def ribbon(pts, w, kind, lanes, oneway, nodes, priority, setback=None):
+def ribbon(
+    pts,
+    w,
+    kind,
+    lanes,
+    oneway,
+    nodes,
+    priority,
+    setback=None,
+    finish=0,
+    link=False,
+    taper=None,
+    cycle_apron=False,
+):
     motor = kind in MOTOR
     major = kind in MAIN
     rail = kind == "rail"
@@ -483,20 +528,35 @@ def ribbon(pts, w, kind, lanes, oneway, nodes, priority, setback=None):
             continue
         angle = atan2(-nx, ny) % pi
         key = 61000 + round(360 * angle / pi)
+        # Each group of 361 keys retains the bearing to half a degree.
+        surface = key if not finish else 62500 + (finish - 1) * 361 + key - 61000
+        # The same mitred joint carries the paving, kerb and running
+        # surface through changes of width at Stockwell Terrace.
+        change = 0
+        if taper:
+            step, narrow, narrow_lanes = taper
+            if j == step:
+                change = narrow - w
+            elif j > step:
+                w = narrow
+                style = narrow_lanes + 5
         start = j == 0
         last = j == len(pts) - 2
         endcap = min(0.86 * w, 1.88) if motor else min(0.47 * w, 0.8)
-        pad = 0 if rail else endcap
+        pad = 0 if rail else min(endcap, 0.305) if link else endcap
         x, y = a[0] - ny * pad * start, a[1] + nx * pad * start
         X, Y = b[0] + ny * pad * last, b[1] - nx * pad * last
         ax, ay = sides[j]
         bx, by = sides[j + 1]
 
-        def band(l, r, z, m, k, x=x, y=y, X=X, Y=Y, ax=ax, ay=ay, bx=bx, by=by):
+        def band(
+            l, r, z, m, k, x=x, y=y, X=X, Y=Y, ax=ax, ay=ay, bx=bx, by=by, change=change
+        ):
             A = (x + ax * l, y + ay * l, z)
             B = (x + ax * r, y + ay * r, z)
-            C = (X + bx * r, Y + by * r, z)
-            D = (X + bx * l, Y + by * l, z)
+            R, L = (r + change, l - change) if change else (r, l)
+            C = (X + bx * R, Y + by * R, z)
+            D = (X + bx * L, Y + by * L, z)
             if setback is not None:
                 # The two service entrances end at the apron in front of the mullions.
                 pavement = sh.Polygon([v[:2] for v in (A, B, C, D)])
@@ -521,16 +581,50 @@ def ribbon(pts, w, kind, lanes, oneway, nodes, priority, setback=None):
             lane = 21000 + round(1800 * angle / pi) % 1800 + 1800 * style
             if atA or atB:
                 lane += 18000
-            band(-w, w, 0.1457 + 0.0017 * priority, 104, lane)
+            # The paved minor roads need no painted lane divider. Keep
+            # traffic markings and courses on all the wider roads.
+            level = 0.1457 + 0.0017 * priority
+            # The higher of two overlapping approach caps wins consistently.
+            # Preserve the side that is a junction on one-ended segments.
+            # The encoded bearing runs from 0 to just under pi, irrespective
+            # of the source direction. The vertex order reverses on face two.
+            if style and atA != atB:
+                theta = ((lane - 21000) % 1800) * pi / 1800
+                forward = ny * math.cos(theta) - nx * math.sin(theta) > 0
+                level += 0.00018 if forward == atA else 0.00044
+            if not style and finish > 1 and kind in surface_tags.MINOR:
+                lane = surface
+                level += 0.00013 * (finish - 1)
+            if change:
+                # A reserved plane tells Street.metal to interpolate
+                # between perpendicular end sections on this straight.
+                level = 0.15069
+            elif taper and j in (step + 1, step + 2):
+                level = 0.15071
+                lane += 18000
+            band(-w, w, level, 104, lane)
         elif utility:
-            band(-w, w, 0.139, 104, key)
-        else:
+            # Keep block paving above a crossing patch of service asphalt.
             band(
                 -w,
                 w,
-                0.109 if kind != "cycleway" else 0.114,
+                0.141 + 0.00025 * (finish - 2) if finish >= 2 else 0.139,
+                104,
+                surface,
+            )
+        else:
+            # Set a deterministic top surface for each crossing. Every short
+            # join stays below the longer paths of its own kind.
+            level = 0.109 if kind != "cycleway" else 0.114
+            if cycle_apron:
+                level = 0.122
+            level += (-0.001 + 0.0001 * finish) if link else (0.00023 * finish)
+            band(
+                -w,
+                w,
+                level,
                 105 if kind != "cycleway" else 104,
-                key,
+                surface,
             )
 
 
@@ -539,12 +633,27 @@ def streets():
 
     db = data()
     nodes = Counter()
+    tags, links = surface_tags.read()
     for _, p, w, k, n, _, _, _ in db["roads"]:
         if k not in MOTOR:
             continue
         for q in (p[0], p[-1]):
             nodes[tuple(q)] += 1
+    approach = next(r for r in db["roads"] if r[0] == 12147701)
     for uid, p, w, k, n, l, b, o in db["roads"]:
+        if uid == approach[0]:
+            continue
+        taper = None
+        if uid == 1068160884:
+            # Four lanes towards the three-lane bend on South Lambeth
+            # Road. Leave the surveyed axis and the side street in place.
+            # Estimate an 11 m transition ending 3 m before the junction.
+            _, bend, narrow, _, _, count, *_ = approach
+            assert bend[0] == p[-1] and l == 4 and count == 3
+            nx, ny = normal(p[-2], p[-1])
+            x, y = p[-1]
+            taper = (len(p) - 1, narrow, count)
+            p = p[:-1] + [(x - ny * d, y + nx * d) for d in (14, 3)] + bend
         level = (
             3
             if k in ("primary", "trunk", "motorway")
@@ -571,13 +680,28 @@ def streets():
             from marsh import ANNEX
 
             setback = sh.Polygon(ANNEX).buffer(0.43, join_style="mitre")
-        ribbon(p, w, k, l, o, nodes, level, setback)
+        ribbon(
+            p,
+            w,
+            k,
+            l,
+            o,
+            nodes,
+            level,
+            setback,
+            tags.get(uid, 0),
+            taper=taper,
+            cycle_apron=uid == 1554766748,
+        )
+    for _, p, w, k, finish in links:
+        ribbon(p, w, k, 0, 0, nodes, 0, finish=finish, link=True)
+    print("Short paths between existing endpoints", len(links))
     for uid, p, b in db["rails"]:
         ribbon(p, 1.4, "rail", 0, 0, nodes, 0)
     print("Streets, paths & tracks", len(db["roads"]), len(db["rails"]), flush=True)
 
 
-def terraces(a, b, c, d, height, crest, key):
+def terraces(a, b, c, d, height, crest, key, wall=None, face=-1):
     width = math.dist(a, b)
     count = max(3, round(width / 5.9))
     theta = atan2(b[1] - a[1], b[0] - a[0])
@@ -597,7 +721,17 @@ def terraces(a, b, c, d, height, crest, key):
         tile = 23 if key % 7 == 0 else 19
         for side in (0, 2):
             u, v = start[side], end[side]
-            quad((*u[:2], 0), (*v[:2], 0), v, u, 31 if seed % 8 == 2 else 30, seed)
+            if wall is None:
+                mat, ident = 31 if seed % 8 == 2 else 30, seed
+            else:
+                mat = homes.WALL
+                ident = (
+                    wall
+                    - (wall - homes.FIRST) % 10
+                    + seed % 10
+                    + 200 * (face == side + 1)
+                )
+            quad((*u[:2], 0), (*v[:2], 0), v, u, mat, ident)
             quad(u, v, end[1], start[1], tile, seed)
         if j % 2 == 1 and j < count - 1:
             x, y, h = end[1]
@@ -610,8 +744,6 @@ def terraces(a, b, c, d, height, crest, key):
         tri(u, v, w, 139, key)
 
 
-# A tree carries actual foliage on intersecting sprays. Detailed trees have
-# full branch geometry, the common variant reuses the same masked leaf atlas.
 def sapling(x, y, seed):
     h = 6.6 + ((seed * 379) % 85) * 0.087
     r = h * (0.24 + 0.001 * ((seed * 383) % 110))
@@ -625,31 +757,37 @@ def sapling(x, y, seed):
             69,
             seed,
         )
-    for j in range(10):
-        a = seed + j * 2.4
+
+    # Six sections of the same irregular crown. Retain every trunk face
+    # and the 12 non-colliding leaf triangles used by the original tree.
+    low = max(3.81, h * 0.354)
+    half = 0.515 * (h - low)
+    middle = low + half
+    for j in range(6):
+        a = seed * 0.247 + j * 1.6174 + 0.174 * sin(seed * 1.371 + j)
         ca, sa = cos(a), sin(a)
-        arm = r * (0.71 if j < 6 else 0.42)
-        mid = (x + ca * arm, y + sa * arm, h * (0.69 + 0.034 * j))
-        w = r * (1.5 - 0.059 * j)
-        base = (x - ca * 0.19 * r, y - sa * 0.19 * r, h * (0.259 + 0.026 * j))
-        up = (0.43 - j * 0.074) * r
-        tri(
-            base,
-            (mid[0] + w * sa, mid[1] - w * ca, mid[2] - up),
-            (mid[0] - w * sa, mid[1] + w * ca, mid[2] + up),
-            41,
-            (seed % 1340) * 48 + j,
-        )
-    for k in range(2):
-        a = seed + k * 1.57
-        u, v = r * 1.61 * cos(a), r * 1.61 * sin(a)
-        tri(
-            (x - u, y - v, h * 0.675),
-            (x + u + v, y + v - u, h * 0.698),
-            (x + u - v, y + v + u, h * 0.798),
-            41,
-            seed + k,
-        )
+        sway = sin(seed * 3.71 + j * 1.449)
+        spread = cos(seed * 2.176 + j * 1.034)
+        tilt = (0.27, 0.495, 0.451, 0.202, 1.235, -1.146)[j] + 0.135 * sway
+        side = r * (1.051 + 0.152 * spread) * (1.0 if j < 4 else 0.94)
+        reach = r * sin(tilt)
+        up = half * cos(tilt)
+        shift = reach * 0.848 if j < 4 else r * 0.095 * sway
+        cx = x + ca * shift
+        cy = y + sa * shift
+        cz = middle + half * (0.13 * spread * sin(tilt) + (0.127 if j >= 4 else 0))
+        dx, dy = ca * reach, sa * reach
+        sx, sy = -sa * side, ca * side
+        a0 = (cx - sx - dx, cy - sy - dy, max(low, cz - up))
+        b = (cx + sx - dx, cy + sy - dy, max(low, cz - up))
+        c = (cx + sx + dx, cy + sy + dy, cz + up)
+        d = (cx - sx + dx, cy - sy + dy, cz + up)
+        # mesh.tri reduces ordinary seeds modulo 65521. Use the spare
+        # high range to identify the section and which half the ray hit.
+        key = 65521 + 2 * j
+        mesh.buf.extend(mesh.pack(*a0, 41, *b, key, *c, 0))
+        mesh.buf.extend(mesh.pack(*a0, 41, *c, key + 1, *d, 0))
+        mesh.stats[41] += 2
 
 
 def sporting(p, k, surface, show):

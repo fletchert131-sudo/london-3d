@@ -280,7 +280,12 @@ struct Finish {
 #include "Bank.metal"
 #include "Praed.metal"
 #include "Street.metal"
-__attribute__((noinline)) Finish building(float3 p, float3 n, float3 d, int m, uint id, float fp, thread const Day &l) {
+inline bool dwellingWall(int m, uint id) {
+    return m == 33 && id >= 49204u && id < 49604u;
+}
+__attribute__((noinline)) Finish building(Face face, float3 p, float3 n, float3 d, int m, uint id, float fp, thread const Day &l) {
+    if (dwellingWall(m, id))
+        return dwelling(p,n,d,face,fp,l);
     if (m==88) m=120;
     if (m==181 && id==55705u) {
         float stain=.72+.27*noise(p.xy*1.73)+.17*noise(p.xy*8.5);
@@ -495,6 +500,20 @@ __attribute__((noinline)) Finish building(float3 p, float3 n, float3 d, int m, u
         return bed;
     }
 
+    // Painted concrete on the Stockwell shelter. Keep the poppies and
+    // coloured ribbons matte even where their palette also serves shop glass.
+    if (id==58897u && (m==188 || m==187 || m==216 || m==215 || m==217 ||
+                       m==224 || m==185 || m==189 || m==184 || m==225 || m==213)) {
+        float3 pigment=m==188?float3(.14,.327,.432):m==187?float3(.64,.525,.299):
+            m==216?float3(.026,.233,.215):m==215?float3(.041,.12,.294):
+            m==217?float3(.611,.243,.035):m==224?float3(.025,.181,.12):
+            m==185?float3(.016,.069,.144):m==189?float3(.369,.069,.062):
+            m==213?float3(.14,.343,.249):float3(.635,.028,.016);
+        float2 q=p.xy+p.z*float2(.67,-.81);
+        float grain=.88+.24*noise(q*1.71)+.21*(noise(q*19.3)-.5)*(1.-smoothstep(.008,.053,fp));
+        Finish mural={pigment*grain,float3(0.),.004,.86};
+        return mural;
+    }
     if (m==87) {
         Finish enamel={float3(.186,.425,.536),float3(0.),.012,.34};
         return enamel;
@@ -520,6 +539,41 @@ __attribute__((noinline)) Finish building(float3 p, float3 n, float3 d, int m, u
         if(m==47) albedo=float3(.103,.066,.038);
         if(m==48) albedo=float3(.034,.1,.029)*(.82+.29*n.z);
         if(m==49) albedo=float3(.184,.276,.094);
+        if (id>=56561u && id<=56569u) {
+            if (m==42 || m==48 || m==49) {
+                // Overlapping leaves in the shaded centre of each plant.
+                // Layer the two faces of each blade across its central vein.
+                float2 axis=abs(n.z)>.62 ? p.xy : float2(abs(n.x)>.68?p.y:p.x,p.z);
+                float2 at=axis*16.7+.39*float2(mottling,grit);
+                float blade=.171+.263*mottling;
+                for (uint j=0;j<2u;j++) {
+                    float seed=hash(floor(at),119u);
+                    float2 q=fract(at)-.5;
+                    float2 side=normalize(float2(seed-.534,.399-abs(seed-.396)));
+                    float2 v=float2(dot(side,q),dot(float2(-side.y,side.x),q));
+                    float width=abs(v.y)*2.56+.56*abs(v.x);
+                    float edge=saturate((.97-dot(v*1.76,v*1.76)-width*width)*8.);
+                    float light=.31+.43*seed+.31*v.x+.14*smoothstep(-.014,.014,v.y);
+                    blade=mix(blade,light+.12*(1.-smoothstep(.006,.026,abs(v.y))),edge);
+                    at=float2(.69*at.x+.91*at.y,.91*at.x-.69*at.y)+8.255;
+                }
+                float scale=m==48?.835:(m==49?1.26:1.);
+                blade=mix(.45,blade,1.-smoothstep(.008,.035,fp));
+                albedo=scale*mix(float3(.011,.034,.007),float3(.151,.238,.051),blade*blade);
+            }
+            if (m>=43 && m<=46) {
+                if (id==56567u) albedo=float3(.36,.115,.54);
+                if (id==56568u) albedo=float3(.873,.29,.401);
+                if (id==56569u) albedo=float3(.174,.321,.71);
+                float blush=noise(p.xy*4.72+p.z*7.);
+                float3 tint=m==46 && id!=56568u ? float3(.56,.38,.707) : float3(.908,.472,.381);
+                albedo=mix(albedo,tint,.472*blush*blush);
+                albedo*=.781+.395*saturate(.51+n.z*.5);
+                albedo*=.737+.5*mottling+.316*grit;
+                Finish petal={albedo,.047*albedo,0.,.82};
+                return petal;
+            }
+        }
         albedo *= .737+.5*mottling+.316*grit;
         Finish planting={albedo,albedo*((m>=43 && m<=46) ? .113:.015),0.,.82};
         return planting;
@@ -962,10 +1016,27 @@ __attribute__((noinline)) Finish building(float3 p, float3 n, float3 d, int m, u
             a.albedo *= (.78 + .23 * spots + .19 * noise(p.xy * 1.65)) * (1. - .46 * seam);
         }
     }
-    if (m==2 && id==59615u) {
-        float lawn=noise(p.xy*.057)+.21*noise(p.xy*.41);
+    // Share the residential ground texture across the open side of each
+    // front lawn. Its opposite side ends at a low dividing wall.
+    if (m==2 && (id==59615u || (id>=56800u && id<57500u))) {
+        float wear=noise(p.xy*.41);
+        float lawn=noise(p.xy*.057)+.21*wear;
         float3 yard=mix(float3(.238,.218,.186),float3(.092,.159,.055),smoothstep(.36,.72,lawn));
-        return Finish{yard*(.83+.31*noise(p.xy*4.3)),float3(0.),.003,.72};
+        if (id!=59615u) {
+            // frontyards.tile emits ABC and ACD. The shorter edge out of A
+            // identifies the triangle, so both use the same width direction.
+            float2 ab=face.b.xy-face.a.xy, ac=face.c.xy-face.a.xy;
+            float2 width=dot(ab,ab)<dot(ac,ac) ? ab : ab-ac;
+            float across=dot(p.xy-face.a.xy,normalize(width));
+            float3 turf=mix(float3(.065,.134,.041),float3(.160,.228,.065),wear);
+            yard=mix(yard,turf,smoothstep(.025,.53,across));
+        }
+        float grain=.83+.31*noise(p.xy*4.3);
+        if (fp<.06) {
+            float2 blades=float2(dot(p.xy,float2(36.,19.)),dot(p.xy,float2(-11.,24.)));
+            grain+=.56*(noise(blades)-.5)*(1.-smoothstep(.009,.06,fp));
+        }
+        return Finish{yard*grain,float3(0.),.003,.72};
     }
     if (m == 2) {
         float2 uv=p.xy;
@@ -1063,7 +1134,46 @@ inline float3 practical(float3 pos, float3 n, float3 albedo, thread const Day &l
     float3 surface = albedo * lo;
     return (surface + .024) * spill + wall * (map.y + .26 * map.z) * float3(.425, .258, .148) * (surface + .022);
 }
+// High leaf tags are reserved for compact trees. Reconstruct a common
+// coordinate across each quad and break its silhouette into smaller sprays.
+__attribute__((noinline)) float3 crownInfo(Face f,float2 uv,float fp,thread const Day &l) {
+    constexpr sampler leaf(coord::normalized,address::clamp_to_edge,filter::linear,mip_filter::linear);
+    uint tag=uint(f.b.w)-65521u;
+    float2 st=(tag&1u)?float2(uv.x,uv.x+uv.y):float2(uv.x+uv.y,uv.y);
+    float2 q=2.*st-1.;
+    float r2=dot(q,q);
+    if(r2>1.11) return float3(0.);
+    float3 c=(tag&1u)?f.b.xyz:f.c.xyz;
+    float scale=max(1.,length(c-f.a.xyz));
+    float2 twist=float2(.878*q.x+.477*q.y,.878*q.y-.477*q.x);
+    float2 coord=twist*scale*float2(.752,.368)+float2(float(tag/2u)*.314,.376);
+    float2 z=abs(fract(.5*coord)-.5);
+    // Use the branching sides of the leaf atlas, avoiding a repeated
+    // vertical stem through the crown when several sprays meet.
+    float2 lobes=float2(.523,.42)+z*float2(.372,.91);
+    float2 cell=float2(float((tag>>1)&1u),float((tag>>2)&1u));
+    float lod=clamp(log2(max(.68,fp*154.)),0.,7.);
+    float3 m=l.leaves.sample(leaf,(cell+lobes)*.5,level(lod)).rgb;
+    float broad=noise(q*4.71+floor(f.a.xy));
+    float density=.489+.603*(broad-.49)+.846*(m.y-.49)+.26*(m.z-.51);
+    density-=.314*smoothstep(.24,.87,-q.y);
+    float coverage=m.x*smoothstep(-.073,.153,density+.17-r2);
+    float2 pigment=m.yz/max(m.x,.001);
+    pigment.x*=.78+.38*broad;
+    if(tag<8u && q.y<-.23) {
+        // Each lower section meets the trunk at y=-.848. Trace two
+        // tapering branches into the leaves, in the same coverage mask.
+        float height=q.y+.848;
+        float distance=abs(abs(q.x+.083*height)-height*.731);
+        float wood=(1.-smoothstep(.013,.032,distance+.023*height))*smoothstep(-.042,.01,height);
+        wood*=1.-smoothstep(.412,.61,height);
+        coverage=max(coverage,wood);
+        pigment=mix(pigment,float2(.13,.046),wood);
+    }
+    return float3(coverage,pigment*coverage);
+}
 inline float3 leafInfo(Face f, float2 uv, float fp, thread const Day &l) {
+    if (f.b.w>=65521.) return crownInfo(f,uv,fp,l);
     constexpr sampler leaf(coord::normalized, address::clamp_to_edge, filter::linear, mip_filter::linear);
     uint k = uint(f.b.w) % 4;
     float2 cell = float2(float(k % 2), float(k / 2));
@@ -1085,6 +1195,10 @@ inline auto visibleHit(float3 pos, float3 dir, float from, float until, float co
             break;
         float3 leaf = leafInfo(a, hit.triangle_barycentric_coord, max(.001, hit.distance * cone), l);
         float limit = .341 + .131 * rand(hit.primitive_id);
+        if (a.b.w>=65521.) {
+            float incidence=abs(dot(norm(a,dir),dir));
+            leaf.x-=(1.-smoothstep(.108,.654,incidence))*(1.163-.458*leaf.y);
+        }
         if (leaf.x > limit)
             break;
         hit = is.intersect(ray(pos, dir, hit.distance + .0014, until), world);
@@ -1094,7 +1208,7 @@ inline auto visibleHit(float3 pos, float3 dir, float from, float until, float co
 inline float3 planeLeaf(Face leaf, float2 uv, float3 p, float fp, thread const Day &l) {
     float3 mask = leafInfo(leaf, uv, fp, l);
     float2 pigment = mask.yz / max(mask.x, .001);
-    float tree = rand(uint(leaf.b.w) / 48);
+    float tree = leaf.b.w>=65521. ? hash(floor(leaf.a.xy*.127),71u) : rand(uint(leaf.b.w)/48);
     float3 yellow = mix(float3(.097, .184, .027), float3(.239, .288, .058), tree);
     float branch = layers(p.xy * 1.18 + p.z * .63);
     float up = smoothstep(3., 9.4, p.z);
@@ -1119,7 +1233,7 @@ inline float3 bounce(float3 p, float3 d, World world, FaceTable faces, thread co
     float size = fp + .001 * hit.distance;
     Finish k = mat >= 96 && mat <= 103
                    ? court(pos, N, d, mat, courtStrip(b, hit.triangle_barycentric_coord), size, l)
-                   : building(pos, N, d, mat, uint(b.b.w), size, l);
+                   : building(b, pos, N, d, mat, uint(b.b.w), size, l);
     // Through plate glass the secondary ray hits real cabinets, merchandise
     // and fittings. Enclosed surfaces receive local light instead of the sun.
     if (onPraed(uint(b.b.w),pos) && mat>=200 && mat<240 && pos.z<3.245 && praedAxes(pos).x>.055) {
@@ -1238,13 +1352,31 @@ inline float3 city(float3 eye, float3 d, World world, FaceTable faces, thread co
         f = shopGlass(p,N,d,fp,id,windows[id-62500u],displays,l);
     } else if(m>=104 && m<=108 && id!=59200u && id!=65520u &&
               !(abs(p.x+6250.)<30. && abs(p.y-683.)<30.) && abs(N.z)>.72) {
-        f = streetFinish(p,fp,m,id,a,courses,aggregate,l);
+        f = streetFinish(p,fp,nv,m,id,a,courses,aggregate,l);
     } else {
-        f = isCourt ? court(p, N, d, m, strip, fp, l) : building(p, N, d, m, id, fp, l);
+        f = isCourt ? court(p, N, d, m, strip, fp, l) : building(a, p, N, d, m, id, fp, l);
+    }
+    // Painted render, dry granite and cedar scatter the sky. Keep the
+    // reflected scene on actual panes and the polished hardware.
+    if (m==203 && id>=57131u && id<=57355u && abs(p.x+7900.)<90.)
+        f.glass=.009;
+    if (m==216 && id>=57131u && id<=57355u && abs(p.x+7900.)<90.) {
+        // Patinated copper on the Grange lantern, without a light source.
+        f.glass=.058;
+        f.emission=float3(0.);
+    }
+    if (id>=56672u && id<=56692u && abs(p.x+8240.)<65.) {
+        if (m==208 || m==186 || m==203) f.glass=.012;
+        if ((m==175 || m==176) && p.z<.14) f.glass=.013;
     }
     if(m>=104 && m<=108 && abs(p.x+6250.)<30. && abs(p.y-683.)<30.)
         praedRoad(f,p,m,fp,l);
     float3 o = p + N * .021;
+    // The finest changes in standing level are the overlapping layers of
+    // one pavement. Cast upward from their common top instead of allowing
+    // the next flag to cast an ink-black border on its neighbour.
+    if (N.z>.99 && ((m==1 && id==59500u) || (m==2 && id==59003u)))
+        o.z=max(o.z,.158);
     float lambert = saturate(dot(N, l.sun));
     float direct = 0.;
     if (l.dusk < .5 && (lambert > 0. || m == 41)) {
@@ -1259,7 +1391,17 @@ inline float3 city(float3 eye, float3 d, World world, FaceTable faces, thread co
     float ao = .75 + .25 * smoothstep(0., 11., p.z);
     float3 bounceLight = 0.;
     float skyVis = 1.;
-    if (t < 1300. && m != 41 && m != 5) {
+    // A shiny surface gets its scene detail from the reflected ray.
+    // While turning, approximate its weaker diffuse term from orientation.
+    // At a cut there is no history to reconstruct the four ambient phases.
+    if (motionPhase != 0 && (motionPhase < 0 || f.glass > .16 || (m>=42 && m<=49))) {
+        float elevation=saturate(p.z*.061);
+        float ambient=.672+.158*N.z+.128*elevation;
+        ao*=ambient;
+        skyVis=.642+.358*ambient;
+        bounceLight=float3(.174,.134,.1)*l.beam*(.101-.059*elevation)*saturate(l.sun.z);
+    } else if (t < 1300. && m != 41 && m != 5) {
+        bool home = dwellingWall(m, id);
 
         float3 axis = abs(N.z) > .9 ? float3(1., 0., 0.) : normalize(cross(N, float3(0., 0., 1.)));
         float3 side = cross(N, axis);
@@ -1274,7 +1416,14 @@ inline float3 city(float3 eye, float3 d, World world, FaceTable faces, thread co
         for (int j = firstRay; j < 4; j += stride) {
             float a = 1.57 * float(j) + .329;
             float3 dir = normalize(N * .79 + axis * cos(a) + side * sin(a));
-            auto obstacle = proximity.intersect(ray(o, dir, .014, 34.), world);
+            // Fixed directions resolve the contact beneath a sill, but tracing
+            // across the garden projects sharp copies of railings onto stucco.
+            auto obstacle = proximity.intersect(ray(o, dir, .014, home ? .85 : 34.), world);
+            if (home) {
+                if (obstacle.type != intersection_type::none)
+                    contact += .52 * (1. - smoothstep(0., .85, obstacle.distance));
+                continue;
+            }
             float v = obstacle.type == intersection_type::none ? 1. : smoothstep(.0, 17., obstacle.distance);
             visibility += .23 + .77 * v;
             if (obstacle.type != intersection_type::none)
@@ -1296,6 +1445,13 @@ inline float3 city(float3 eye, float3 d, World world, FaceTable faces, thread co
         visibility *= float(stride);
         contact *= float(stride);
         bounceLight *= float(stride);
+        if (home) {
+            // Estimate the wider street as a diffuse source. Ground bounce
+            // falls with height as more of the sky becomes visible.
+            float low = 1. - smoothstep(0., 12., p.z);
+            visibility = 3.5 - low;
+            bounceLight = float3(.174, .134, .10) * l.beam * saturate(l.sun.z) * (1.5 + .5 * low);
+        }
         ao *= .23 + .77 * .25 * visibility;
         float seam = 1. - .208 * contact;
         ao *= seam;
@@ -1311,6 +1467,16 @@ inline float3 city(float3 eye, float3 d, World world, FaceTable faces, thread co
         f.albedo = planeLeaf(a, hit.triangle_barycentric_coord, p, fp, l);
         openness = .87 + .23 * N.z;
         ao *= .96;
+        if (id>=65521u) {
+            float3 centre=.5*(a.a.xyz+((id&1u)?a.c.xyz:a.b.xyz));
+            if (id<65529u) centre.xy-=.424*((id&1u)?a.c.xy-a.b.xy:a.c.xy-a.a.xy);
+            float3 outwards=normalize(p-centre+.13*N);
+            float sky=saturate(.54+.6*outwards.z);
+            float sun=saturate(dot(outwards,l.sun));
+            direct=.16*direct+.576*sun+.154*sky;
+            ao=.431+.569*ao;
+            openness=.747+.34*sky;
+        }
     }
     if (m == 74) {
         float r = length(fract(p.xy) - .5);
@@ -1531,6 +1697,7 @@ kernel void traceCity(constant Frame &f [[buffer(0)]], device const uint *pack [
         // Amortise the four ambient directions over a 2x2 neighbourhood.
         // Phase zero restores all directions per pixel on the first still frame.
         int phase = pattern == 0 ? 0 : 1 + ((pattern - 1 + int(at.x & 1u)*2 + int(at.y & 1u)) & 3);
+        if (pattern!=0 && f.options.w==0.) phase=-1;
         c = city(eye.eye.xyz, D, world, faces, sun, cone, t, phase, windows, courses, displays, aggregate);
     }
     if (!mesh && sun.dusk > .5)

@@ -1,4 +1,12 @@
-# London 1.18 · Boroughs
+# London · Neighbourhoods preview
+
+The [new street studies](Boroughs.md) sit within the existing London boundary. The packed model has 51,958,605 triangles, 41 map pins and 388 street views. A second build matched all 57 outer sections, supporting files and the view directory. All 6,560 route checks passed with 96,966,358 clearance samples. Daylight and dusk comparisons cover all 429 positions, with 91 further night views. The packed shop checks cover 14,821 original rooms and separate checks on the rebuilt Double Standard frontage. The new tests also cover the [forecourts](Forecourts.py), [residential walls](Residential.py), [short links and Stockwell taper](Footways.py), [paths at Liberty Square](Liberty.py) and [Holland Park café landing](Cafe.py).
+
+On the M5 Pro, 148 matched tracks used the same camera inputs at 2,200 × 1,237 output and a moving grid of 1,606 × 903. Each run measured 17,464 moving GPU frames after the first six frames of each track. The 95th percentile rose from 4.824 ms on 1.18 to 6.211 ms in the preview. The maxima were 6.252 and 7.889 ms. The earlier model blocked the Double Standard camera, so it was excluded from this comparison.
+
+A separate suite of drags and flights recorded 22,446 offscreen frames, with a maximum GPU time of 8.477 ms. Twelve six-second display samples at 1,104 × 622 pixels averaged 118.5–120 fps per sample. The maximum interval between valid timestamps was 16.67 ms. Eleven invalid timestamps were excluded. These short, small-window tests do not establish sustained full-screen performance or end-to-end input latency.
+
+## London 1.18 · Boroughs
 
 See the [borough references](Boroughs.md) for the full city, including the Wimbledon grounds, Barnes Green, three offices and two winter gardens at Heron Quays, and the match-day approach to Craven Cottage. The combined scene has 50,321,849 triangles, 41 map pins, 333 additional views and 30 starting points in the new directory.
 

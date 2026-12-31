@@ -1,0 +1,25 @@
+# Two pairs of apartment towers
+
+The views across Brockwell Park and the All England Club each take in a pair of neighbouring towers. The study uses their present-day forms, with summer planting and a mixture of open windows, blinds and lit rooms. It replaces four district buildings and keeps the existing roads, paths and nearby houses.
+
+## Hurst Street Estate, Herne Hill
+
+[Park View House on Hurst Street](https://www.openstreetmap.org/way/142242662) and [Herne Hill House on Railton Road](https://www.openstreetmap.org/way/142242665) stand about 57 m apart. [Lambeth's character appraisal](https://www.lambeth.gov.uk/sites/default/files/2021-02/brockwell-park-ca-draft-character-appraisal-2020.pdf#page=13) identifies both towers in the view from the park. Each uses its own 17-point footprint from the district extract. The two outlines cover 359 and 353 m². The larger face of the projecting stair core points northeast towards the approach.
+
+[The Tower Block archive](https://www.towerblock.eca.ed.ac.uk/development/hurst-street.html) gives 19 storeys and 72 dwellings per block. [George Rex's 2015 photograph from Brockwell Park](https://www.flickr.com/photos/rogersg/22729423042) records a 1968 build and 52 m height, in agreement with the mapped height. The model allows 2.95 m below the first residential floor, then 18 floors at 2.70 m. The coping reaches 52 m and the roof equipment reaches about 54 m.
+
+The park photograph and [the view from Herne Hill House back towards the Lido](https://auctionhouselondon.co.uk/lot/flat-39-herne-hill-house-railton-road-herne-hill-london-se24-0ef-200526) show the contrast between the white, wraparound corner casements, smaller punched windows and narrow high openings. They also show the taller, almost blank service tower, the glazed stair landings beside it, continuous low walls and sheltered lower level. [The Railton Road garden photographs](https://www.brixtonbuzz.com/2020/05/in-photos-the-park-with-no-name-railton-road-herne-hill-south-london/) guided the planted edges and paved approaches. The study omits temporary scaffolding. It estimates the enclosure of the lower level, the entrances, their signs and the roof equipment. The sloping banks are simplified on the city's level ground.
+
+## Oakfield, Somerset Road, Wimbledon
+
+[Merton's Parkside study, page 12](https://www.merton.gov.uk/system/files?file=0266-32_parkside.pdf#page=12) identifies [Burghley House](https://www.openstreetmap.org/way/450809557) and [Somerset House](https://www.openstreetmap.org/way/450809554) as matching 11-storey blocks. Their mapped outlines are roughly 27 by 28 m and 27 by 27 m. The long edges run 39° and 40.4° clockwise from the city's east axis. The three lower Oakfield blocks across the drive retain their district shells.
+
+The [Burghley House photographs and ninth-floor plan](https://robertholmes.co.uk/property/burghley-house-somerset-road/) show the dark spandrels, pale ribbon windows, deep central recess, enclosed and open balconies and parking below the broad terrace. The plan gives 6.45 m across the reception room. [The Somerset House garden view and sixth-floor plan](https://robertholmes.co.uk/property/somerset-house-somerset-road/) show the change in depth from corner to bedroom, the end elevation, terrace steps, low planting, timber bench and mature trees. [The terrace photograph](https://assets.savills.com/properties/GBWLRSWMS190283/WMS190283_WMS19003395.PDF#page=1) informed the parapet and garden details.
+
+The district laser survey provides 630 samples at Burghley and 615 at Somerset. The 65th percentile heights are 35.5 and 33.8 m, with 90th percentiles of 38.1 and 36.8 m. The model places 11 rows of windows above the parking deck. The top edges of the projecting bays reach 35.56 and 33.86 m, and the estimated plant rooms and vents reach 37.83 and 36.13 m. The precise pattern of open balconies varies by flat. The entrance screens, lettering, service doors, roof fittings, paving and planting are interpretations. There is no underground garage or accessible interior.
+
+## Review
+
+Four views cover each pair. Compare the park skyline with the closer look at the corner windows, check the inset Hurst Street entrance from the drive and look back over both roofs from Herne Hill House. At Oakfield, check the gap between the two towers from the club side, the deep balcony returns, the entrance and the terrace steps from the lawn.
+
+The isolated geometry produced 95,254 finite triangles, with no duplicate or zero-area faces. Two runs produced identical bytes. The four masks cover the source outlines and clear the existing landmark masks. At walking height, 17,320 solid faces intersecting the 0.15–2.26 m height band cleared all 62 nearby road and path surfaces and the surrounding district footprints. These checks cover this addition in isolation. The packed model still needs inspection in daylight, dusk and night, particularly along the shadowed approach and between the two estates' towers and their neighbours.

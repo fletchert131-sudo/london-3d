@@ -1,8 +1,12 @@
-# London 1.18 · Boroughs
+# London · Neighbourhoods preview
+
+Follow the [Stockwell Terrace steps](Tests/Residential.md) past eight different front doors, look into [Double Standard](Tests/Standard.md) opposite St Pancras or walk through the roses to [Ranger’s House](Tests/Ranger.md) in Greenwich. Find the Stockwell studies under **Brixton** on **Option M**. The [neighbourhood notes](Tests/Boroughs.md#neighbourhoods) link to the evidence behind the streets, buildings and gardens.
+
+The downloads below are for Boroughs 1.18. Build this branch to see the new neighbourhood work.
 
 Fly from the Thames at Canary Wharf to the show courts at Wimbledon. The same scene reaches Kilburn, Hackney, Brixton, Brockwell Park and the bend in the river at Barnes. **Option M** opens a directory with 30 starting points. Choose **Wimbledon Centre Court**, press **Tab** to step down to the baseline, and use **L** to change the light. Drag to look around.
 
-The two maps still have 41 pins. The source build opens at the Shard. **Tab** and **Shift Tab** cycle through 333 views, including the earlier [High Streets study](Tests/HighStreets.md). The [Boroughs field notes](Tests/Boroughs.md) cover the venues, street work, photographic evidence and limits. The surroundings are a reconstruction. For 257,022 outer buildings with no recorded height or floor count, the model estimates height from laser surveys. Many façades, materials, plants and road details are still inferred.
+The two maps still have 41 pins. The source build opens at the Shard. **Tab** and **Shift Tab** cycle through 388 views, including the earlier [High Streets study](Tests/HighStreets.md). The [Boroughs field notes](Tests/Boroughs.md) cover the venues, street work, photographic evidence and limits. The surroundings are a reconstruction. For 257,010 outer buildings with no recorded height or floor count, the model estimates height from laser surveys. Many façades, materials, plants and road details are still inferred.
 
 See the [Praed Street study](Tests/Praed.md) and the [earlier western streets](Tests/Elevations.md) for the approaches to Hyde Park and the stations.
 
@@ -84,7 +88,7 @@ The walk takes in the [Italian Gardens](https://www.royalparks.org.uk/visit/park
 
 Start at the Shard. Press **Option 1** to fly to **Buckingham Palace** and **L** twice for dusk. Press **Tab** for the gates, balcony, Victoria Memorial, The Mall and Admiralty Arch. Keep going to Piccadilly Circus, the Quadrant, Pall Mall, Bloomsbury, Knightsbridge and the South Bank. **Shift Tab** reverses the sequence. **L** changes the light.
 
-Open **M** for two maps and the Boroughs directory. City & Westminster retains its 31 destinations. Wider London adds ten. **Option 1** through **Option 0** fly to Buckingham Palace, Piccadilly Circus, the British Museum, Marble Arch, Wellington Arch, Harrods, Royal Albert Hall, the Natural History Museum, Tate Modern and the Tower of London. Tab from a new pin starts the corresponding street views. The sequence contains 333 viewpoints in total, including the earlier Strand and Fitzrovia walks.
+Open **M** for two maps and the Boroughs directory. City & Westminster retains its 31 destinations. Wider London adds ten. **Option 1** through **Option 0** fly to Buckingham Palace, Piccadilly Circus, the British Museum, Marble Arch, Wellington Arch, Harrods, Royal Albert Hall, the Natural History Museum, Tate Modern and the Tower of London. Tab from a new pin starts the corresponding street views. The sequence contains 388 viewpoints in total, including the earlier Strand and Fitzrovia walks.
 
 The east front and gates, monuments, landmarks and selected street elevations use purpose-built geometry. The wider area uses mapped plots with estimated heights where records are missing. Materials, statuary, shops, planting, lighting and road details are interpretations. The White Tower is modelled in detail within a simpler fortress. The interiors of the palaces and museums are outside this study.
 
@@ -142,7 +146,7 @@ Manual flight accelerates and stops more quickly. With a 120 Hz display and a st
 
 ![Looking up through the crossing of Leadenhall Market](Gallery/Market.jpg)
 
-Press **Tab** to step through 333 views. **Shift Tab** takes you back. Drag, turn and fly from any of them. From a fresh start at the Shard, the first stop is Leadenhall Market.
+Press **Tab** to step through 388 views. **Shift Tab** takes you back. Drag, turn and fly from any of them. From a fresh start at the Shard, the first stop is Leadenhall Market.
 
 Fly under the [Gracechurch Street entrance](https://historicengland.org.uk/listing/the-list/list-entry/1286182) into Leadenhall Market. Follow the painted iron columns to the central clock faces and look up at the [octagonal crossing](https://programme.openhouse.org.uk/listings/3348). The church fronts on Cornhill belong to [St Peter’s](https://www.londonparishclerks.com/Parishes-Churches/Individual-Parish-Info/St-Peter-upon-Cornhill) and [St Michael’s](https://historicengland.org.uk/listing/the-list/list-entry/1286688).
 
@@ -340,9 +344,9 @@ Try **Tour** for nine camera moves in the selected light. The film above follows
 
 ## Inside the model
 
-The loader checks the seven central files and 46 indexed borough sections. It offsets the new indices and joins both sets of triangles in shared memory. The camera uses the same indexed positions as Metal. A grid of bounds over short runs of neighbouring triangles filters collision candidates. A final test checks the original faces in their original order. During a turn, the renderer can recover a slightly late frame without queueing a backlog of old camera poses. At rest it returns to the native window resolution. Large views can still drop frames.
+The loader checks the seven central files and 57 indexed borough sections. It offsets the new indices and joins both sets of triangles in shared memory. The camera uses the same indexed positions as Metal. A grid of bounds over short runs of neighbouring triangles filters collision candidates. A final test checks the original faces in their original order. During a turn, the renderer can recover a slightly late frame without queueing a backlog of old camera poses. At rest it returns to the native window resolution. Large views can still drop frames.
 
-The scene packs 50,321,849 triangles into an indexed mesh. Python builds the geometry. Swift loads the packed data and Metal traces rays through the scene. At Tower Bridge you can follow the road through both arches. The stonework still blocks the camera. The minimum flight height rises gradually at the outer boundary.
+The scene packs 51,958,605 triangles into an indexed mesh. Python builds the geometry. Swift loads the packed data and Metal traces rays through the scene. At Tower Bridge you can follow the road through both arches. The stonework still blocks the camera. The minimum flight height rises gradually at the outer boundary.
 
 * [The landmarks](Tools/landmarks.py) include the Shard’s overlapping blades, the Gherkin’s staggered triangular glazing and six dark spirals, the braces on the Leadenhall Building, the sky garden at 20 Fenchurch Street and the Scalpel's angled roof. [Stepped towers](Tools/centre.py) combine several surveyed outlines. The [station and river](Tools/detail.py) use custom geometry.
 * [Tower Bridge](Tools/bridge.py) has octagonal turrets, separate suspension chords, two high walkways and open road arches. [HMS Belfast](Tools/belfast.py) has a hull built from cross sections, lattice masts, four main gun turrets, deck lighting, two funnels and a gangway to the south bank. She stays moored. Reference photographs from [Tower Bridge](https://www.towerbridge.org.uk/stories/top-facts-of-tower-bridge), [Rafael Viñoly Architects](https://www.rvapc.com/works/20-fenchurch-street/) and [Imperial War Museums](https://www.iwm.org.uk/visits/hms-belfast) informed the forms.
@@ -363,9 +367,9 @@ open London.app
 
 For the camera and collision checks, run `./check.sh`. Run `London.app/Contents/MacOS/London --live-check .build/controls --controls-only` to exercise navigation, the map and a photo without displaying a window. The hidden run reports no frame timings. For presentation timestamps omit `--controls-only`. The timing window stays in a small corner behind your apps on one desktop and ignores clicks. Occlusion can affect those measurements. For a still use `London.app/Contents/MacOS/London --photo 1 1920 0 .build/view.png`. The arguments are view, width, lighting index and output file. View 10 corresponds to key 0 with 11 for C, 12 for B, 19 for I and 20 for V. Views 21 to 30 run from Royal Courts to the London Eye. Use 31 for BT Tower. Lights run from 0 for sunset to 3 for night. The optional `./capture.sh` streams the in-app tour to FFmpeg for a 1080p60 MP4.
 
-The [renderer](Sources/Render.swift) reduces the ray grid during movement in large windows. It restores native sampling at rest and for photographs. During movement the renderer alternates ambient lighting samples between frames and keeps the same buffers through brief gaps in mouse input. [Response.swift](Tests/Response.swift) tests interrupted drags, braking and recovery of native resolution. Run the [GPU pan test](Tests/Bench.swift) with and without `--native` to compare both modes.
+The [renderer](Sources/Render.swift) reduces the ray grid during movement in large windows. It restores native sampling at rest and for photographs. On a moving camera cut the renderer estimates broad ambient light until it has a previous frame. While turning, it keeps reflections and estimates the weaker diffuse term on glossy surfaces and small plants. Elsewhere it alternates ambient lighting samples between frames and keeps the same buffers through brief gaps in mouse input. [Response.swift](Tests/Response.swift) tests interrupted drags, braking and recovery of native resolution. Run the [GPU pan test](Tests/Bench.swift) with and without `--native` to compare both modes.
 
-The borough meshes and 185 new cameras can be regenerated from the included map data on a machine with the [Python dependencies](Tools/requirements.txt). From the root run the following commands.
+The borough meshes and 240 directory cameras can be regenerated from the included map data on a machine with the [Python dependencies](Tools/requirements.txt). From the root run the following commands.
 
 ```sh
 python Tools/boroughs.py
@@ -373,10 +377,14 @@ python Tools/viewpoints.py
 python Tests/Boroughs.py
 python Tests/Survey.py
 python Tests/ShopClearance.py
+python Tests/Residential.py
+python Tests/Forecourts.py
+python Tests/Footways.py
+python Tests/Liberty.py
 ./check.sh
 ```
 
-The borough build uses the included [roof measurements](Model/roof-survey.json.gz) offline. To resample, run [survey_tiles.py](Tools/survey_tiles.py) and then [survey_roofs.py](Tools/survey_roofs.py) by absolute path from one empty scratch directory. The first script requests paired 1 m [Environment Agency surfaces](#map) and uses the [Ordnance Survey OSTN15 grid distributed by PROJ](https://cdn.proj.org/uk_os_OSTN15_NTv2_OSGBtoETRS.tif) to register the footprints. It caches relative heights. Restart it from the same directory after a network interruption. The second script replaces the compressed measurement table. Regenerate the entire borough pack afterwards. Street triangles feed the shop fit, and the shop positions inform the lighting.
+The [path finishes and restored connections](Tests/RoadSurfaces.md#a-paving-change-that-continues-across-a-junction) use the included [surface table](Model/footways.json.gz). The borough build uses the included [roof measurements](Model/roof-survey.json.gz) offline. To resample, run [survey_tiles.py](Tools/survey_tiles.py) and then [survey_roofs.py](Tools/survey_roofs.py) by absolute path from one empty scratch directory. The first script requests paired 1 m [Environment Agency surfaces](#map) and uses the [Ordnance Survey OSTN15 grid distributed by PROJ](https://cdn.proj.org/uk_os_OSTN15_NTv2_OSGBtoETRS.tif) to register the footprints. It caches relative heights. Restart it from the same directory after a network interruption. The second script replaces the compressed measurement table. Regenerate the entire borough pack afterwards. Street triangles feed the shop fit, and the shop positions inform the lighting.
 
 The three map extracts for the outer city come from the same 28 December 2026 Greater London file as royal.json. To regenerate them, pass the PBF path as the first argument to each of `Tools/district_map.py`, `Tools/playing_fields.py` and `Tools/land_map.py`. These derived databases, `Model/outer-palette.json.gz` and `Model/outer-fronts.json` share the [map attribution and licence](#map).
 

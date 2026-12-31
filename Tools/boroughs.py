@@ -52,6 +52,17 @@ GROUPS = [
     "stevenage",
     "fulhamstreets",
     "bankquay",
+    "eastbank",
+    "parkside",
+    "stockwell",
+    "parkborders",
+    "frontyards",
+    "casements",
+    "stockedge",
+    "standard",
+    "ranger",
+    "corner",
+    "dutch",
 ]
 BATCH = 1900000
 
