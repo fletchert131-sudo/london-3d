@@ -1,3 +1,9 @@
+# London 1.20 · City Atlas
+
+The [reconstruction register](CityAtlas.md) covers the street and river studies. The model has 57,278,174 triangles. All 41 landmark and 777 street cameras cleared at daylight and dusk. Rebuilding the outer city from the included data reproduced all 100 tested files byte for byte.
+
+At a 2,200 × 1,422 drawable size in a small background window, 103 automated routes reached a median 120 fps on an M5 Pro. On a 28-route repeat the slowest was 109.56 fps, with one 37.5 ms pause. First turns and some gardens remain expensive. On a separate 127-route offscreen comparison at a fixed trace width of 1,606, 95th-percentile GPU time rose from 6.47 ms in 1.19 to 6.97 ms in 1.20 over 14,986 frames each. These figures cannot predict manual flight on another Mac.
+
 # London 1.19 · Kilburn
 
 The [High Road](Kilburn.md) adds 37 views to the Neighbourhoods build. There are now 41 map pins and 425 other views. The 13 plots replace 186 generic faces. The crossing replaces 66 faces. The new section has 55,414 triangles for a net increase of 55,162, bringing the city to 52,013,767. All 466 cameras cleared at day and dusk. The navigation checks covered 6,560 routes and 96,966,358 clearance samples.

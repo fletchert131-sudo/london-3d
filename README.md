@@ -1,4 +1,4 @@
-# London · City Atlas
+# London 1.20 · City Atlas
 
 Open **M** for the [street map](Tests/Atlas.md). Drag to pan, zoom around the pointer and choose a street, landmark or an open point for a view from above. The blue arrow shows your position and heading. The map works offline. The [City Atlas register](Tests/CityAtlas.md) covers Blackfriars, Battersea, the Oval, Brockwell Lido, residential streets and garden squares.
 
@@ -16,7 +16,7 @@ City and Landmarks have 41 pins between them. The source build opens at the Shar
 
 See the [Praed Street study](Tests/Praed.md) and the [earlier western streets](Tests/Elevations.md) for the approaches to Hyde Park and the stations.
 
-[London 1.19 for Mac](https://github.com/fletchert131-sudo/london-3d/releases/download/v1.19/London.zip) · [Full project](https://github.com/fletchert131-sudo/london-3d/archive/refs/tags/v1.19.zip) · [System requirements](#run-it)
+[London 1.20 for Mac](https://github.com/fletchert131-sudo/london-3d/releases/download/v1.20/London.zip) · [Full project](https://github.com/fletchert131-sudo/london-3d/archive/refs/tags/v1.20.zip) · [System requirements](#run-it)
 
 ![At the corner of Buckley Road](Gallery/Buckley.jpg)
 
@@ -116,7 +116,7 @@ The [Adelphi](https://historicengland.org.uk/listing/the-list/list-entry/1264304
 
 ## Tower lights
 
-**London 1.19** includes the full model from the Shard to Parliament and BT Tower. Start at the Shard, press **apostrophe** to fly to the tower and press **L** twice for dusk.
+**London 1.20** includes the full model from the Shard to Parliament and BT Tower. Start at the Shard, press **apostrophe** to fly to the tower and press **L** twice for dusk.
 
 ![BT Tower after dark](Gallery/Tower-Lights.jpg)
 
@@ -289,7 +289,7 @@ The [tower model](Tools/angel_court.py) uses the mapped 101 m part above the ori
 
 **Free to fly.** You don’t need a GitHub account or AI tokens. The app runs offline on an Apple silicon Mac with macOS 26 or later and Metal ray tracing. M3 or newer recommended.
 
-1. [Download London.zip](https://github.com/fletchert131-sudo/london-3d/releases/download/v1.19/London.zip), unzip it and open **London**.
+1. [Download London.zip](https://github.com/fletchert131-sudo/london-3d/releases/download/v1.20/London.zip), unzip it and open **London**.
 2. Press **R** for a tour or **7** to fly to Tower Bridge. Drag to look around and hold **W** to move forward.
 
 **Want to reuse it?** See the [model](Model/) and [source code](Sources/). The code uses the [MIT licence](LICENSE). The [map data has separate terms and credits](#map).
