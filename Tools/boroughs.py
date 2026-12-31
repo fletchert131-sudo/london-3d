@@ -98,6 +98,7 @@ GROUPS = [
     "crossings",
     "arcade",
     "bourse",
+    "quaypark",
 ]
 BATCH = 1900000
 

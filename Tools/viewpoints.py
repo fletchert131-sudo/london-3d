@@ -208,6 +208,7 @@ def directory():
         group("Millwall Dock", "heightstudy", slice(11, None)),
         group("Paternoster Square", "bourse"),
         group("Kensington High Street", "arcade"),
+        group("Bazalgette Embankment", "quaypark"),
     ]
 
 
@@ -228,7 +229,7 @@ def run():
         return "V(" + ", ".join(str(round(a, 4)) for a in v) + ")"
 
     groups = directory()
-    assert len(groups) == 44
+    assert len(groups) == 45
     for label, cam in groups:
         assert len(cam)
         rows.append("    (" + q(label) + ", [")

@@ -1,6 +1,6 @@
 # London · Boroughs
 
-**Option M** opens a directory of 44 walks and flights. Start at Wimbledon Centre Court and press Tab to descend to the baseline. From Craven Cottage look upstream at Barnes, or turn inland towards Stamford Bridge. The westbound flight from Canary Wharf gives a useful check on the old City skyline. All four menu pages share a single collision scene.
+**Option M** opens a directory of 45 walks and flights. Start at Wimbledon Centre Court and press Tab to descend to the baseline. From Craven Cottage look upstream at Barnes, or turn inland towards Stamford Bridge. The westbound flight from Canary Wharf gives a useful check on the old City skyline. All four menu pages share a single collision scene.
 
 ## What is based on evidence
 

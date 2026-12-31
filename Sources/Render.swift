@@ -877,6 +877,15 @@ let boroughs: [(name:String, views:[Site])] = [
         Site("The Rainbow Room lantern", V(-7492.0835, -974.1773, 38.472), V(-7459.1596, -978.2694, 27.68), 52),
         Site("Woodland Garden", V(-7445.082, -1024.1746, 28.873), V(-7422.9439, -1010.4203, 27.824), 52),
     ]),
+    ("Bazalgette Embankment", [
+        Site("Bazalgette Embankment from the Thames", V(-1493.4846, -5.1734, 77), V(-1501.1572, 88.0475, 1.8), 55),
+        Site("The Blackfriars gardens", V(-1444.6749, 66.6292, 12), V(-1426.1579, 99.4867, 1.21), 58),
+        Site("Paul's Walk", V(-1423.1309, 95.7298, 1.92), V(-1398.0152, 101.644, 2.34), 63),
+        Site("The new terraces", V(-1445.2295, 92.061, 2.05), V(-1456.1814, 91.8806, 2.28), 57),
+        Site("Waterwall", V(-1528.2888, 83.124, 2.12), V(-1523.1041, 95.2482, 4.48), 56),
+        Site("The western court", V(-1574.4179, 85.7377, 2.12), V(-1582.5433, 95.2237, 2.55), 63),
+        Site("The river wall", V(-1520.9011, 58.5317, 1.92), V(-1531.1349, 76.9142, -0.94), 58),
+    ]),
 ]
 // End generated borough views
 let streets = innerStreets + boroughs.flatMap { $0.views }

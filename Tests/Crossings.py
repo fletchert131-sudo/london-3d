@@ -64,3 +64,31 @@ assert np.all(np.bincount(matched, minlength=len(wanted)) == 56)
 print(len(rows), "crossings", Counter(r[5] for r in rows))
 print(len(wanted), "post footprints checked against roads, trees and one another")
 print(sum(tally.values()) // 2, "tactile pads in packed mesh")
+
+# Recalculate from the two packed road meshes. A terminal belongs only to a
+# whole chain, and each approach has one centre chain plus the two edges.
+from approaches import survey
+
+registry = json.loads((root / "approaches.json").read_text())
+assert list(survey(rows, folder)) == registry
+arms = [n for uid, a, b, shift in registry for n in (a, b) if n]
+assert all(abs(r[-1]) < 0.235 for r in registry)
+assert any(r[0] == 8297022154 and r[2] >= 2 for r in registry), "Dulwich Road approach"
+assert min(arms) >= 2 and max(arms) <= 8
+marks = []
+for p, ids, t in groups(folder, lambda k: k == "crossings"):
+    white = ((t >> 8) & 65535) == 60627
+    assert np.all((t[white] & 255) == 107)
+    marks.append(p[ids[white]])
+tri = np.concatenate(marks)
+assert len(tri) == 6 * sum(n + 1 for n in arms)
+pts = sh.points(tri[:, :, :2].reshape(-1, 2))
+assert np.unique(network.query(pts, predicate="intersects")[0]).size == len(pts)
+print(
+    len(registry),
+    "two-way crossing bars,",
+    len(arms),
+    "zig-zag approaches,",
+    len(pts),
+    "white vertices on the carriageway",
+)
