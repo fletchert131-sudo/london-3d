@@ -357,6 +357,10 @@ def market():
         x = -2113.64 + j * 4.287
         y = -5313.06 + 0.084 * max(0, -2062 - x)
         side = -1 if j % 5 < 3 else 1
+        if j == 15:
+            # Keep the crossing at Electric Lane clear. Take the vacant north
+            # pitch beyond the eastern kerb, opposite pitches 16 and 17.
+            x, side = -2044.25, 1
         f = Frame(x, y + side * 3.41, -0.081 if x < -2062 else 0.0, key=54608 + j)
         for end in (-1, 1):
             f.block(1.948 * end, 0.02, 0.19, 0.043, 0.043, 2.281, 118)

@@ -71,7 +71,7 @@ print(
 groups = viewpoints.directory()
 assert len(groups) == 30 and len({name for name, _ in groups}) == 30
 names = [shot[0] for _, points in groups for shot in points]
-assert len(names) == len(set(names)) == 168, "Missing or ambiguous named opening"
+assert len(names) == len(set(names)) == 180, "Missing or ambiguous named opening"
 for name, points in groups:
     assert points and all(q[0] != "Pending" for q in points)
     for title, p, t, fov in points:
@@ -113,6 +113,9 @@ for uid in (
     184057015,
     532616070,
     499615258,
+    365809829,
+    381545886,
+    142296525,
 ):
     assert uid in ids and uid in district.limits()[0], uid
 assert len(data["roads"]) > 170000

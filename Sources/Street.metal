@@ -12,6 +12,13 @@ __attribute__((noinline)) Finish shopGlass(float3 p,float3 n,float3 d,float fp,u
                            filter::linear,mip_filter::linear);
     float4 frame=unit.place;
     float4 dims=unit.size;
+    // An outer shop's stable design number travels with the room. Original
+    // central records and earlier packs contain only the two low flag bits.
+    if (id >= 26000u && id < 48000u && dims.w >= 4.) {
+        uint code=uint(dims.w);
+        id=code >> 2;
+        dims.w=float(code & 3u);
+    }
     float front=dot(p.xy-frame.xy,frame.zw);
     float skew=dot(d.xy,frame.zw);
     float nv=max(.165,abs(dot(d,n)));

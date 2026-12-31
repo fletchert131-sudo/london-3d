@@ -47,6 +47,10 @@ GROUPS = [
     "picturehouse",
     "camden",
     "portobello",
+    "quayside",
+    "electric",
+    "stevenage",
+    "fulhamstreets",
 ]
 BATCH = 1900000
 
@@ -125,6 +129,8 @@ def manifest(partial=False):
 def run(names, partial=False):
     output.mkdir(exist_ok=True)
     for name in names:
+        if not (name.isascii() and name.isalpha() and name.islower()):
+            raise ValueError(f"Section name outside the native file format: {name}")
         print("Building", name, flush=True)
         if name in ("fabric", "surface", "streets", "planting"):
             import district

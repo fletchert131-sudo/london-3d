@@ -280,6 +280,13 @@ def design(anchors, x, y):
     return anchors.get(xy, zlib.crc32(struct.pack("<ii", *xy)))
 
 
+def room_code(seed, flags):
+    # The packed window slot can move. Keep the same lighting and crop at
+    # its anchor. All integers below 2**24 survive the float32 upload.
+    assert flags in (0, 2)
+    return (max(1, seed & 0x3FFFFF) << 2) | flags
+
+
 def run():
     anchors = palette()
     units = []
@@ -328,7 +335,7 @@ def run():
                 w,
                 3.16,
                 accent,
-                2 if k == "tattoo" or "TATTOO" in sign else 0,
+                room_code(seed, 2 if k == "tattoo" or "TATTOO" in sign else 0),
             )
         )
         units.append(

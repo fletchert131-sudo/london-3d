@@ -9,7 +9,7 @@ import shapely as sh
 
 root = Path(__file__).resolve().parents[1] / "Model"
 sys.path.insert(0, str(root.parent / "Tools"))
-from retailers import design, palette
+from retailers import design, labels, palette, room_code
 
 folder = root / "Outer"
 chunks = json.loads((folder / "index.json").read_text())
@@ -37,8 +37,22 @@ def verify():
     stores = json.loads((root / "outer-fronts.json").read_text())
     anchors = palette()
     assert len(anchors) == 15240
-    for _, x, y, *rest in stores:
-        assert design(anchors, x, y) % 2 == rest[-1] % 2
+    for sample in (0, 1, 26000, 41239, 0x3FFFFF, 0xDEADBEEF, 0xFFFFFFFF):
+        for flag in (0, 2):
+            value = int(np.float32(room_code(sample, flag)))
+            assert (value >> 2, value & 3) == (max(1, sample % 4194304), flag)
+    room = np.fromfile(folder / "rooms.bin", dtype="<f4").reshape(-1, 8)
+    assert len(room) == len(stores)
+    for slot, (_, x, y, _, _, _, kind, name, accent) in enumerate(stores):
+        seed = design(anchors, x, y)
+        assert seed % 2 == accent % 2
+        word = room[slot, 7]
+        assert word == int(word) and 4 <= word < 2**24
+        assert int(word) >> 2 == max(1, seed % 4194304)
+        assert int(word) & 3 == (
+            2 if kind == "tattoo" or "TATTOO" in labels(name) else 0
+        )
+    print(len(room), "stable shader seeds and display flags agree with their anchors")
     print(
         sum((round(x * 1000), round(y * 1000)) in anchors for _, x, y, *rest in stores),
         "shopfronts at original design anchors",
@@ -70,7 +84,15 @@ def verify():
 
     # Include projecting posts and flat, raised paving in the test. The
     # cylinder of a tree crown above 3.8 m is outside this check.
-    for name in ("marsh", "wardian", "vauxhall"):
+    for name in (
+        "marsh",
+        "wardian",
+        "vauxhall",
+        "quayside",
+        "electric",
+        "stevenage",
+        "localities",
+    ):
         checked = 0
         for xyz, idx, tag in meshes(name):
             triangles = xyz[idx]

@@ -35,6 +35,9 @@ LANDMARKS = (
     "marsh",
     "vauxhall",
     "wardian",
+    "quayside",
+    "electric",
+    "stevenage",
 )
 
 
@@ -123,6 +126,10 @@ def mass(f):
         183373687: 65,
         140144141: 68,
     }.get(uid, h)
+    # The corner on Greswell Street has two full storeys beneath the ridge.
+    # See the street photograph in Tests/Stevenage.md.
+    if uid == 643505084 and not h and not levels:
+        levels = 2
     v = (uid * 2654435761) % 65521
     cell = measured(f)
     if cell:
