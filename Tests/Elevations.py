@@ -81,6 +81,8 @@ for tag in (61603, 61604):
 routes = [sh.LineString(c) for _, w, c in tile["roads"] if not (w == 2.8 and c[0] == c[-1])]
 new_sites = (key >= 61600) & (key <= 61605)
 windows = (key >= 61700) & (key <= 61952) & np.isin(material, [120, 125, 126, 127, 181])
+station_keys = [r["id"] for r in json.loads((d / "fronts.json").read_bytes()) if r["group"] == "station"]
+windows |= (material == 120) & np.isin(key, station_keys)
 solid = (new_sites | windows) & ((tags >> 24) == 1)
 faces = positions[indices[solid]]
 band = (faces[:, :, 2].min(axis=1) < 3.05) & (faces[:, :, 2].max(axis=1) > 0.95)

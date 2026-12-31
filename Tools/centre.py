@@ -1,5 +1,6 @@
 """One square mile across the river. Layered roofs, streets, quays and major buildings."""
 
+import retail
 import math, random
 from mesh import LineString, Point, beam, box, cap, data, loft, plan, poly, quad, rectangle, ring, save, shaft
 from mesh import prism, unary_union, pieces
@@ -435,6 +436,7 @@ def run():
     fitzrovia.draw()
     import royal
     royal.draw()
+    retail.write()
     save()
 
 

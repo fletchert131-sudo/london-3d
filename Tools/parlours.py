@@ -1,5 +1,6 @@
 """West End bay windows, shopfront displays and terraced houses. Local street is towards negative X."""
 
+import retail
 from math import cos, pi, sin
 
 from bank_forms import BRICK as STOCK
@@ -257,12 +258,13 @@ def residence(f, w, z, g, kind, k):
             railing(f, -1.15, a + 0.03, b - 0.03, z + 0.12, z + 1.1, 0.23, 0.12)
 
 
-def display(f, l, r, z, top, m, k):
+def display(f, l, r, z, top, m, k, window):
     S, sill, zt, n = -0.42, z + 0.7, top - 0.52, max(2, int((r - l) / 1.05 + 0.5))
     slab(f, S, -0.02, l, r, z, z + 0.62, m)
     slab(f, S - 0.07, -0.02, l, r, z + 0.62, sill, m)
     raised(f, S, l + 0.04, r - 0.04, z + 0.02, z + 0.13, 0.015, GILT, 1)
-    plane(f, -0.06, l, r, sill, top, GLASS)
+    plane(window, -0.06, l, r, sill, top, GLASS)
+    retail.bead(f, -.06, (l+r)*.5, sill, r-l, top-sill, GILT, m)
     plane(f, -0.075, l, r, sill, sill + 0.55, OAK)
     slab(f, S, S + 0.07, l, r, zt, zt + 0.07, m)
     slab(f, -0.24, -0.14, (l + r) / 2 - 0.12, (l + r) / 2 + 0.12, top - 0.1, top - 0.05, LAMP)
@@ -387,10 +389,11 @@ def shop(f, w, z, g, kind, sign, k):
         plane(f, -0.07, house - 0.6, house + 0.6, z + 2.3, zf, GLASS)
         raised(f, -0.07, house - 0.6, house + 0.6, z + 2.28, z + 2.36, 0.12, IVORY, 1)
     c, d = (l + r) / 2, 0.55
-    display(f, l, c - d, z, zf, m, k)
-    display(f, c + d, r, z, zf, m, k + 1)
+    window=retail.room(f,w,"western rows",sign)
+    display(f, l, c - d, z, zf, m, k, window)
+    display(f, c + d, r, z, zf, m, k + 1, window)
     slab(f, -0.46, -0.02, c - d, c + d, z, z + 0.06, SHADE)
-    plane(f, -0.07, c - d, c + d, z + 0.06, zf, GLASS)
+    plane(window, -0.07, c - d, c + d, z + 0.06, zf, GLASS)
     for a, b, u, v in (
         (-d, d, 0.06, 0.8),
         (-d, -d + 0.12, 0.8, 2.3),
@@ -584,6 +587,7 @@ def table(f):
 
 
 def dining(f, w, z, g, sign):
+    window=retail.room(f,w,"dining",sign,7)
     # A sheltered terrace with a clear passage to the central entrance.
     main = sign == "SCOTTS"
     e = w / 2
@@ -593,7 +597,7 @@ def dining(f, w, z, g, sign):
     for s in (-1, 1):
         m = (e + 0.43) / 2
         span = (e - 1.08) / 2
-        plane(f, -0.271, s * m - span, s * m + span, z + 0.31, h - 0.05, GLASS)
+        plane(window, -0.271, s * m - span, s * m + span, z + 0.31, h - 0.05, GLASS)
         for i in (-1, 0, 1):
             y = s * m + i * span
             slab(f, -0.428, -0.26, y - 0.048, y + 0.048, z + 0.31, h, trim)
@@ -639,7 +643,7 @@ def dining(f, w, z, g, sign):
                     6,
                     3,
                 )
-    plane(f, -0.332, -0.719, 0.719, z, h, GLASS)
+    plane(window, -0.332, -0.719, 0.719, z, h, GLASS)
     for j in (-0.68, 0, 0.68):
         f.block(-0.383, j, z, 0.069, 0.086, h - z, IRON)
         if j == 0:

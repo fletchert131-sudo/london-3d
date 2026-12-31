@@ -2,6 +2,7 @@
 from math import cos, sin, pi
 from mesh import quad, tri, beam
 from lettering import letters
+import retail
 
 BRICK, STONE, CREAM, TRIM, LEAD = 174, 171, 172, 173, 175
 GILT, IRON, OAK, BRASS, BLACK, RED = 177, 178, 180, 181, 228, 223
@@ -79,13 +80,15 @@ def window(g, y, z, w, h, floor, lit):
 
 
 def shop_bay(g, y0, y1, door):
+    room = retail.room(g.child(0, (y0+y1)*.5), y1-y0, "Fitzroy Tavern", "TAVERN")
+    glass = g.child(0, 0, key=room.key)
     s = (y1 - y0 - 0.44) / 4
     for k in range(4):
         l = y0 + 0.22 + s * k
         r, c = l + s, l + s / 2
         d = door and k in (1, 2)
         p, t = (0.05, 1.15) if d else (-0.03, 0.98)
-        bx(g, 0.14, 0.34, l, r, 0.23, 3.45, WARM)
+        bx(glass, 0.14, 0.34, l, r, 0.23, 3.45, 120)
         for u in (l, r - 0.045):
             bx(g, 0.02, 0.14, u, u + 0.045, t, 3.45, OAK)
         bx(g, p, 0.14, l, r, 0.23, t, OAK)

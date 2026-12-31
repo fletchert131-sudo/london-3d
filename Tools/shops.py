@@ -4,6 +4,7 @@ Daunt Books (61) follows the shop photograph. Other fascias describe the trade,
 apart from mapped names and the One New Change entrance. No current tenancy claim.
 """
 
+import retail
 from math import atan2, pi, sin, cos, hypot
 import books
 from random import Random
@@ -178,7 +179,14 @@ def storefront(g, w, depth, store, seed):
     g.block(depth / 2, 0, 0.086, depth + 0.138, w, 0.111, SHADE)
     g.block(depth / 2, 0, 3.516, depth, w, 1.623, ASH)
     g.block(depth / 2, 0, 3.487, depth, w, 0.042, OAK)
-    panel(g, depth - 0.013, 0, 0.193, w, 3.342, OAK if special else PAPER)
+    if special or kind==6:
+        panel(g, depth - 0.013, 0, 0.193, w, 3.342, OAK if special else PAPER)
+    else:
+        # Retain the solid merchandise and fitted joinery in the actual cut-in.
+        window = retail.room(g,w,"City to Strand",name,{0:1,1:6,2:0,3:5,4:2,5:5,7:3}.get(kind),depth)
+        panel(window, depth - 0.013, 0, 0.193, w, 3.342, 120)
+        for j in (-1,1):
+            block(g,depth-.11,j*(w*.5-.21),.211,.081,.142,3.251,BRONZE)
     for s in [-1, 1]:
         g.block(depth / 2, s * (w * 0.5 - 0.079), 0.172, depth, 0.158, 3.495, OAK)
         block(g, 0.13, s * (w / 2 - 0.136), 0.132, 0.274, 0.37, 4.944, TRIM)

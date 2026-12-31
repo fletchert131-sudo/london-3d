@@ -1,5 +1,6 @@
 """The Quadrant on Regent Street and the club elevations on Pall Mall."""
 
+import retail
 from math import atan2, hypot
 from shapely import Point, LineString
 from shapely.geometry.polygon import orient
@@ -38,7 +39,9 @@ pall = LineString([(-3237, -257), (-3323, -302), (-3426, -362), (-3531, -419), (
 def display(g, w, i):
     tone = [183, 185, 189, IRON, BRONZE][i % 5]
     g.block(-0.38, 0, 0.22, 0.63, w - 0.18, 4.74, tone)
-    g.block(-0.72, 0, 0.54, 0.09, w - 0.55, 3.43, 120)
+    window=retail.room(g,w,"Regent Street",default=2,height=3.86)
+    window.block(-0.72, 0, 0.54, 0.09, w - 0.55, 3.43, 120)
+    retail.bead(g,-.765,0,.54,w-.55,3.43,GILT,tone)
     for j in range(-1, 2):
         t = g.child(-0.85, j * (w - 0.56) / 4)
         t.block(0, 0, 0.54, 0.104, 0.068, 3.44, BRONZE)

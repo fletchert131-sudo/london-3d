@@ -1,5 +1,6 @@
 """Leadenhall Market. Gracechurch Street to the central crossing and its three arms."""
 
+import retail
 from math import sin, cos, pi, atan2, hypot, tan
 from shapely.geometry import Point, Polygon
 from shapely.ops import unary_union
@@ -52,7 +53,9 @@ def bay(f, w, k, name):
     block(f, 0.035, 0, 0.1, w + 0.012, 0.083, 8.64, WINE)
     block(f, -0.05, 0, 0.17, w - 0.09, 0.09, 0.61, colour)
     block(f, -0.06, 0, 0.72, w - 0.06, 0.158, 0.079, GOLD)
-    block(f, -0.06, 0, 0.789, w - 0.093, 0.051, 2.449, SHOP)
+    window = retail.room(f,w,"market arcade",name)
+    block(window, -0.06, 0, 0.789, w - 0.093, 0.051, 2.449, 120)
+    retail.bead(f,-.086,0,.789,w-.093,2.449,GOLD,colour)
     for y in (-0.37, -0.09, 0.14, 0.37):
         block(f, -0.11, y * w, 0.77, 0.054, 0.052, 2.39, BRONZE)
     block(f, -0.123, 0, 2.692, w - 0.08, 0.055, 0.076, colour)
@@ -78,7 +81,7 @@ def bay(f, w, k, name):
     # One glazed leaf with a brass bar, flanked by solid pilasters.
     y = (-1 if k % 2 == 0 else 1) * (0.5 * w - 0.733)
     block(f, -0.17, y, 0.18, 1.042, 0.097, 2.66, colour)
-    panel(f, -0.28, y, 0.78, 0.792, 1.82, SHOP)
+    panel(window, -0.28, y, 0.78, 0.792, 1.82, 120)
     panel(f, -0.28, y, 0.334, 0.756, 0.263, ENAMEL)
     block(f, -0.276, y + 0.308, 1.188, 0.049, 0.12, 0.415, GOLD)
     for s in (-1, 1):
@@ -348,7 +351,9 @@ def outside(g, w):
     for j in range(n):
         f = g.child(0, d * (j + 0.5 - n / 2), key=g.key + j)
         width = d - 0.45
-        panel(f, -0.052, 0, 0.408, width, 3.233, SHOP)
+        window = retail.room(f,width,"market edge")
+        panel(window, -0.052, 0, 0.408, width, 3.233, 120)
+        retail.bead(f,-.052,0,.408,width,3.233,BRONZE,IRON)
         for sign in (-1, 1):
             block(f, 0, sign * (d / 2 - 0.145), 0.053, 0.291, 0.271, 4.228, ASH)
             block(f, -0.196, sign * (d / 2 - 0.145), 3.29, 0.45, 0.157, 0.34, TRIM)

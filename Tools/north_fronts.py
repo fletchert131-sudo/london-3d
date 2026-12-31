@@ -3,6 +3,7 @@
 from math import pi
 from wren import block, panel, TRIM, BRONZE
 from lettering import letters
+import retail
 from mesh import beam
 from bank_forms import Frame
 
@@ -60,41 +61,58 @@ def heal(f, w, i, h):
 
 
 def bookshop(f, w, h):
-    # Deep white frame and tall glazed lantern set off the red bookshop signs.
+    # Charing Cross Road. Red brick above a recessed limestone portal,
+    # three ranks of large steel windows and a continuous top-light.
     n = 11
     dx = w / n
-    panel(f, -0.041, 0, 0.17, w, h, 243)
+    panel(f, -.041, 0, .17, w, h, 236)
     for j in range(n):
-        g = f.child(0, (j + 0.5) * dx - w * 0.5, key=3911 + j * 5)
-        panel(g, -0.062, 0, 0.278, dx - 0.16, 4.96, 231)
-        for k in range(6):
-            z = 5.8 + k * 3.57
-            panel(g, -0.072, 0, z, dx - 0.17, 2.98, 239)
-            block(g, -0.046, 0, z - 0.26, dx, 0.29, 0.222, 240)
-            for v in (-0.83, 0.83):
-                panel(g, -0.091, v, z, 0.056, 2.98, 241)
+        g = f.child(0, (j + .5) * dx - w * .5, key=3911 + j * 5)
+        shop = retail.room(g, dx, "Foyles", "FOYLES", height=3.77)
+        panel(shop, -.062, 0, .278, dx-.16, 4.18, 120)
+        for k in range(4):
+            z = 5.86 + k * 4.46
+            width = dx * (.928 if k == 3 else .811)
+            height = 4.15 if k == 3 else 3.27
+            panel(g, -.077, 0, z, width, height, 239)
+            block(g, -.061, 0, z-.127, width+.22, .258, .14, 171)
+            for post in range(4):
+                block(g, -.089, (post/3-.5)*width, z, .067, .092, height, 240)
+            for bar in range(5):
+                block(g, -.084, 0, z+bar*height*.25, width+.064, .082, .052, 240)
         for sig in (-1, 1):
-            block(g, 0.022, sig * (dx * 0.5 - 0.085), 0.183, 0.166, 0.311, h - 0.12, 240)
-        if 3 <= j <= 7:
-            for z in (0.34, 3.94, 4.97):
-                block(g, -0.126, 0, z, dx, 0.26, 0.093, 242)
-            if j == 5:
-                panel(g, -0.121, 0, 0.25, dx - 0.321, 3.67, 237)
-                for t in (-0.13, 0.13):
-                    block(g, -0.24, t, 0.523, 0.074, 0.148, 2.25, 240)
+            block(g, .022, sig*(dx*.5-.085), .183, .17, .34, 4.92, 171 if j in (0,1,9,10) else 181)
+        for z in (.34, 3.51, 4.39):
+            block(g, -.126, 0, z, dx, .26, .093, 181)
+        if j == 5:
+            for t in (-.145, .145):
+                block(g, -.24, t, .523, .074, .148, 2.25, 181)
+                block(g, -.39, t, .98, .043, .069, .81, 177)
         else:
-            block(g, -0.17, 0, 0.22, dx, 0.18, 0.414, 242)
-    for s in (-1, 1):
-        block(f, -0.046, s * 9.97, 0.154, 0.874, 0.98, h + 0.294, 240)
-        mark = f.child(-1.06, s * 9.97, pi * 0.5)
-        mark.block(0, 0, 9.25, 0.22, 1.422, 7.26, 226)
-        for side in (mark, mark.child(0, 0, pi)):
-            for k, ch in enumerate("FOYLES"):
-                letters(side, ch, -0.124, 0, 15.332 - k * 1.04, 0.717, 0.774, 247, weight=0.12)
-    block(f, -0.334, 0, 3.54, 17.54, 1.53, 0.134, 242)
-    block(f, -1.842, 0, 3.495, 17.56, 0.104, 1.37, 226)
-    letters(f, "FOYLES", -1.966, 0, 3.746, 7.26, 0.864, 247, weight=0.11)
-    return n * 6
+            # Low display tables and three uneven piles facing the street.
+            block(g, -.096, 0, .263, dx-.25, .24, .374, 180)
+            block(g, -.138, 0, .635, dx-.23, .255, .048, 181)
+            for stack in range(3):
+                y = (stack-1)*dx*.217
+                for row in range(3 + (stack*7+j*3)%5):
+                    length = .32 + .031*((j+row*3)%6)
+                    m = [226, 228, 180, 171, 178, 181][(3*row+stack+j)%6]
+                    offset = y+.017*((row+j)%4)
+                    block(g, -.124, offset, .686+row*.065, length, .221, .061, m)
+                    block(g, -.35, offset, .698+row*.065, length*.75, .007, .027, 172)
+    for z, ht, d in ((4.42, 1.04, .453), (5.49, .151, .56), (18.618, .21, .236), (23.6, .25, .277)):
+        block(f, -.05, 0, z, w, d, ht, 171 if z < 6 else 236)
+    for t in (-1,1):
+        block(f, -.05, t*dx*3.5, .166, .48, .49, 4.32, 171)
+    mark = f.child(-1.06, -dx*3.5, pi*.5)
+    mark.block(0, 0, 9.25, .22, 1.422, 7.26, 228)
+    for side in (mark, mark.child(0,0,pi)):
+        for k,ch in enumerate("FOYLES"):
+            letters(side, ch, -.124, 0, 15.332-k*1.04, .717, .774, 226, weight=.12)
+    block(f, -.334, 0, 3.506, dx*3, .68, .104, 181)
+    block(f, -.338, 0, 3.61, dx*3, .116, .797, 228)
+    letters(f, "FOYLES", -.485, 0, 3.685, 4.88, .632, 226, weight=.11)
+    return n * 4
 
 
 def equipment(f, w, h):

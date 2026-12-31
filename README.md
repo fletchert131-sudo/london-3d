@@ -1,8 +1,8 @@
-# London 1.17 · Praed Street
+# London · High Streets preview
 
-The full city opens at the Shard. Press **Shift Tab** to arrive at Praed Street and keep going backwards to see the London Street corner, the Mercure and the four shops. **L** changes the light. Look through the coffee shop window as you move along the pavement.
+This branch contains the full city with a street-level study in twelve new views. From the Shard press **Shift Tab** to work backwards from Mount Street. Press **L** to change the light. The [High Streets notes](Tests/HighStreets.md) explain which details are based on photographs and which are inferred.
 
-See the [photographs and reconstruction notes](Tests/Praed.md) for the shops and the [earlier studies](Tests/Elevations.md) for the route from Hyde Park to Victoria.
+The links below download the approved 1.17 release. Its [Praed Street study](Tests/Praed.md) and the [earlier western streets](Tests/Elevations.md) remain in this preview.
 
 [London 1.17 for Mac](https://github.com/fletchert131-sudo/london-3d/releases/download/v1.17/London.zip) · [Full project](https://github.com/fletchert131-sudo/london-3d/archive/refs/tags/v1.17.zip) · [System requirements](#run-it)
 
@@ -54,7 +54,7 @@ Individual studies include [Queen’s Tower](https://www.imperial.ac.uk/about/hi
 
 ## A walk through the West End
 
-A standard build opens at the Shard. Press **Option 0** for the Tower of London, **Tab** for the White Tower and **Tab** again for Mount Street. Tab continues through the earlier 14 street and park views, the 17 Knightsbridge and garden views, the western towers and the views from Hyde Park to Victoria, then the Praed Street study before returning to Leadenhall Market. Press **L** to cycle through sunset, daylight, dusk and night.
+A standard build opens at the Shard. Press **Option 0** for the Tower of London, **Tab** for the White Tower and **Tab** again for Mount Street. Tab continues through the earlier 14 street and park views, the 17 Knightsbridge and garden views, the western towers and the views from Hyde Park to Victoria, then the Praed Street and High Streets studies before returning to Leadenhall Market. Press **L** to cycle through sunset, daylight, dusk and night.
 
 The route starts at the restaurant terraces and shop windows of Mayfair, then crosses Marylebone and Knightsbridge. Look up at the balconies, brick bays and chimney pots. The new work includes 1,125 detailed street elevations, secondary roof and cornice details on 1,029 further sections and 112 shop signs associated with nearby mapped businesses. The roads include dropped kerbs, studs, traffic lights and drainage channels. The [crossing markings](https://assets.publishing.service.gov.uk/media/5df0e29fed915d15f42c4820/dft-traffic-signs-manual-chapter-6.pdf#page=115) shorten at bends and side roads. The signs reflect the map snapshot. Tenants, architecture, heights, vehicle positions and markings are approximations.
 
@@ -72,7 +72,7 @@ The walk takes in the [Italian Gardens](https://www.royalparks.org.uk/visit/park
 
 Start at the Shard. Press **Option 1** to fly to **Buckingham Palace** and **L** twice for dusk. Press **Tab** for the gates, balcony, Victoria Memorial, The Mall and Admiralty Arch. Keep going to Piccadilly Circus, the Quadrant, Pall Mall, Bloomsbury, Knightsbridge and the South Bank. **Shift Tab** reverses the sequence. **L** changes the light.
 
-Open **M** for a choice of two maps. City & Westminster retains its 31 destinations. Wider London adds ten. **Option 1** through **Option 0** fly to Buckingham Palace, Piccadilly Circus, the British Museum, Marble Arch, Wellington Arch, Harrods, Royal Albert Hall, the Natural History Museum, Tate Modern and the Tower of London. Tab from a new pin starts the corresponding street views. The sequence contains 136 viewpoints in total, including the earlier Strand and Fitzrovia walks.
+Open **M** for a choice of two maps. City & Westminster retains its 31 destinations. Wider London adds ten. **Option 1** through **Option 0** fly to Buckingham Palace, Piccadilly Circus, the British Museum, Marble Arch, Wellington Arch, Harrods, Royal Albert Hall, the Natural History Museum, Tate Modern and the Tower of London. Tab from a new pin starts the corresponding street views. The sequence contains 148 viewpoints in total, including the earlier Strand and Fitzrovia walks.
 
 The east front and gates, monuments, landmarks and selected street elevations use purpose-built geometry. The wider area uses mapped plots with estimated heights where records are missing. Materials, statuary, shops, planting, lighting and road details are interpretations. The White Tower is modelled in detail within a simpler fortress. The interiors of the palaces and museums are outside this study.
 
@@ -130,7 +130,7 @@ Manual flight accelerates and stops more quickly. With a 120 Hz display and a st
 
 ![Looking up through the crossing of Leadenhall Market](Gallery/Market.jpg)
 
-Press **Tab** to step through 136 views. **Shift Tab** takes you back. Drag, turn and fly from any of them. From a fresh start at the Shard, the first stop is Leadenhall Market.
+Press **Tab** to step through 148 views. **Shift Tab** takes you back. Drag, turn and fly from any of them. From a fresh start at the Shard, the first stop is Leadenhall Market.
 
 Fly under the [Gracechurch Street entrance](https://historicengland.org.uk/listing/the-list/list-entry/1286182) into Leadenhall Market. Follow the painted iron columns to the central clock faces and look up at the [octagonal crossing](https://programme.openhouse.org.uk/listings/3348). The church fronts on Cornhill belong to [St Peter’s](https://www.londonparishclerks.com/Parishes-Churches/Individual-Parish-Info/St-Peter-upon-Cornhill) and [St Michael’s](https://historicengland.org.uk/listing/the-list/list-entry/1286688).
 
@@ -329,7 +329,7 @@ Try **Tour** for nine camera moves in the selected light. The film above follows
 
 The loader assembles the seven sections directly in shared memory. The camera uses the same indexed positions as Metal. A grid of bounds over short runs of neighbouring triangles filters collision candidates. A final test checks the original faces in their original order. During a turn, the renderer can recover a slightly late frame without queueing a backlog of old camera poses. At rest it returns to the native window resolution. Large views can still drop frames.
 
-The scene packs 25,756,411 triangles into an indexed mesh. Python builds the geometry. Swift loads the packed data and Metal traces rays through the scene. At Tower Bridge you can follow the road through both arches. The height limit near the edge of the map eases over the bridge, while the stonework still blocks the camera.
+The scene packs 26,011,301 triangles into an indexed mesh. Python builds the geometry. Swift loads the packed data and Metal traces rays through the scene. At Tower Bridge you can follow the road through both arches. The height limit near the edge of the map eases over the bridge, while the stonework still blocks the camera.
 
 * [The landmarks](Tools/landmarks.py) include the Shard’s overlapping blades, the Gherkin’s staggered triangular glazing and six dark spirals, the braces on the Leadenhall Building, the sky garden at 20 Fenchurch Street and the Scalpel's angled roof. [Stepped towers](Tools/centre.py) combine several surveyed outlines. The [station and river](Tools/detail.py) use custom geometry.
 * [Tower Bridge](Tools/bridge.py) has octagonal turrets, separate suspension chords, two high walkways and open road arches. [HMS Belfast](Tools/belfast.py) has a hull built from cross sections, lattice masts, four main gun turrets, deck lighting, two funnels and a gangway to the south bank. She stays moored. Reference photographs from [Tower Bridge](https://www.towerbridge.org.uk/stories/top-facts-of-tower-bridge), [Rafael Viñoly Architects](https://www.rvapc.com/works/20-fenchurch-street/) and [Imperial War Museums](https://www.iwm.org.uk/visits/hms-belfast) informed the forms.

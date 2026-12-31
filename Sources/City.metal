@@ -272,6 +272,7 @@ struct Finish {
 #include "Windows.metal"
 #include "Bank.metal"
 #include "Praed.metal"
+#include "Street.metal"
 __attribute__((noinline)) Finish building(float3 p, float3 n, float3 d, int m, uint id, float fp, thread const Day &l) {
     if(onPraed(id,p) && m>=200 && m<240)
         return praedFinish(p,n,d,m,id,fp,l);
@@ -1086,7 +1087,8 @@ inline float3 bounce(float3 p, float3 d, World world, FaceTable faces, thread co
 }
 
 inline float3 city(float3 eye, float3 d, World world, FaceTable faces, thread const Day &l, float cone,
-                   thread float &t, int motionPhase) {
+                   thread float &t, int motionPhase, device const Shop *windows, device const CourseField &courses,
+                   texture2d_array<float> displays, texture2d<float> aggregate) {
     auto hit = visibleHit(eye, d, .085, 6000., cone, world, faces, l);
     t = hit.type == intersection_type::none ? 14500. : hit.distance;
     float water = (-5.68 - eye.z) / min(d.z, -.0001);
@@ -1170,7 +1172,15 @@ inline float3 city(float3 eye, float3 d, World world, FaceTable faces, thread co
     float fp = t * cone / max(.51, nv);
     bool isCourt = m >= 96 && m <= 103;
     float3 strip = isCourt ? courtStrip(a, hit.triangle_barycentric_coord) : float3(0.);
-    Finish f = isCourt ? court(p, N, d, m, strip, fp, l) : building(p, N, d, m, id, fp, l);
+    Finish f;
+    if(m==120 && id>=62500u && id<65516u) {
+        f = shopGlass(p,N,d,fp,id,windows[id-62500u],displays,l);
+    } else if(m>=104 && m<=108 && id!=59200u && id!=65520u &&
+              !(abs(p.x+6250.)<30. && abs(p.y-683.)<30.) && abs(N.z)>.72) {
+        f = streetFinish(p,fp,m,id,courses,aggregate,l);
+    } else {
+        f = isCourt ? court(p, N, d, m, strip, fp, l) : building(p, N, d, m, id, fp, l);
+    }
     if(m>=104 && m<=108 && abs(p.x+6250.)<30. && abs(p.y-683.)<30.)
         praedRoad(f,p,m,fp,l);
     float3 o = p + N * .021;
@@ -1196,10 +1206,10 @@ inline float3 city(float3 eye, float3 d, World world, FaceTable faces, thread co
         proximity.assume_geometry_type(geometry_type::triangle);
         float visibility = 0.;
         float contact = 0.;
-        // Split opposite ambient directions between consecutive reprojected
+        // Share ambient directions between four consecutive reprojected
         // frames. Full lighting remains in place for stills and photographs.
-        int stride = motionPhase == 0 ? 1 : (motionPhase <= 2 ? 2 : 4);
-        int firstRay = stride == 4 ? motionPhase - 3 : max(0, motionPhase - 1);
+        int stride = motionPhase == 0 ? 1 : 4;
+        int firstRay = max(0, motionPhase - 1);
         for (int j = firstRay; j < 4; j += stride) {
             float a = 1.57 * float(j) + .329;
             float3 dir = normalize(N * .79 + axis * cos(a) + side * sin(a));
@@ -1214,7 +1224,7 @@ inline float3 city(float3 eye, float3 d, World world, FaceTable faces, thread co
                 float3 nearby = o + dir * obstacle.distance;
                 float3 warm = float3(.174, .134, .10) * (.43 + .57 * saturate(fn.z));
                 if (l.dusk < .5 && dot(fn, l.sun) > 0.) {
-                    float unblocked = shade(world, nearby + fn * .025, l.sun, 370.) ? .052 : 1.;
+                    float unblocked = motionPhase != 0 ? .42 : (shade(world, nearby + fn * .025, l.sun, 370.) ? .052 : 1.);
                     bounceLight += warm * unblocked * l.beam * max(0., dot(fn, l.sun));
                 } else if (l.dusk > .5 && nearby.z < 26.) {
                     float3 source = practical(nearby, fn, float3(.272), l);
@@ -1286,7 +1296,8 @@ inline float3 city(float3 eye, float3 d, World world, FaceTable faces, thread co
         float v = lanterns(p.xy + road.xy * path, l);
         c += float3(.195, .112, .047) * v * v * (.46 + .45 * noise(p.xy * 2.6)) * pow(1. - nv, 2.);
     }
-    if (f.glass > .015) {
+    // Keep reflected architecture in windows and skip only weak rough specular while turning.
+    if (f.glass > (motionPhase == 0 ? .015 : .066)) {
         float3 n = N;
         if(m==2 && id==59201u) {
             float2 flow = p.xy * float2(1.36,5.2) + noise(p.xy*.34);
@@ -1434,7 +1445,9 @@ inline float3 inspectMesh(float3 eye, float3 d, World world, FaceTable faces,
 }
 
 kernel void traceCity(constant Frame &f [[buffer(0)]], device const uint *pack [[buffer(1)]],
-                      World world [[buffer(2)]], texture2d<float, access::sample> env [[texture(2)]],
+                      World world [[buffer(2)]], device const Shop *windows [[buffer(3)]],
+                      device const CourseField &courses [[buffer(4)]], texture2d_array<float> displays [[texture(6)]],
+                      texture2d<float> aggregate [[texture(7)]], texture2d<float, access::sample> env [[texture(2)]],
                       texture2d<float> relief [[texture(3)]], texture2d<float> lamps [[texture(4)]],
                       texture2d<float> leaves [[texture(5)]], texture2d<float, access::sample> old [[texture(0)]],
                       texture2d<float, access::write> dst [[texture(1)]], uint2 at [[thread_position_in_grid]]) {
@@ -1454,13 +1467,10 @@ kernel void traceCity(constant Frame &f [[buffer(0)]], device const uint *pack [
     else {
         // Offset neighbours by one phase to avoid a whole-frame brightness pulse.
         int pattern = int(f.jitter.w);
-        int phase = pattern == 0 ? 0 : 1 + ((pattern - 1 + int((at.x >> 3) ^ (at.y >> 2))) & 1);
-        if (pattern >= 3) {
-            // Interleave four directions over a 2x2 neighbourhood and rotate
-            // them through history only if the display budget is at risk.
-            phase = 3 + ((pattern - 3 + int(at.x & 1u) * 2 + int(at.y & 1u)) & 3);
-        }
-        c = city(eye.eye.xyz, D, world, faces, sun, cone, t, phase);
+        // Amortise the four ambient directions over a 2x2 neighbourhood.
+        // Phase zero restores all directions per pixel on the first still frame.
+        int phase = pattern == 0 ? 0 : 1 + ((pattern - 1 + int(at.x & 1u)*2 + int(at.y & 1u)) & 3);
+        c = city(eye.eye.xyz, D, world, faces, sun, cone, t, phase, windows, courses, displays, aggregate);
     }
     if (!mesh && sun.dusk > .5)
         c += redLights(eye.eye.xyz, D, t);

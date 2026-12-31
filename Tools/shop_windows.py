@@ -1,3 +1,4 @@
+import retail
 from bank_forms import (
     BLACK,
     BRONZE,
@@ -21,11 +22,17 @@ def shop(f, w, name, finish, classic):
     """Unit centred on y=0. Striped canopy appears when finish is GREEN, RUBY or RED.
     Widths and the ground datum are in metres."""
 
+    window = retail.room(f, w, "station", name) if name else None
+
     def b(y, z0, z1, wy, d, m):
         back = 0.01 + d * 0.04
         f.block((back - d) / 2, y, z0, d + back, wy, z1 - z0, m)
 
     def q(lo, hi, z0, z1, x, m):  # flat panel facing the pavement
+        if m == GLASS and window is not None:
+            retail.pane(window, x, (lo+hi)*.5, z0, hi-lo, z1-z0)
+            retail.bead(f, x, (lo+hi)*.5, z0, hi-lo, z1-z0, metal, trim)
+            return
         f.face((x, hi, z0), (x, lo, z0), (x, lo, z1), (x, hi, z1), m)
 
     e, pw = w / 2 - 0.015, 0.32 if classic else 0.14

@@ -163,6 +163,18 @@ let streets = [
     Site("Along the gutter", V(-6245.32, 692.068, 1.677), V(-6260.637, 679.115, 2.56), 55),
     Site("The corner", V(-6278.911, 670.709, 3.214), V(-6264.393, 670.065, 6.64), 54),
     Site("After dark", V(-6266.312, 679.241, 2.12), V(-6251.508, 681.683, 3.61), 56),
+    Site("The tavern windows", V(-3480.336, 953.419, 1.87), V(-3476.465, 964.143, 3.18), 59),
+    Site("Inside the arcade", V(29.065, 329.461, 1.87), V(31.599, 323.324, 2.62), 59),
+    Site("Books after hours", V(-82.529, 384.592, 1.87), V(-81.322, 387.943, 2), 62),
+    Site("The flower window", V(92.433, -636.672, 1.87), V(95.07, -634.1, 1.98), 59),
+    Site("Across the carriageway", V(-1721.267, 465.705, 1.09), V(-1711, 463, 1.1), 63),
+    Site("The bookshop facade", V(-3129, 473, 2.14), V(-3147, 489, 9), 67),
+    Site("Along the bookshelves", V(-3141.12, 479.902, 1.91), V(-3146, 487.2, 2.81), 61),
+    Site("At road level", V(-4616.249, -29.303, 0.91), V(-4608, -24, 0.526), 52),
+    Site("The dress window", V(-5470.616, -1132.758, 1.87), V(-5467.069, -1133.755, 1.98), 59),
+    Site("The grocer", V(-6311.824, 634.678, 1.87), V(-6305.331, 633.289, 2.62), 59),
+    Site("The jeweller", V(-3742.099, -1436.862, 1.87), V(-3742.597, -1440.389, 2), 62),
+    Site("Evening on Mount Street", V(-4603.426, -21.941, 2.012), V(-4612, -18, 2.67), 57),
 ]
 let originalPinCount = 31
 let sites = [
@@ -249,7 +261,8 @@ final class Renderer {
     let queue: MTLCommandQueue
     let trace, present, reduceLights, blurLights: MTLComputePipelineState
     let relief, lamps: MTLTexture
-    let foliage: MTLTexture
+    let foliage, displays, aggregate: MTLTexture
+    let windows, courses: MTLBuffer
     let sky: MTLTexture
     let faces: MTLBuffer
     let geometry: MTLAccelerationStructure
@@ -307,7 +320,7 @@ final class Renderer {
         let q = d.makeCommandQueue()!
         queue = q
         var code = try String(contentsOf: root.appendingPathComponent("Sources/City.metal"), encoding: .utf8)
-        for source in ["Weather", "Windows", "Bank", "Praed"] {
+        for source in ["Weather", "Windows", "Bank", "Praed", "Street"] {
             let sub = try String(
                 contentsOf: root.appendingPathComponent("Sources/\(source).metal"), encoding: .utf8)
             code = code.replacingOccurrences(of: "#include \"\(source).metal\"", with: sub)
@@ -327,9 +340,50 @@ final class Renderer {
                 bytesPerRow: 4096)
         }
         foliage = leaves
+        // Immutable street materials. Upload once and build the complete mip chains
+        // before the first render. No streaming or CPU work on a camera turn.
+        func materialData(_ file: String) throws -> Data {
+            try Data(contentsOf: root.appendingPathComponent("Model/"+file+".bin"), options: .mappedIfSafe)
+        }
+        func layers(_ file: String, _ width: Int, _ height: Int, _ depth: Int) throws -> MTLTexture {
+            let data = try materialData(file)
+            let stride = 4 * width * height
+            guard data.count == stride * depth else { throw CocoaError(.fileReadCorruptFile) }
+            let desc = MTLTextureDescriptor.texture2DDescriptor(pixelFormat: .rgba8Unorm,
+                width: width, height: height, mipmapped: true)
+            desc.usage = .shaderRead
+            desc.storageMode = .shared
+            if depth > 1 { desc.textureType = .type2DArray; desc.arrayLength = depth }
+            guard let result = d.makeTexture(descriptor: desc) else { throw CocoaError(.fileReadTooLarge) }
+            data.withUnsafeBytes { bytes in
+                for i in 0..<depth {
+                    result.replace(region: MTLRegionMake2D(0,0,width,height), mipmapLevel: 0, slice: i,
+                        withBytes: bytes.baseAddress!.advanced(by: stride*i), bytesPerRow: 4*width, bytesPerImage: stride)
+                }
+            }
+            return result
+        }
+        func immutable(_ data: Data, capacity: Int) throws -> MTLBuffer {
+            guard data.count > 0, data.count <= capacity,
+                  let buffer = d.makeBuffer(length: capacity, options: .storageModeShared)
+            else { throw CocoaError(.fileReadCorruptFile) }
+            data.copyBytes(to: buffer.contents().assumingMemoryBound(to: UInt8.self), count: data.count)
+            return buffer
+        }
+        let panes = try materialData("fronts")
+        guard panes.count % 32 == 0 else { throw CocoaError(.fileReadCorruptFile) }
+        windows = try immutable(panes, capacity: 3016 * 32)
+        let paving = try materialData("courses")
+        let fieldSize = 4480*1800*2
+        guard paving.count > fieldSize, (paving.count-fieldSize)%16 == 0 else { throw CocoaError(.fileReadCorruptFile) }
+        courses = try immutable(paving, capacity: fieldSize + 65536*16)
+        aggregate = try layers("aggregate",1024,1024,1)
+        displays = try layers("displays",768,384,66)
         let mips = q.makeCommandBuffer()!
         let blit = mips.makeBlitCommandEncoder()!
         blit.generateMipmaps(for: leaves)
+        blit.generateMipmaps(for: aggregate)
+        blit.generateMipmaps(for: displays)
         blit.endEncoding()
         mips.commit()
         trace = try d.makeComputePipelineState(function: lib.makeFunction(name: "traceCity")!)
@@ -450,7 +504,7 @@ final class Renderer {
             now: now, last: prev,
             options: Q(Float(w), Float(h), light, (reset || motion > 50) ? 0 : (motion < 0.0005 ? 0.935 : 0.72)),
             jitter: Q(Float(n) * 0.754877666, Float(n) * 0.56984029, showMesh ? 1 : 0,
-                      level > 0 ? Float(3 + (n & 3)) : (moving && motionScale < 1 ? Float(1 + (n & 1)) : 0)))
+                      moving && motionScale < 1 ? Float(1 + (n & 3)) : 0))
         let cb = queue.makeCommandBuffer()!
         let enc = cb.makeComputeCommandEncoder()!
         func dispatch(_ ps: MTLComputePipelineState, _ x: Int, _ y: Int) {
@@ -466,6 +520,10 @@ final class Renderer {
         enc.setTexture(relief, index: 3)
         enc.setTexture(lamps, index: 4)
         enc.setTexture(foliage, index: 5)
+        enc.setTexture(displays, index: 6)
+        enc.setTexture(aggregate, index: 7)
+        enc.setBuffer(windows, offset: 0, index: 3)
+        enc.setBuffer(courses, offset: 0, index: 4)
         enc.setTexture(history[frame & 1], index: 0)
         enc.setTexture(history[(frame + 1) & 1], index: 1)
         dispatch(trace, w, h)

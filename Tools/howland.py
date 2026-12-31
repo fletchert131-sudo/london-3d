@@ -2,6 +2,7 @@
 Named shops follow the extract date. Joinery and window displays are interpretations.
 """
 
+import retail
 from wren import block, panel
 from lettering import letters
 from carpenters import frontage as pub, corner as corner
@@ -91,6 +92,9 @@ def sash(f, y, z, w, h, frame, brick, count):
 def shop(f, w, num, sign, trim, door):
     block(f, 0, 0, 0.195, w, 0.052, 3.66, trim)
     glazing = 231 if num in ("80", "74", "70") else 235 if len(sign) < 3 else 252
+    window = retail.room(f,w,"Fitzrovia",sign,7) if len(sign)>2 else f
+    if window is not f:
+        glazing=120
     side = 1 if int(num) % 4 == 0 else -1
     entry = side * (w * 0.5 - 0.84)
     for y in (entry - 0.569, entry + 0.569, -w * 0.5 + 0.106, w * 0.5 - 0.106):
@@ -98,8 +102,8 @@ def shop(f, w, num, sign, trim, door):
         for z, tw, dp in ((0.218, 0.299, 0.23), (2.79, 0.251, 0.19), (2.905, 0.37, 0.215)):
             block(f, -0.079, y, z, tw, dp, 0.113, trim)
     block(f, -0.06, entry, 0.247, 1.02, 0.014, 2.65, door)
-    panel(f, -0.083, entry, 1.09, 0.85, 1.37, glazing)
-    panel(f, -0.088, entry, 2.55, 0.85, 0.301, glazing)
+    panel(window, -0.083, entry, 1.09, 0.85, 1.37, glazing)
+    panel(window, -0.088, entry, 2.55, 0.85, 0.301, glazing)
     block(f, -0.092, entry + 0.357, 1.02, 0.043, 0.093, 0.46, 254)
     block(f, -0.084, entry, 0.723, 0.321, 0.031, 0.056, 254)
     block(f, -0.08, entry, 0.232, 1.15, 0.282, 0.06, 240)
@@ -110,7 +114,7 @@ def shop(f, w, num, sign, trim, door):
         n = max(2, round(w0 / 1.06))
         for j in range(n):
             y = mid + ((j + 0.5) / n - 0.5) * w0
-            panel(f, -0.078, y, 0.692, w0 / n - 0.073, 2.119, glazing)
+            panel(window, -0.078, y, 0.692, w0 / n - 0.073, 2.119, glazing)
             block(f, -0.085, y - w0 / n / 2, 0.63, 0.057, 0.079, 2.26, trim)
         for z in (0.636, 2.31, 2.808):
             block(f, -0.068, mid, z, w0, 0.183, 0.062, trim)

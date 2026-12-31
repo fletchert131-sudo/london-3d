@@ -1,4 +1,5 @@
 # Design contribution, Claude Opus 5.6
+import retail
 from math import cos, sin, pi, atan2
 from mesh import quad, tri
 from lettering import letters
@@ -189,7 +190,9 @@ def ticket_hall(f, c):
 
 
 def shop(f, c, name):
-    bx(f, -0.12, -0.01, c - 1.6, c + 1.6, 0.65, 3.0, WARM)
+    window=retail.room(f.child(0,c),3.2,"Goodge",name)
+    bx(window,-.12,-.01,-1.6,1.6,.65,3.0,120)
+    retail.bead(f,-.12,c,.65,3.2,2.35,IRON,OX)
     bx(f, -0.3, -0.01, c - 1.6, c + 1.6, 0.155, 0.65, OX)
     bx(f, -0.4, -0.01, c - 1.6, c + 1.6, 3.0, 3.6, COAL)
     letters(f, name, -0.415, c, 3.14, 1.9, 0.28, LIT)

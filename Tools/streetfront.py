@@ -1,5 +1,6 @@
 """Fit ground floors to the public sides of smaller mapped plots."""
 
+import retail
 from functools import lru_cache
 from math import hypot
 from shapely import STRtree
@@ -58,7 +59,17 @@ def face(g, w, i, classic, *, west_end=False):
                 glazing = 231
             elif classic and i % 5 == 3:
                 glazing = 201
-        panel(f, -0.076, 0, 0.227, span, 3.214, glazing)
+        # Leave unconfirmed commercial lobbies alone. Use a mapped trade or an existing display.
+        if not entry and (glazing in (231,235) or retail.nearby(f,span)[0]):
+            window=retail.room(f,span,"West End" if west_end else "City and river")
+            panel(window, -.076,0,.227,span,3.214,120)
+            retail.bead(f,-.076,0,.227,span,3.214,BRONZE,paint)
+            # Integrated brass channel near the stall riser, dark reveal and lintel.
+            block(f,-.147,0,.325,span,.15,.116,paint)
+            block(f,-.213,0,.391,span,.051,.022,BRONZE)
+            block(f,-.151,0,3.269,span,.132,.061,BRONZE)
+        else:
+            panel(f, -0.076, 0, 0.227, span, 3.214, glazing)
         if west_end and not entry and i % 4 == 0:
             # Vertical rails and backlit transoms on the narrower shop units.
             panel(f, -0.174, 0, 2.687, span, 0.44, 235)

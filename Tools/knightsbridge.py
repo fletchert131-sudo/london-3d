@@ -5,6 +5,7 @@ from bank_forms import GLASS, LANTERN, ROOF
 from shops import GREEN
 from wren import ASH, TRIM, BRICK, LEAD, SHADE, IRON, BRONZE, GILT, block, clock, figure
 from lettering import letters
+import retail
 
 
 def prism(f, pts, a, b, m):
@@ -188,7 +189,8 @@ def awning(f, y, w):
 def bay(f, y, sign=False):
     emporium.jewel(f,y,(int(abs(y)/6)+int(y<0))%4)
     block(f, 0.05, y, 0.18, 4.9, 0.5, 0.56, BRONZE)
-    block(f, 0.05, y, 0.7, 4.9, 0.11, 4.5, GLASS)
+    glass = retail.room(f.child(0, y), 4.9, "Harrods", default=2, height=4.2)
+    block(glass, 0.05, 0, 0.7, 4.9, 0.11, 4.5, 120)
     for i in range(5):
         block(f, -0.412, y - 2.35 + 1.175 * i, 0.72, 0.106, 0.114, 4.45, BRONZE)
     block(f, 0.05, y, 5.15, 5, 0.42, 1.1, GREEN)
