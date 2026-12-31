@@ -1,4 +1,12 @@
-# London 1.17 · Praed Street
+# London 1.18 · Boroughs
+
+See the [borough references](Boroughs.md) for the full city, including the Wimbledon grounds, Barnes Green, three offices and two winter gardens at Heron Quays, and the match-day approach to Craven Cottage. The combined scene has 50,321,849 triangles, 41 map pins, 333 additional views and 30 starting points in the new directory.
+
+The route suite covered 6,560 flights and 96,966,358 clearance samples. The 374 views were checked in daylight and dusk, with 36 further night views. All 14,822 generated storefronts passed the test against the motor and service roads.
+
+On the M5 Pro, seven six-second runs at 1,104 × 622 pixels delivered 119.8–120 fps. One invalid timestamp was excluded. The largest measured interval was 16.67 ms. The 12,876 separate offscreen samples at a motion grid of 1,606 × 903 for 2,200 × 1,237 output reached 7.744 ms of GPU time. These tests do not establish sustained full-screen performance or input latency.
+
+## London 1.17 · Praed Street
 
 The 25,756,411 triangles include a detailed [block on Praed Street](Praed.md). There are 41 map destinations and 136 street cameras. The 6,560 flight tests and nine tour shots passed. The camera clears the 23.5 m pavement every 5 cm both ways.
 

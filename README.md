@@ -1,12 +1,22 @@
-# London · Boroughs preview
+# London 1.18 · Boroughs
 
 Fly from the Thames at Canary Wharf to the show courts at Wimbledon. The same scene reaches Kilburn, Hackney, Brixton, Brockwell Park and the bend in the river at Barnes. **Option M** opens a directory with 30 starting points. Choose **Wimbledon Centre Court**, press **Tab** to step down to the baseline, and use **L** to change the light. Drag to look around.
 
 The two maps still have 41 pins. The source build opens at the Shard. **Tab** and **Shift Tab** cycle through 333 views, including the earlier [High Streets study](Tests/HighStreets.md). The [Boroughs field notes](Tests/Boroughs.md) cover the venues, street work, photographic evidence and limits. The surroundings are a reconstruction. For 257,022 outer buildings with no recorded height or floor count, the model estimates height from laser surveys. Many façades, materials, plants and road details are still inferred.
 
-The links below download the approved 1.17 release. Its [Praed Street study](Tests/Praed.md) and the [earlier western streets](Tests/Elevations.md) remain in this preview.
+See the [Praed Street study](Tests/Praed.md) and the [earlier western streets](Tests/Elevations.md) for the approaches to Hyde Park and the stations.
 
-[London 1.17 for Mac](https://github.com/fletchert131-sudo/london-3d/releases/download/v1.17/London.zip) · [Full project](https://github.com/fletchert131-sudo/london-3d/archive/refs/tags/v1.17.zip) · [System requirements](#run-it)
+[London 1.18 for Mac](https://github.com/fletchert131-sudo/london-3d/releases/download/v1.18/London.zip) · [Full project](https://github.com/fletchert131-sudo/london-3d/archive/refs/tags/v1.18.zip) · [System requirements](#run-it)
+
+![Wimbledon Centre Court and the outside courts](Gallery/Centre-Court.jpg)
+
+![The Heron Quays offices from South Dock](Gallery/Bank-Street.jpg)
+
+![The numbered turnstiles on Stevenage Road](Gallery/Stevenage-Road.jpg)
+
+![The corner of Electric Avenue in Brixton](Gallery/Electric-Avenue.jpg)
+
+![The pond and Church Road at Barnes](Gallery/Barnes-Pond.jpg)
 
 ![Praed Street in the evening](Gallery/Praed-Row.jpg)
 
@@ -92,7 +102,7 @@ The [Adelphi](https://historicengland.org.uk/listing/the-list/list-entry/1264304
 
 ## Tower lights
 
-**London 1.17** includes the full model from the Shard to Parliament and BT Tower. Start at the Shard, press **apostrophe** to fly to the tower and press **L** twice for dusk.
+**London 1.18** includes the full model from the Shard to Parliament and BT Tower. Start at the Shard, press **apostrophe** to fly to the tower and press **L** twice for dusk.
 
 ![BT Tower after dark](Gallery/Tower-Lights.jpg)
 
@@ -265,7 +275,7 @@ The [tower model](Tools/angel_court.py) uses the mapped 101 m part above the ori
 
 **Free to fly.** You don’t need a GitHub account or AI tokens. The app runs offline on an Apple silicon Mac with macOS 26 or later and Metal ray tracing. M3 or newer recommended.
 
-1. [Download London.zip](https://github.com/fletchert131-sudo/london-3d/releases/download/v1.17/London.zip), unzip it and open **London**.
+1. [Download London.zip](https://github.com/fletchert131-sudo/london-3d/releases/download/v1.18/London.zip), unzip it and open **London**.
 2. Press **R** for a tour or **7** to fly to Tower Bridge. Drag to look around and hold **W** to move forward.
 
 **Want to reuse it?** See the [model](Model/) and [source code](Sources/). The code uses the [MIT licence](LICENSE). The [map data has separate terms and credits](#map).
