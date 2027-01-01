@@ -107,3 +107,30 @@ check(
     ).reshape(-1, 3),
 )
 print("Neither local shader applies to an earlier face in the packed city")
+
+# The core paint audit cannot see streets in this outer section.
+roads = json.loads((model / "horizon.json").read_bytes())["roads"]
+region = sh.box(-1100, -1440, -160, -810)
+lanes = sh.union_all(
+    [s for r in roads if (s := sh.Polygon(r[0], r[1:])).intersects(region)]
+)
+
+
+def paint(m):
+    return sh.union_all(sh.polygons(p[(key == 61801) & (mat == m), :, :2]))
+
+
+marks = paint(107)
+grates = paint(110)
+for code in [108, 129]:
+    stripe = paint(code)
+    assert not stripe.intersects(marks) and not stripe.intersects(grates)
+    assert stripe.difference(lanes).area < 0.0001
+    print(
+        code, round(stripe.area, 2), "square metres, no clash with crosswalks or drains"
+    )
+assert marks.difference(lanes).area < 0.001
+sh.prepare(lanes)
+low = (t >> 24 == 1) & (p[:, :, 2].min(1) < 3.05) & (p[:, :, 2].max(1) > 0.21)
+assert not sh.intersects(lanes, sh.convex_hull(sh.polygons(p[low, :, :2]))).any()
+print("All new solids in the pedestrian band clear the surveyed horizon roads")

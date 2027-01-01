@@ -450,16 +450,32 @@ def frontage(f, w, h, i, mat, close):
             if police:
                 width = ww * 0.66
             shop = not k and i in (BOMBERG, 95125310, 89726894, 99928887)
+            shop_trim = trim
+            unit = f
+            retail = SHOP
             if shop:
-                z, height, width = 0.343, pitch - 0.61, ww * 0.87
+                # The shop keys select the existing grouped displays. Separate
+                # tenancies with transoms, varied stall risers and darker lobbies.
+                shop_id = (j // 2 + round(f.x) + 2 * i) % 7
+                unit = f.at(0, 0, index=62960 + shop_id - f.k)
+                retail = (SHOP, SHOP, GLASS, 191, SHOP, 207, SHOP)[shop_id]
+                z = (0.34, 0.53, 0.23, 0.174, 0.44, 0.215, 0.39)[shop_id]
+                width, height = ww * 0.839, pitch - 0.34 - z
+                shop_trim = (IRON, 181, 229, IRON, 228, STEEL, IRON)[shop_id]
+                cap(f, x, 0.132, width + 0.171, 0.193, z - 0.091, shop_trim)
+                cap(f, x, z + height * 0.739, width + 0.089, 0.189, 0.072, shop_trim)
+                if j % 2 == 0:
+                    upright(
+                        f, x - ww * 0.458, 0.139, 0.131, 0.245, pitch - 0.262, shop_trim
+                    )
             opening(
-                f,
+                unit,
                 x,
                 z,
                 width,
                 height,
-                trim,
-                SHOP if shop else GLASS if mill else SASH,
+                shop_trim,
+                retail if shop else GLASS if mill else SASH,
                 4 if mill or police else 2 if close else 1,
                 close,
             )
@@ -711,6 +727,10 @@ def street(data, solids, extra, court):
         prism(part, 0.016, 0.123, 106, key, 105)
     tiles(line(0.193).difference(asphalt).intersection(apron), 0.129, 106, key)
     tiles(line(3.338).difference(line(3.02)).intersection(apron), 0.128, 111, key)
+    # Separate the double lines at the signal-controlled crossings and keep
+    # paint clear of the iron grilles, even where two approaches converge.
+    barriers = []
+    restrictions = {108: [], 129: []}
     for k, pts in enumerate(ROUTES):
         path = sh.LineString(pts)
 
@@ -737,8 +757,11 @@ def street(data, solids, extra, court):
                 ):
                     continue
                 for l in (0, 0.183):
-                    p.flat(0, -s * l, 0.069, 5.89, 0.091, 129 if k in (0, 1) else 108)
+                    restrictions[129 if k in (0, 1) else 108].append(
+                        rect(p.at(0, -s * l), 5.89, 0.091)
+                    )
                 if t % 24 == 3:
+                    barriers.append(rect(p, 0.723, 0.457))
                     p.flat(0, 0, 0.081, 0.637, 0.388, 110)
                     for x in range(-4, 5):
                         p.flat(0.063 * x, 0, 0.087, 0.041, 0.315, 113)
@@ -755,9 +778,10 @@ def street(data, solids, extra, court):
                 g.flat(0, -s * 1.17, 6.867, 0.312, 0.685, 233)
         if k >= 4:
             continue
-        # First two routes end at the crossroads. The other two depart.
+        # Causeway and Borough Road approach the crossroads. The others depart.
         t = path.length - 13.158 if k in (0, 2) else 13.158
         f = pose(t)
+        barriers.append(rect(f, 6.54, 11.22))
         for s in (-1, 1):
             for x in (-1.917, 1.917):
                 for a in range(11):
@@ -774,6 +798,11 @@ def street(data, solids, extra, court):
             pad = f.at(0, s * 5.873)
             if paving.covers(rect(pad, 3.698, 1.237)):
                 pad.flat(0, 0, 0.132, 3.698, 1.237, 109)
+    limits = lanes.buffer(-0.012).difference(sh.union_all(barriers))
+    for m in (129, 108):
+        permitted = sh.union_all(restrictions[m]).intersection(limits)
+        tiles(permitted, 0.069, m, key)
+        limits = limits.difference(permitted.buffer(0.011))
     courts = sh.union_all([sh.Polygon(r) for r in extra["courts"]])
     walks = sh.union_all([sh.LineString(r) for r in extra["walks"]])
     # Narrow back gardens on Scovell Estate. Use the same attached rows as
@@ -946,6 +975,7 @@ def run():
     street(data, solids, extra, court)
     print("With street", len(mesh.buf) // 48)
     tree = sh.STRtree(solids)
+    streets = sh.STRtree([poly(path) for path in data["roads"]])
     full_count = 0
     for index, (i, p, h, brick, outer) in enumerate(rows):
         key = 62100 + index
@@ -957,6 +987,16 @@ def run():
         roof(i, p, h, key, mat, outer, full)
         for f, w in edges(p, key):
             if w < 0.079 or (abs(f.y + 1435) < 0.006 and abs(f.s) < 0.002):
+                continue
+            # The coarse survey overlaps some side roads at corners. Keep the
+            # original wall wherever a new projecting bay could reach a lane.
+            projection = 1.34 if i in GALLERY | ESTATE else 0.986 if full else 0.241
+            if len(
+                streets.query(
+                    rect(f.at(0, -projection / 2), w + 0.216, projection + 0.031),
+                    predicate="intersects",
+                )
+            ):
                 continue
             if full:
                 f.wall(0, -0.032, 0.006, w, h, mat)
