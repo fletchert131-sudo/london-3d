@@ -1,3 +1,7 @@
+# London 1.21 · Market Streets
+
+The [street register](Merchants.md) records the study around Fenchurch Street. All 41 landmark and 777 street positions cleared in the complete model. The flight checks covered 6,560 routes. These tests check access and continuity. They cannot establish the accuracy of a reconstruction or predict how turning will feel on another Mac.
+
 # London 1.20 · City Atlas
 
 The [reconstruction register](CityAtlas.md) covers the street and river studies. The model has 57,278,174 triangles. All 41 landmark and 777 street cameras cleared at daylight and dusk. Rebuilding the outer city from the included data reproduced all 100 tested files byte for byte.
