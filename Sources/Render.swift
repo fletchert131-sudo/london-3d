@@ -995,7 +995,8 @@ final class Renderer {
     let queue: MTLCommandQueue
     let trace, present, reduceLights, blurLights: MTLComputePipelineState
     let relief, lamps, glow: MTLTexture
-    let foliage, displays, aggregate: MTLTexture
+    let foliage, planes, streetLight, displays, aggregate: MTLTexture
+    let crowns: MTLBuffer
     let windows, courses, storeys: MTLBuffer
     let sky: MTLTexture
     let faces: MTLBuffer
@@ -1026,7 +1027,7 @@ final class Renderer {
     }
     private(set) var settledFrames = 0
 
-    init(root: URL) throws {
+    init(root: URL, bakingStreetLight: Bool = false) throws {
         guard let d = MTLCreateSystemDefaultDevice(), d.supportsRaytracing else {
             throw NSError(
                 domain: "City", code: 1, userInfo: [NSLocalizedDescriptionKey: "Metal ray tracing is required."])
@@ -1098,19 +1099,45 @@ final class Renderer {
         storeys = table
         let lib = try d.makeLibrary(source: code, options: nil)
         sky = try cloudField(d, lib, q)
-        let mask = try Data(contentsOf: root.appendingPathComponent("Model/leaves.bin"))
-        guard mask.count == 1024 * 1024 * 4 else { throw CocoaError(.fileReadCorruptFile) }
-        let leaf = MTLTextureDescriptor.texture2DDescriptor(
-            pixelFormat: .rgba8Unorm, width: 1024, height: 1024, mipmapped: true)
-        leaf.storageMode = .shared
-        leaf.usage = .shaderRead
-        let leaves = d.makeTexture(descriptor: leaf)!
-        mask.withUnsafeBytes {
-            leaves.replace(
-                region: MTLRegionMake2D(0, 0, 1024, 1024), mipmapLevel: 0, withBytes: $0.baseAddress!,
-                bytesPerRow: 4096)
+        func sprays(_ name: String) throws -> MTLTexture {
+            let bytes = try materialData(name)
+            guard bytes.count == 1024 * 1024 * 4 else { throw CocoaError(.fileReadCorruptFile) }
+            let desc = MTLTextureDescriptor.texture2DDescriptor(
+                pixelFormat: .rgba8Unorm, width: 1024, height: 1024, mipmapped: true)
+            desc.storageMode = .shared
+            desc.usage = .shaderRead
+            guard let tex = d.makeTexture(descriptor: desc) else { throw CocoaError(.fileReadTooLarge) }
+            bytes.withUnsafeBytes {
+                tex.replace(region: MTLRegionMake2D(0,0,1024,1024), mipmapLevel: 0,
+                            withBytes: $0.baseAddress!, bytesPerRow: 4096)
+            }
+            return tex
         }
-        foliage = leaves
+        foliage = try sprays("leaves")
+        planes = try sprays("plane")
+        let centres = try materialData("crowns")
+        guard centres.count == 1366 * 16 else { throw CocoaError(.fileReadCorruptFile) }
+        crowns = try immutable(centres, capacity: centres.count)
+        // Irradiance at 2 m intervals. Immutable and trilinearly filtered on the GPU.
+        let side = 320, layersZ = 12
+        // The offline generator needs only the acceleration structure.
+        // Never require the output of a bake just to regenerate it.
+        let skyField = bakingStreetLight ? Data(count: side*side*layersZ*4) : try materialData("city-light")
+        guard skyField.count == side*side*layersZ*4 else { throw CocoaError(.fileReadCorruptFile) }
+        let volume = MTLTextureDescriptor()
+        volume.textureType = .type3D
+        volume.pixelFormat = .rgba8Unorm
+        volume.storageMode = .shared
+        volume.usage = .shaderRead
+        volume.width = side
+        volume.height = side
+        volume.depth = layersZ
+        guard let lightField = d.makeTexture(descriptor: volume) else { throw CocoaError(.fileReadTooLarge) }
+        skyField.withUnsafeBytes {
+            lightField.replace(region: MTLRegionMake3D(0,0,0,side,side,layersZ), mipmapLevel: 0, slice: 0,
+                withBytes: $0.baseAddress!, bytesPerRow: side*4, bytesPerImage: side*side*4)
+        }
+        streetLight = lightField
         // Immutable street materials. Upload once and build the complete mip chains
         // before the first render. No streaming or CPU work on a camera turn.
         func materialData(_ file: String) throws -> Data {
@@ -1158,7 +1185,8 @@ final class Renderer {
         displays = try layers("displays",768,384,66)
         let mips = q.makeCommandBuffer()!
         let blit = mips.makeBlitCommandEncoder()!
-        blit.generateMipmaps(for: leaves)
+        blit.generateMipmaps(for: foliage)
+        blit.generateMipmaps(for: planes)
         blit.generateMipmaps(for: aggregate)
         blit.generateMipmaps(for: displays)
         blit.endEncoding()
@@ -1186,6 +1214,30 @@ final class Renderer {
                         deallocator: .custom { [b] _, _ in withExtendedLifetime(b) {} })
         }
         guard let buf = buffer else { throw CocoaError(.fileReadCorruptFile) }
+        // The tips are single-use vertices. The original pack remains on
+        // disk. Apply its sparse pruning table before building the one BVH.
+        let pruning = try materialData("canopy")
+        let vertexCount = (pack.indexOffset-16)/12
+        guard !pruning.isEmpty, pruning.count % 28 == 0, pruning.count <= 61136*28 else {
+            throw CocoaError(.fileReadCorruptFile)
+        }
+        let xyz = buf.contents().advanced(by:16).assumingMemoryBound(to:Float.self)
+        try pruning.withUnsafeBytes { raw in
+            let u = raw.bindMemory(to:UInt32.self)
+            for k in stride(from:0,to:u.count,by:7) {
+                let index = Int(u[k])
+                guard index < vertexCount else { throw CocoaError(.fileReadCorruptFile) }
+                let j = 3*index
+                let old = V(xyz[j], xyz[j+1], xyz[j+2])
+                let tip = V(Float(bitPattern:u[k+4]),Float(bitPattern:u[k+5]),Float(bitPattern:u[k+6]))
+                guard old.x.bitPattern==u[k+1], old.y.bitPattern==u[k+2], old.z.bitPattern==u[k+3],
+                      abs(old.x-128)<320, abs(old.y-320)<320, old.z>2, old.z<16,
+                      tip.z>2, distance(old,tip)<3.5 else { throw CocoaError(.fileReadCorruptFile) }
+                xyz[j]=tip.x
+                xyz[j+1]=tip.y
+                xyz[j+2]=tip.z
+            }
+        }
         faces = buf
         let mesh = MTLAccelerationStructureTriangleGeometryDescriptor()
         mesh.vertexBuffer = buf
@@ -1277,10 +1329,13 @@ final class Renderer {
         }
         settledFrames = motion < 0.0005 && !reset ? settledFrames + 1 : 0
         let n = frame % 16
+        // Positive z selects mesh inspection. Negative z carries the
+        // previous sample weight for local soft shadows during settling.
+        let historyWeight = Float(settledFrames) / Float(settledFrames + 1)
         var u = Frame(
             now: now, last: prev,
             options: Q(Float(w), Float(h), light, (reset || motion > 50) ? 0 : (motion < 0.0005 ? 0.935 : 0.72)),
-            jitter: Q(Float(n) * 0.754877666, Float(n) * 0.56984029, showMesh ? 1 : 0,
+            jitter: Q(Float(n) * 0.754877666, Float(n) * 0.56984029, showMesh ? 1 : -historyWeight,
                       moving && motionScale < 1 ? Float(1 + (n & 3)) : 0))
         let cb = queue.makeCommandBuffer()!
         let enc = cb.makeComputeCommandEncoder()!
@@ -1300,6 +1355,9 @@ final class Renderer {
         enc.setTexture(displays, index: 6)
         enc.setTexture(aggregate, index: 7)
         enc.setTexture(glow, index: 8)
+        enc.setTexture(planes, index: 9)
+        enc.setTexture(streetLight, index: 10)
+        enc.setBuffer(crowns, offset: 0, index: 6)
         enc.setBuffer(windows, offset: 0, index: 3)
         enc.setBuffer(courses, offset: 0, index: 4)
         enc.setBuffer(storeys, offset: 0, index: 5)

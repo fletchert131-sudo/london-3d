@@ -45,7 +45,8 @@ struct Frame {
     float4 options, jitter;
 };
 struct Day {
-    texture2d<float, access::sample> env, relief, lamps, leaves, glow;
+    texture2d<float, access::sample> env, relief, lamps, leaves, glow, planes;
+    device const float4 *crowns;
     float3 sun, beam, fill, sky, horizon;
     float dusk, night;
 };
@@ -77,8 +78,9 @@ inline float layers(float2 p) {
     return v;
 }
 inline Day lighting(float t, texture2d<float, access::sample> env, texture2d<float> relief,
-                    texture2d<float> lamps, texture2d<float> leaves, texture2d<float> glow) {
-    Day l = {env, relief, lamps, leaves, glow};
+                    texture2d<float> lamps, texture2d<float> leaves, texture2d<float> glow,
+                    texture2d<float> planes, device const float4 *crowns) {
+    Day l = {env, relief, lamps, leaves, glow, planes, crowns};
     l.dusk = saturate(t - 1.0);
     l.night = saturate(t - 2.);
     float noon = saturate(t);
@@ -1261,6 +1263,15 @@ __attribute__((noinline)) float3 crownInfo(Face f,float2 uv,float fp,thread cons
     }
     return float3(coverage,pigment*coverage);
 }
+// Each crown is built from triangular sprays. Their face normals are
+// unrelated to the amount of open sky above the canopy. Recover the actual
+// crown radius from the packed geometry, rejecting recycled IDs elsewhere.
+inline float4 cityCrown(Face f, thread const Day &l) {
+    if (any(abs(f.a.xy-float2(128.,320.))>318.)) return 0.;
+    float4 crown=l.crowns[uint(f.b.w)/48u];
+    float3 delta=f.a.xyz-crown.xyz;
+    return dot(delta,delta)<4.84*crown.w*crown.w ? crown : float4(0.);
+}
 inline float3 leafInfo(Face f, float2 uv, float fp, thread const Day &l) {
     if (f.b.w>=65521.) return crownInfo(f,uv,fp,l);
     constexpr sampler leaf(coord::normalized, address::clamp_to_edge, filter::linear, mip_filter::linear);
@@ -1269,7 +1280,15 @@ inline float3 leafInfo(Face f, float2 uv, float fp, thread const Day &l) {
     float2 st = float2(.5 + .5 * (uv.y - uv.x), uv.x + uv.y);
     float base = max(.5, distance(f.b.xyz, f.c.xyz));
     float lod = clamp(log2(max(.1, 442. * fp / base)), 0., 6.);
-    return l.leaves.sample(leaf, (cell + clamp(st, .014, .986)) * .5, level(lod)).rgb;
+    float2 site=(cell + clamp(st, .014, .986)) * .5;
+    if (f.a.z<23. && all(abs(f.a.xy-float2(128.,320.))<310.)) {
+        // Keep gaps between sprays as they shrink. Rescale coverage in the
+        // same proportion as the colour so the tip never darkens on a mip.
+        float4 atlas=l.planes.sample(leaf,site,level(lod));
+        float weight=1.25+.41*smoothstep(.6,4.5,lod);
+        return float3(atlas.r,atlas.g*(.62+.51*atlas.a/max(.001,atlas.r)),atlas.b)*weight;
+    }
+    return l.leaves.sample(leaf, site, level(lod)).rgb;
 }
 inline auto visibleHit(float3 pos, float3 dir, float from, float until, float cone, World world,
                        FaceTable faces, thread const Day &l) {
@@ -1279,14 +1298,21 @@ inline auto visibleHit(float3 pos, float3 dir, float from, float until, float co
     for (int i = 0; i < 10; i++) {
         if (hit.type == intersection_type::none)
             break;
-        Face a = faces[hit.primitive_id];
-        if (int(a.a.w) != 41)
+        // Reject opaque hits before fetching vertices and wall metadata.
+        if ((faces.attributes[hit.primitive_id]&255u)!=41u)
             break;
+        Face a = faces[hit.primitive_id];
         float3 leaf = leafInfo(a, hit.triangle_barycentric_coord, max(.001, hit.distance * cone), l);
         float limit = .341 + .131 * rand(hit.primitive_id);
         if (a.b.w>=65521.) {
             float incidence=abs(dot(norm(a,dir),dir));
             leaf.x-=(1.-smoothstep(.108,.654,incidence))*(1.163-.458*leaf.y);
+        }
+        // The carrier becomes a long, thin streak edge on. Feather that
+        // part away, while keeping the same coverage for head-on sprays.
+        else if (a.a.z<23. && all(abs(a.a.xy-float2(128.,320.))<310.)) {
+            float incidence=abs(dot(norm(a,dir),dir));
+            leaf.x*=smoothstep(.025,.235,incidence);
         }
         if (leaf.x > limit)
             break;
@@ -1294,9 +1320,20 @@ inline auto visibleHit(float3 pos, float3 dir, float from, float until, float co
     }
     return hit;
 }
-inline float3 planeLeaf(Face leaf, float2 uv, float3 p, float fp, thread const Day &l) {
+__attribute__((noinline)) float3 planeLeaf(Face leaf, float2 uv, float3 p, float fp, thread const Day &l) {
     float3 mask = leafInfo(leaf, uv, fp, l);
     float2 pigment = mask.yz / max(mask.x, .001);
+    float4 clump=cityCrown(leaf,l);
+    if (clump.w>0.) {
+        float tree=rand(uint(leaf.b.w)/48);
+        float3 q=(p-clump.xyz)/clump.w;
+        float bud=noise(p.xy*1.93+p.z*.87);
+        float high=saturate(.42+.44*q.z+.31*(bud-.5));
+        float3 tone=mix(float3(.021,.056,.032),float3(.056,.133,.042),tree);
+        float3 blade=mix(tone,float3(.176,.252,.066),saturate(.66*high+.39*bud));
+        float3 wood=float3(.132,.083,.039);
+        return mix(wood,blade*(.28+.99*pigment.x),smoothstep(.09,.39,pigment.y));
+    }
     float tree = leaf.b.w>=65521. ? hash(floor(leaf.a.xy*.127),71u) : rand(uint(leaf.b.w)/48);
     float3 yellow = mix(float3(.097, .184, .027), float3(.239, .288, .058), tree);
     float branch = layers(p.xy * 1.18 + p.z * .63);
@@ -1343,7 +1380,7 @@ inline float3 bounce(float3 p, float3 d, World world, FaceTable faces, thread co
 
 inline float3 city(float3 eye, float3 d, World world, FaceTable faces, thread const Day &l, float cone,
                    thread float &t, int motionPhase, device const Shop *windows, device const CourseField &courses,
-                   texture2d_array<float> displays, texture2d<float> aggregate) {
+                   texture2d_array<float> displays, texture2d<float> aggregate, texture3d<float> streetLight, float4 jitter) {
     auto hit = visibleHit(eye, d, .085, 23500., cone, world, faces, l);
     t = hit.type == intersection_type::none ? 26000. : hit.distance;
     float water = (-5.68 - eye.z) / min(d.z, -.0001);
@@ -1472,8 +1509,31 @@ inline float3 city(float3 eye, float3 d, World world, FaceTable faces, thread co
     float lambert = saturate(dot(N, l.sun));
     float direct = 0.;
     if (l.dusk < .5 && (lambert > 0. || m == 41)) {
-        float lampVis =
-            visibleHit(o, l.sun, .012, 1900., .00092, world, faces, l).type == intersection_type::none ? 1. : 0.;
+        // A finite solar disc, one stratified sample per existing shadow ray.
+        // Coverage builds in the normal image history. No additional rays.
+        float3 source=l.sun;
+        float border=max(abs(p.x-128.),abs(p.y-320.));
+        if (motionPhase==0 && border<320. && p.z<23. && t<245.) {
+            float spin=.057*fract(52.982*fract(dot(jitter.xy,float2(.06711056,.00583715))));
+            float angle=2.*PI*fract(spin+jitter.z);
+            float2 penumbra=sqrt(fract(jitter.w+.029))*float2(cos(angle),sin(angle));
+            float blend=(1.-smoothstep(286.,320.,border))*(1.-smoothstep(17.,23.,p.z))
+                       *(1.-smoothstep(165.,245.,t));
+            float3 tangent=normalize(float3(l.sun.y,-l.sun.x,0.));
+            source=normalize(source+.00464*blend*(penumbra.x*tangent+penumbra.y*cross(l.sun,tangent)));
+        }
+        float lampVis;
+        if (motionPhase!=0 && m==41 && border<310. && p.z<23.) {
+            // On a moving leaf use one shadow test and treat the first
+            // neighbouring spray as a translucent occluder.
+            intersector<triangle_data> probe;
+            probe.assume_geometry_type(geometry_type::triangle);
+            auto neighbour=probe.intersect(ray(o,source,.012,1900.),world);
+            lampVis=neighbour.type==intersection_type::none ? 1. :
+                     ((faces.attributes[neighbour.primitive_id]&255u)==41u ? .08 : 0.);
+        } else {
+            lampVis=visibleHit(o,source,.012,1900.,.00092,world,faces,l).type==intersection_type::none ? 1. : 0.;
+        }
         direct = lambert * lampVis;
         if (m == 41)
             direct =
@@ -1570,10 +1630,101 @@ inline float3 city(float3 eye, float3 d, World world, FaceTable faces, thread co
             openness=.747+.34*sky;
         }
     }
+    // Only the street layer uses the local transport field. Fade it into
+    // the standard renderer at the boundary, above the trees and underground.
+    float2 span=abs(p.xy-float2(128.,320.));
+    if (max(span.x,span.y)<320. && p.z<23. && p.z>-.2) {
+        constexpr sampler linearSky(coord::normalized,address::clamp_to_edge,filter::linear);
+        float weight=(1.-smoothstep(286.,320.,max(span.x,span.y)))*(1.-smoothstep(17.,23.,p.z));
+        float3 lookup=(p+N*.62+float3(192.,0.,.52))/float3(640.,640.,24.);
+        float4 env=streetLight.sample(linearSky,lookup,level(0.));
+        float noon=smoothstep(.25,.68,l.sun.z);
+        float sunlit=mix(env.x,env.y,noon);
+        float ambient=smoothstep(.0,.54,env.z);
+        float cover=env.w;
+        if (m==41) {
+            float4 crown=cityCrown(a,l);
+            if (crown.w>0.) {
+                float3 q=(p-crown.xyz)/crown.w;
+                float3 outward=normalize(q+.083*N);
+                float edge=smoothstep(.41,1.14,length(q));
+                float top=saturate(.56+.5*outward.z);
+                float face=saturate(.51+.49*dot(outward,l.sun));
+                float back=pow(saturate(dot(d,l.sun)),4.);
+                float rim=edge*(.27+.73*face);
+                float open=.38+.58*top+.21*edge+.46*rim+.32*ambient;
+                ao=mix(ao, .65+.31*edge, weight);
+                openness=mix(openness,open,weight);
+                // Transmission is strongest through a backlit outer spray.
+                // Shadowed leaves receive indirect light, never a second sun.
+                // Soften the carrier triangle's flat normal across the whole
+                // spray. Most of its local variation belongs to the blades.
+                float passed=saturate((direct-.19)*1.48);
+                float scatter=mix(direct,.13+.51*passed,.65)*(.38+.47*face+.24*top);
+                direct=mix(direct,scatter,weight);
+                bounceLight+=weight*l.beam*(float3(1.,1.,.54)*passed*back*rim*.52+
+                    float3(.94,.93,.56)*sunlit*(.09+.35*rim));
+            }
+        } else if (m==69) {
+            // Mottled, exfoliating London plane bark, with a dark, cool base.
+            float2 uv=float2(dot(p.xy,float2(.74,.68)),p.z*.68);
+            uv+=.058*float2(noise(p.yz*8.41),noise(p.xz*7.19));
+            float plate=.67*noise(uv*6.74)+.33*noise(p.yz*float2(9.,5.5))+
+                        .27*noise(uv*18.)+.143*noise(uv*47.)-.035;
+            float3 bark=mix(float3(.083,.077,.058),float3(.239,.224,.173),smoothstep(.43,.49,plate));
+            bark=mix(bark,float3(.40,.371,.296),smoothstep(.72,.78,plate));
+            float fade=1.-smoothstep(.013,.13,fp);
+            f.albedo=mix(f.albedo,bark*(.66+.34*smoothstep(.09,1.16,p.z)),weight*fade*.81);
+            openness+=weight*.23;
+        } else if (m==1 && N.z>.99 && fp<.134) {
+            // Narrow dressed arrises, mineral inclusions and deposits in
+            // the recessed mortar. Use the slab coordinates of the base pass.
+            float2 stone=float2(p.x+.5*fmod(floor(p.y*1.51),2.),p.y*1.51);
+            float2 seam=fract(stone);
+            float2 signedEdge=(seam-step(.5,seam))*float2(1.,.66225);
+            float joint=abs(signedEdge.x)<abs(signedEdge.y) ? signedEdge.x : signedEdge.y;
+            float worn=noise(p.xy*4.7);
+            float wear=1.-smoothstep(.003+min(fp,.012),.021,abs(joint));
+            float arris=sign(joint)*wear;
+            float fleck=noise(p.xy*85.);
+            float shade=.92+.148*worn+.34*(fleck-.5)*(1.-smoothstep(.004,.021,fp));
+            float grit=.17*wear*(worn-.76);
+            float edgeFade=1.-smoothstep(.014,.048,fp);
+            float3 mineral=mix(float3(.92,.95,1.02),float3(1.09,1.028,.947),hash(floor(stone),8u));
+            f.albedo*=mix(float3(1.),mineral*(shade+grit+.26*arris),weight*edgeFade);
+            bounceLight+=weight*float3(.013,.022,.028)*ambient*(1.-l.dusk)*(1.-nv);
+        }
+        if (m!=41 && f.glass<.29) {
+            // Soft bounce from the sunlit façades across the street. Preserve
+            // fine contact and direct-shadow detail from the live ray pass.
+            float exposure=weight*ao*skyVis;
+            float upward=saturate(.79+.28*N.z);
+            float3 stone=float3(.33,.285,.226);
+            float3 diffuse=l.beam*stone*sunlit*upward + l.fill*float3(.46,.51,.56)*ambient;
+            bounceLight+=exposure*diffuse;
+            openness*=1.-weight*cover*.31;
+        }
+    }
     if (m == 74) {
         float r = length(fract(p.xy) - .5);
         float grate = gridLine(r * 9., .23, fp * 4.) * (1. - gridLine(atan2(p.x, p.y) * 24., .042, fp * 8.));
         f.albedo = float3(.081, .068, .051) * (1. - .78 * grate);
+        if (all(abs(p.xy-float2(128.,320.))<310.) && N.z>.995) {
+            // Align the iron frame with the actual square pit, even when a
+            // tree falls across a whole-metre grid line.
+            float2 lo=min(a.a.xy,min(a.b.xy,a.c.xy)), hi=max(a.a.xy,max(a.b.xy,a.c.xy));
+            float2 q=abs(p.xy-(lo+hi)*.5);
+            float radius=length(q), border=max(q.x,q.y);
+            float width=clamp(fp,.001,.035);
+            float frame=smoothstep(.526-width,.526+width,border);
+            float rib=1.-smoothstep(.009,.009+width,min(q.x,q.y));
+            float2 grid=abs(fract(q*17.5)-.5);
+            float slat=1.-smoothstep(.12,.12+width*10.,min(grid.x,grid.y));
+            float metal=mix(slat,.48,smoothstep(.011,.042,fp));
+            metal=max(metal,max(frame,rib))*smoothstep(.222-width,.222+width,radius);
+            float lip=1.-smoothstep(.009,.009+width,abs(radius-.224));
+            f.albedo=mix(float3(.029,.023,.019),float3(.184,.179,.156),max(metal,lip));
+        }
     }
     if (m == 84 && p.x > 380. && p.y < 0.) {
         float flood = pow(.5 + .5 * cos(p.x * .412 + p.y * .267), 2.) * .835 + .207;
@@ -1764,6 +1915,8 @@ inline float3 inspectMesh(float3 eye, float3 d, World world, FaceTable faces,
 }
 
 kernel void traceCity(constant Frame &f [[buffer(0)]], device const uint *pack [[buffer(1)]],
+                      device const float4 *crowns [[buffer(6)]], texture2d<float> planes [[texture(9)]],
+                      texture3d<float> streetLight [[texture(10)]],
                       device const uint *levels [[buffer(5)]],
                       World world [[buffer(2)]], device const Shop *windows [[buffer(3)]],
                       device const CourseField &courses [[buffer(4)]], texture2d_array<float> displays [[texture(6)]],
@@ -1779,7 +1932,7 @@ kernel void traceCity(constant Frame &f [[buffer(0)]], device const uint *pack [
     FaceTable faces = {reinterpret_cast<device const packed_float3 *>(pack + 4),
                        indices, indices + 3 * pack[2],
                        reinterpret_cast<device const uchar *>(levels + 2), levels[0], levels[1]};
-    Day sun = lighting(f.options.z, env, relief, lamps, leaves, glow);
+    Day sun = lighting(f.options.z, env, relief, lamps, leaves, glow, planes, crowns);
     float t;
     bool mesh = f.jitter.z > .5;
     float cone = 2. * eye.up.w / size.y;
@@ -1792,7 +1945,7 @@ kernel void traceCity(constant Frame &f [[buffer(0)]], device const uint *pack [
         // Phase zero restores all directions per pixel on the first still frame.
         int phase = pattern == 0 ? 0 : 1 + ((pattern - 1 + int(at.x & 1u)*2 + int(at.y & 1u)) & 3);
         if (pattern!=0 && f.options.w==0.) phase=-1;
-        c = city(eye.eye.xyz, D, world, faces, sun, cone, t, phase, windows, courses, displays, aggregate);
+        c = city(eye.eye.xyz, D, world, faces, sun, cone, t, phase, windows, courses, displays, aggregate, streetLight, float4(float2(at),f.jitter.xy));
     }
     if (!mesh && sun.dusk > .5)
         c += redLights(eye.eye.xyz, D, t);
@@ -1811,6 +1964,14 @@ kernel void traceCity(constant Frame &f [[buffer(0)]], device const uint *pack [
             float w = f.options.w;
             if (w < .89)
                 prev.xyz = clamp(prev.xyz, c * .55 - .065, c * 1.48 + .115);
+            // The normal history would leave a third of the first
+            // shadow sample visible after sixteen exposures. Only here
+            // accumulate a true running mean as the camera settles.
+            if (w>.93 && f.jitter.z<0. && sun.dusk<.5) {
+                float3 point=eye.eye.xyz+D*t;
+                if (point.z<23. && all(abs(point.xy-float2(128.,320.))<320.))
+                    w=min(w,-f.jitter.z);
+            }
             c = mix(c, prev.xyz, w);
         }
     }
