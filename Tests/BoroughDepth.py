@@ -180,3 +180,20 @@ for code in [105, 106, 108, 110, 113, 129]:
     assert len(top) and not sh.intersects(top, centre).any(), code
 assert ((key == 61805) & (mat == 108)).sum() > 30
 print(len(streets), "way sections clear of kerbs, paving, drains and edge paint")
+
+# Trunks live in a separate packed section. Their bottom edges can intersect
+# asphalt even when all the vehicle-height probes at the centre are clear.
+grove = np.fromfile(model / "Outer" / "grove-00.bin", "<u4")
+gv, gn = map(int, grove[1:3])
+trees = grove[4 : 4 + 3 * gv].view("<f4").reshape(-1, 3)
+faces = grove[4 + 3 * gv : -gn].reshape(-1, 3)
+tags = grove[-gn:]
+bases = trees[faces[(tags & 255) == 69]]
+bases = bases[(bases[:, :, 2] < 0.05).sum(axis=1) >= 2]
+assert len(bases) > 6000
+feet = sh.convex_hull(sh.polygons(bases[:, :, :2]))
+kerb = sh.union_all(sh.polygons(p[(key == 61802) & (mat == 106), :, :2]))
+for material in [asphalt, kerb, paint(129), paint(108)]:
+    sh.prepare(material)
+    assert not sh.intersects(material, feet).any()
+print(len(feet), "grove trunk faces clear of new asphalt, kerbs and edge paint")
