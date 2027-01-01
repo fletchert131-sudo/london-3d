@@ -1,3 +1,7 @@
+# London 1.23 · Camden
+
+The [street register](Camden.md) describes the new study. The complete model passed all 41 landmark and 787 street positions and 6,560 flight routes. Coverage tests cannot establish the accuracy of a reconstruction or predict manual performance on another Mac.
+
 # London 1.22 · City and Fulham
 
 The [street register](Broadway.md) describes the new study. The complete model passed all 41 landmark and 781 street positions and 6,560 flight routes. Coverage tests cannot establish the accuracy of a reconstruction or predict manual performance on another Mac.
