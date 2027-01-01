@@ -1,4 +1,7 @@
-# London 1.21 · Market Streets
+# London 1.22 · City and Fulham
+
+Explore the former ticket hall, the glass station entrance and the town hall at Fulham Broadway. In the City, look across Gracechurch Street towards the Crosse Keys and follow the shops through Leadenhall Market. See the [street register](Tests/Broadway.md) for the sources and limits of the reconstruction.
+
 
 Follow Fenchurch Street towards Gracechurch Street and Leadenhall Market. Look along the frontage at a shallow angle to see the recessed doors, curved glazing and shop signs. Press **L** to compare daylight and dusk. See [Market Streets](Tests/Merchants.md) for the buildings, tree crowns, lighting and limits of the reconstruction.
 
@@ -14,11 +17,11 @@ Follow the [Stockwell Terrace steps](Tests/Residential.md) past eight different 
 
 Fly from the Thames at Canary Wharf to the show courts at Wimbledon. The same scene reaches Kilburn, Hackney, Brixton, Brockwell Park and the bend in the river at Barnes. **Option M** opens a directory with 47 starting points. Choose **Wimbledon Centre Court**, press **Tab** to step down to the baseline, and use **L** to change the light. Drag to look around.
 
-City and Landmarks have 41 pins between them. The source build opens at the Shard. **Tab** and **Shift Tab** cycle through 777 views, including the earlier [High Streets study](Tests/HighStreets.md). The [Boroughs field notes](Tests/Boroughs.md) cover the venues, street work, photographic evidence and limits. The surroundings are a reconstruction. For 256,997 outer buildings with no recorded height or floor count, the model estimates height from laser surveys. Many façades, materials, plants and road details are still inferred.
+City and Landmarks have 41 pins between them. The source build opens at the Shard. **Tab** and **Shift Tab** cycle through 781 views, including the earlier [High Streets study](Tests/HighStreets.md). The [Boroughs field notes](Tests/Boroughs.md) cover the venues, street work, photographic evidence and limits. The surroundings are a reconstruction. For 256,997 outer buildings with no recorded height or floor count, the model estimates height from laser surveys. Many façades, materials, plants and road details are still inferred.
 
 See the [Praed Street study](Tests/Praed.md) and the [earlier western streets](Tests/Elevations.md) for the approaches to Hyde Park and the stations.
 
-[London 1.21 for Mac](https://github.com/fletchert131-sudo/london-3d/releases/download/v1.21/London.zip) · [Full project](https://github.com/fletchert131-sudo/london-3d/archive/refs/tags/v1.21.zip) · [System requirements](#run-it)
+[London 1.22 for Mac](https://github.com/fletchert131-sudo/london-3d/releases/download/v1.22/London.zip) · [Full project](https://github.com/fletchert131-sudo/london-3d/archive/refs/tags/v1.22.zip) · [System requirements](#run-it)
 
 ![At the corner of Buckley Road](Gallery/Buckley.jpg)
 
@@ -118,7 +121,7 @@ The [Adelphi](https://historicengland.org.uk/listing/the-list/list-entry/1264304
 
 ## Tower lights
 
-**London 1.21** includes the full model from the Shard to Parliament and BT Tower. Start at the Shard, press **apostrophe** to fly to the tower and press **L** twice for dusk.
+**London 1.22** includes the full model from the Shard to Parliament and BT Tower. Start at the Shard, press **apostrophe** to fly to the tower and press **L** twice for dusk.
 
 ![BT Tower after dark](Gallery/Tower-Lights.jpg)
 
@@ -158,7 +161,7 @@ Manual flight accelerates and stops more quickly. With a 120 Hz display and a st
 
 ![Looking up through the crossing of Leadenhall Market](Gallery/Market.jpg)
 
-Press **Tab** to step through 777 views. **Shift Tab** takes you back. Drag, turn and fly from any of them. From a fresh start at the Shard, the first stop is Leadenhall Market.
+Press **Tab** to step through 781 views. **Shift Tab** takes you back. Drag, turn and fly from any of them. From a fresh start at the Shard, the first stop is Leadenhall Market.
 
 Fly under the [Gracechurch Street entrance](https://historicengland.org.uk/listing/the-list/list-entry/1286182) into Leadenhall Market. Follow the painted iron columns to the central clock faces and look up at the [octagonal crossing](https://programme.openhouse.org.uk/listings/3348). The church fronts on Cornhill belong to [St Peter’s](https://www.londonparishclerks.com/Parishes-Churches/Individual-Parish-Info/St-Peter-upon-Cornhill) and [St Michael’s](https://historicengland.org.uk/listing/the-list/list-entry/1286688).
 
@@ -291,7 +294,7 @@ The [tower model](Tools/angel_court.py) uses the mapped 101 m part above the ori
 
 **Free to fly.** You don’t need a GitHub account or AI tokens. The app runs offline on an Apple silicon Mac with macOS 26 or later and Metal ray tracing. M3 or newer recommended.
 
-1. [Download London.zip](https://github.com/fletchert131-sudo/london-3d/releases/download/v1.21/London.zip), unzip it and open **London**.
+1. [Download London.zip](https://github.com/fletchert131-sudo/london-3d/releases/download/v1.22/London.zip), unzip it and open **London**.
 2. Press **R** for a tour or **7** to fly to Tower Bridge. Drag to look around and hold **W** to move forward.
 
 **Want to reuse it?** See the [model](Model/) and [source code](Sources/). The code uses the [MIT licence](LICENSE). The [map data has separate terms and credits](#map).
@@ -381,7 +384,7 @@ For the camera and collision checks, run `./check.sh`. Run `London.app/Contents/
 
 The [renderer](Sources/Render.swift) reduces the ray grid during movement in large windows. It restores native sampling at rest and for photographs. On a moving camera cut the renderer estimates broad ambient light until it has a previous frame. While turning, it keeps reflections and estimates the weaker diffuse term on glossy surfaces and small plants. Elsewhere it alternates ambient lighting samples between frames and keeps the same buffers through brief gaps in mouse input. [Response.swift](Tests/Response.swift) tests interrupted drags, braking and recovery of native resolution. Run the [GPU pan test](Tests/Bench.swift) with and without `--native` to compare both modes.
 
-The borough meshes and 629 directory cameras can be regenerated from the included map data on a machine with the [Python dependencies](Tools/requirements.txt). From the root run the following commands.
+The borough meshes and 633 directory cameras can be regenerated from the included map data on a machine with the [Python dependencies](Tools/requirements.txt). From the root run the following commands.
 
 ```sh
 python Tools/boroughs.py

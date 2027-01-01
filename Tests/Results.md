@@ -1,3 +1,7 @@
+# London 1.22 · City and Fulham
+
+The [street register](Broadway.md) describes the new study. The complete model passed all 41 landmark and 781 street positions and 6,560 flight routes. Coverage tests cannot establish the accuracy of a reconstruction or predict manual performance on another Mac.
+
 # London 1.21 · Market Streets
 
 The [street register](Merchants.md) records the study around Fenchurch Street. All 41 landmark and 777 street positions cleared in the complete model. The flight checks covered 6,560 routes. These tests check access and continuity. They cannot establish the accuracy of a reconstruction or predict how turning will feel on another Mac.
