@@ -1,5 +1,7 @@
 # Hyde Park, Paddington and Victoria
 
+[Beyond Newington Gardens](Trinity.md) follows the terraces, estates and roads east to Tabard Gardens and north to Borough.
+
 [The background from Two Fifty One](BoroughDepth.md) covers the ordinary buildings either side of the junction and the roofscape towards the Shard.
 
 [Elephant and Castle to Waterloo](Elephant.md) follows the high rises from Walworth Road to the South Bank and the low buildings on St Gabriel Walk.

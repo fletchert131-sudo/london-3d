@@ -30,7 +30,20 @@ assert len(np.unique(np.sort(ix, axis=1), axis=0)) == len(t)
 p = xyz[ix]
 assert np.isfinite(p).all()
 assert np.all(p.min(axis=(0, 1)) > [-1070, -1700, -0.002])
-assert np.all(p.max(axis=(0, 1)) < [-140, -720, 39])
+# Preserve the district limit. Only the steeple and western Empire Square
+# stack can rise above the former 39 m local ceiling.
+assert np.all(p[:, :, :2].max(axis=(0, 1)) < [-140, -720])
+keys = (t >> 8) & 65535
+tall = p[:, :, 2].max(axis=1) >= 39
+assert set(keys[tall]) == {62132, 62682}
+for tag, low_bound, high_bound in [
+    (62132, [-587, -970, 0], [-566, -945, 49]),
+    (62682, [-504, -1021, 26], [-470, -990, 73]),
+]:
+    points = p[tall & (keys == tag)]
+    assert np.all(points.min(axis=(0, 1)) > low_bound)
+    assert np.all(points.max(axis=(0, 1)) < high_bound)
+    print("Skyline exception", tag, "top", float(points[:, :, 2].max()))
 assert (
     np.linalg.norm(np.cross(p[:, 1] - p[:, 0], p[:, 2] - p[:, 0]), axis=1) > 1e-5
 ).all()
@@ -69,6 +82,7 @@ for k in (62025, 62026):
 assert (key == 62027).sum() > 600
 for m in (107, 108, 129, 110):
     assert ((key == 61801) & (mat == m)).sum() > 120
+    assert ((key == 61802) & (mat == m)).sum() > 0
 print("Two games courts, site perimeter, street markings and gratings verified")
 
 
@@ -111,27 +125,38 @@ print("Neither local shader applies to an earlier face in the packed city")
 
 # The core paint audit cannot see streets in this outer section.
 roads = json.loads((model / "horizon.json").read_bytes())["roads"]
-region = sh.box(-1100, -1440, -160, -810)
+region = sh.box(-1100, -1440, -139, -810)
 lanes = sh.union_all(
     [s for r in roads if (s := sh.Polygon(r[0], r[1:])).intersects(region)]
 )
 
 
 def paint(m):
-    return sh.union_all(sh.polygons(p[(key == 61801) & (mat == m), :, :2]))
+    return sh.union_all(
+        sh.polygons(p[np.isin(key, [61801, 61802]) & (mat == m), :, :2])
+    )
 
 
 marks = paint(107)
 grates = paint(110)
 for code in [108, 129]:
     stripe = paint(code)
+    assert stripe.area > (650 if code == 108 else 320)
     assert not stripe.intersects(marks) and not stripe.intersects(grates)
     assert stripe.difference(lanes).area < 0.0001
     print(
         code, round(stripe.area, 2), "square metres, no clash with crosswalks or drains"
     )
+assert not paint(108).intersects(paint(129))
+assert marks.area > 50 and grates.area > 27
 assert marks.difference(lanes).area < 0.001
 sh.prepare(lanes)
 low = (t >> 24 == 1) & (p[:, :, 2].min(1) < 3.05) & (p[:, :, 2].max(1) > 0.21)
 assert not sh.intersects(lanes, sh.convex_hull(sh.polygons(p[low, :, :2]))).any()
+high = (t >> 24 == 1) & (p[:, :, 2].min(1) < 5.5) & (p[:, :, 2].max(1) > 0.21)
+assert not sh.intersects(lanes, sh.convex_hull(sh.polygons(p[high, :, :2]))).any()
+assert {61802, 61803, 61804} <= set(key)
+assert set(key[(key >= 62400) & (key < 62600)]) == set(range(62400, 62470))
+for tag in [62132, 62682, 62400, 62410]:
+    assert (key == tag).sum() > 300 and len(set(mat[key == tag])) >= 6
 print("All new solids in the pedestrian band clear the surveyed horizon roads")

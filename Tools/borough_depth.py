@@ -977,6 +977,8 @@ def run():
     print("With street", len(mesh.buf) // 48)
     tree = sh.STRtree(solids)
     streets = sh.STRtree([poly(path) for path in data["roads"]])
+    import trinity
+    road, neighbours = trinity.context(data)
     full_count = 0
     for index, (i, p, h, brick, outer) in enumerate(rows):
         key = 62100 + index
@@ -984,6 +986,10 @@ def run():
         x, y = p.centroid.coords[0]
         full = i in SPECIAL or (-1008 < x < -716 and -1398 < y < -1017 and h >= 6)
         full_count += full
+        if i in trinity.PLOTS:
+            assert not full
+            trinity.building(i, p, h, key, road, neighbours)
+            continue
         mat = finish(i, brick)
         roof(i, p, h, key, mat, outer, full)
         for f, w in edges(p, key):
@@ -1037,6 +1043,7 @@ def run():
                         upright(
                             f, u * (w / 2 - 0.261), 0.15, 0.233, 0.218, h - 0.239, mat
                         )
+    trinity.finish(data, rows, road, neighbours)
     print(
         len(rows),
         "survey parts,",

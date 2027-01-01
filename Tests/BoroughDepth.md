@@ -4,7 +4,7 @@ The first comparison faces the Shard from the existing Two Fifty One camera. Hol
 
 ## Scope and dates
 
-The 244 pieces follow 239 unique mapped building IDs. Four IDs appear on both sides of the southern survey seam. Three split into two parts each and way 89719944 is in three parts. The 99 closer pieces cover 94 of those IDs and have individual elevations with built window openings over the previous shells. The other 145 have lighter roof or edge work and retain generic glazing. The original Sessions House model and forecourt have been reserved. These are geometric counts. They do not imply that every façade was photographed.
+At release 1.24 the 244 pieces follow 239 unique mapped building IDs. Four IDs appear on both sides of the southern survey seam. Three split into two parts each and way 89719944 is in three parts. The 99 closer pieces cover 94 of those IDs and have individual elevations with built window openings over the previous shells. The other 145 received lighter roof or edge work and retained generic glazing at release. The [Trinity pass](Trinity.md) subsequently rebuilt 35 of these plots and detailed another 70. The original Sessions House model and forecourt have been reserved. These are geometric counts. They do not imply that every façade was photographed.
 
 Use the existing survey era for the blocks, including the Borough Triangle industrial frontage. The November 2026 site record opposite The Ship indicates construction. The interior of the site, fittings, colours, bay widths, roof pitches, individual window positions and planting are interpretations. The model does not claim a complete January 2027 survey. No proposed towers have been substituted for completed ones.
 
