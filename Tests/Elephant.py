@@ -1,9 +1,11 @@
 """Verify the delivered elevations and the two entrances moved out of fabric."""
 
+import json
 import struct
 from pathlib import Path
 
 import numpy as np
+import shapely as sh
 
 d = Path(__file__).resolve().parents[1] / "Model" / "Outer"
 path = d / "heightstudy-00.bin"
@@ -57,3 +59,54 @@ for k, x, y in [(61734, -1145.14, -1804.72), (61735, -1211.58, -1850.29)]:
     assert len(local) > 10 and abs(local[:, 1].mean() - y) < 0.3, k
     assert local[:, 1].min() < y - 0.8 and local[:, 1].max() > y + 0.8
 print("Sixteen exterior studies, paired doors and continuous diagonal crown passed.")
+
+
+# Check packed triangles, independent of the dimensions used in the fittings.
+def plate(key, level, materials):
+    a = xyz[ix[(ids == key) & np.isin(material, materials)]]
+    return a[a[:, :, 2].min(axis=1) > level, :, 0:2].reshape(-1, 2)
+
+
+def installed(key, roof, level):
+    vents = plate(key, level, [228])
+    assert len(vents) and sh.contains_xy(roof, vents[:, 0], vents[:, 1]).all(), key
+
+
+# Both gables must have a low corner. Extract the real service deck and
+# check the plant louvres inside its perimeter with room for the roof cap.
+ends = xyz[ix[(ids == 61722) & (material == 228)]]
+cuts = ends[(np.ptp(ends[:, :, 2], axis=1) > 24)]
+assert len(cuts) == 2
+feet = np.array([face[face[:, 2].argmin(), :2] for face in cuts])
+assert np.allclose(
+    feet[np.argsort(feet[:, 0])],
+    [[-1076.67, -1441.07], [-1039.15, -1421.07]],
+    atol=0.025,
+)
+deck = xyz[ix[(ids == 61722) & (material == 175)]]
+deck = deck[deck[:, :, 2].min(axis=1) > 121]
+ridge = sh.MultiPoint(deck[:, :, :2].reshape(-1, 2)).convex_hull
+assert 100 < ridge.area < 240
+installed(61722, ridge.buffer(-0.1), 121.91)
+plan = json.loads((d.parent / "west.json").read_bytes())
+seven = next(sh.Polygon(r[0]) for k, r, *_ in plan["plots"] if k == 535308528)
+installed(61732, seven.buffer(-0.94, join_style=2), 49.37)
+benches = plate(61736, 0.14, [173, 208])
+for south in (True, False):
+    if south:
+        q = benches[benches[:, 1] < -1820]
+    else:
+        q = benches[(benches[:, 1] > -1820) & (benches[:, 1] < -1800)]
+    bench = sh.MultiPoint(q).convex_hull
+    assert bench.area > 1
+    for k in range(61920, 61925):
+        grate = sh.MultiPoint(plate(k, 0.14, [204])).convex_hull
+        assert grate.area > 1 and grate.distance(bench) > 0.2
+chosen = ix[((ids >= 61720) & (ids <= 61736))]
+assert len(chosen) == len(np.unique(np.sort(chosen, axis=1), axis=0))
+print("Roof equipment, bench clearances and unique architectural faces passed.")
+
+# Keep the tower's double entrance on the exposed St Gabriel Walk elevation.
+handles = xyz[ix[(ids == 61721) & (material == 227)]]
+low = handles[handles[:, :, 2].max(axis=1) < 2.5]
+assert len(low) and low[:, :, 0].max() < -1194.35

@@ -5,6 +5,7 @@ from itertools import pairwise
 from math import dist
 
 import mesh
+from fulham import Frame
 from merchants import door, front, light, pane, rim
 from mesh import poly, prism, shaft, tri
 from shapely.geometry.polygon import orient
@@ -115,10 +116,17 @@ def plant(p, z, h, key):
         shaft(*f.p(u * w * 0.091, 0, z + h), 0.09, min(d, w) * 0.058, INK, key, 12)
 
 
+def envelope(p, z, h, material, key):
+    # The adjoining volume supplies the cap at each slab. Never lay a
+    # second face against it, even when that slab is inside the building.
+    for lo, hi in zip(mesh.plan(p, z), mesh.plan(p, h), strict=True):
+        mesh.shell(lo, hi, material, key)
+
+
 def podium(p, key, h, label, side, stone=STONE, shops=False):
     # Double entrance leaf, bronze kick plates, recessed glazing, projecting
     # canopy, downlights and low curb. No simulated floor behind the doors.
-    prism(p, -0.05, h, INK, key, LEAD)
+    envelope(p, -0.05, h, INK, key)
     panels = list(edges(p, key))
     best = max(
         range(len(panels)),
@@ -246,7 +254,7 @@ def highpoint(p):
 def one(p):
     key = 61721
     base, top = 5.12, 118.45
-    podium(p, key, base, "ONE THE ELEPHANT", (1, 0), WHITE)
+    podium(p, key, base, "ONE THE ELEPHANT", (-1, 0), WHITE)
     prism(p, base, top, GLASS, key, LEAD)
     step = (top - base) / 36
     for f, w in edges(p, key):
@@ -291,7 +299,7 @@ def southwark(p):
     lower = base + 31 * step
     podium(p, key, base, "251", (0, -1), ALLOY)
     pts = list(orient(p).exterior.coords)[:-1]
-    i = min(range(4), key=lambda i: pts[i][1])
+    i = min(range(4), key=lambda i: pts[i][0])
     a, b, c, d = pts[i:] + pts[:i]
     prism(p, base, lower, GLASS, key, INK)
 
@@ -301,45 +309,42 @@ def southwark(p):
     def at(v, z):
         return (*v, z)
 
+    # Opposing triangular faces leave a narrow diagonal roof between them.
+    # On the short elevations the pitch meets the vertical return before the
+    # corner. The long elevations climb all the way to the opposing peak.
+    share = 7 / 9
     for u, v in [(a, b), (b, c), (c, d), (d, a)]:
         f = front(u, v, key)
         w = dist(u, v)
         long = w > 30
         n = 14 if long else 9
-        if u == a or v == a:
-            tri(
-                at(a, lower),
-                at(u if v == a else v, lower),
-                at(u if v == a else v, top),
-                GLASS,
-                key,
-            )
+        assert long == (v in (a, c))
+        if long:
+            tri(at(v, lower), at(u, lower), at(u, top), GLASS, key)
         else:
-            f.wall(0, 0, lower, w, top - lower, GLASS)
+            e = lerp(u, v, share)
+            tri(at(u, lower), at(e, lower), at(e, top), GLASS, key)
+            f.wall(w * share / 2, 0, lower, w * (1 - share), top - lower, GLASS)
         for j in range(40):
             z = base + j * step
-            t = max(0, (z - lower) / (top - lower))
-            x = (int(u == a) - int(v == a)) * w * t / 2
-            r = w * (1 - t) if a in (u, v) else w
+            t = max(0, (z - lower) / (top - lower)) * (1 if long else share)
+            x = (-1 if long else 1) * w * t / 2
+            r = w * (1 - t)
             cap(f, x, z, r, 0.32, 0.295, WHITE if long else STEEL)
             f.wall(x, -0.043, z + 0.297, r, 0.113, INK)
             if not long:
-                f.wall(x, -0.314, z + 0.011, r, 0.052, ALLOY)
+                f.wall(x, -0.328, z + 0.011, r, 0.052, ALLOY)
         for j in range(1, n * 2):
             t = j / (2 * n)
             x = w * (t - 0.5)
-            h = (
-                top
-                if a not in (u, v)
-                else lower + (top - lower) * (t if u == a else 1 - t)
-            )
+            h = lower + (top - lower) * (1 - t if long else min(t / share, 1))
             if long and j % 2 == 0:
                 upright(f, x, base, 0.34, 0.375, h - base, WHITE)
                 f.wall(x + 0.36, -0.033, base, 0.352, h - base, ALLOY)
+            elif not long and j == 14:
+                f.b(x, -0.089, base, 0.346, 0.466, 125 - base, WHITE)
             else:
                 upright(f, x, base, 0.061, 0.104, h - base, STEEL)
-        if u != a and v != a:
-            cap(f, 0, top - 0.21, w, 0.377, 0.39, WHITE)
         for s, k in [(-1, u), (1, v)]:
             f.b(
                 s * (w / 2 - 0.193),
@@ -347,36 +352,39 @@ def southwark(p):
                 base,
                 0.387,
                 0.47,
-                (125 if k != a else lower) - base,
+                (lower if k in (a, c) else 125) - base,
                 WHITE,
             )
-        if a not in (u, v):
-            for x in bays(w, 8):
-                f.b(x, 0, top, 0.089, 0.15, 125 - top, ALLOY)
-            f.b(0, 0, 124.82, w, 0.33, 0.18, WHITE)
-    mesh.cap([[at(b, top), at(c, top), at(d, top)]], LEAD, key)
-    tri(at(a, lower), at(b, top), at(d, top), INK, key)
+        if not long:
+            f.b(w * share / 2, 0, top - 0.19, w * (1 - share), 0.33, 0.287, WHITE)
+            f.b(w * share / 2, 0, 124.82, w * (1 - share), 0.33, 0.18, WHITE)
+    first, second = lerp(a, b, share), lerp(c, d, share)
+    q = mesh.Polygon([first, b, second, d])
+    mesh.cap(mesh.plan(q, top), LEAD, key)
 
-    def screen(s, t, off):
-        xy = lerp(a, lerp(b, d, s), t)
-        return (*xy, lower + t * (top - lower) + off)
+    def pitch(point, end, peak):
+        tri(at(point, lower), at(end, top), at(peak, top), INK, key)
 
-    for s in (0, 1):
-        mesh.beam(screen(s, 0, 0.05), screen(s, 1, 1.85), 0.52, WHITE, key)
-    for j in range(1, 33):
-        t = j / 33
-        mesh.beam(screen(0.014, t, 0.31), screen(0.986, t, 0.31), 0.227, ALLOY, key)
-        mesh.beam(screen(0.018, t, 0.57), screen(0.982, t, 0.57), 0.084, WHITE, key)
-    for j in range(1, 14):
-        t = j / 14
-        mesh.beam(screen(t, 0.018, 0.208), screen(t, 1, 0.208), 0.149, STEEL, key)
-        mesh.beam(screen(t, 1, 0), screen(t, 1, 2), 0.083, ALLOY, key)
-    mesh.beam(screen(0, 1, 1.9), screen(1, 1, 1.9), 0.303, WHITE, key)
-    # Centre the vents inside the uncut triangle.
-    q = mesh.Polygon([b, c, d])
-    g = front(b, d, key)
-    g = g.at(0, q.centroid.distance(mesh.LineString([b, d])))
-    plant(g.outline([(-8, -4), (8, -4), (8, 4), (-8, 4)]), top, 1.39, key)
+        def screen(s, t, off):
+            xy = lerp(point, lerp(end, peak, s), t)
+            return (*xy, lower + t * (top - lower) + off)
+
+        for s in (0, 1):
+            mesh.beam(screen(s, 0, 0.05), screen(s, 1, 2.91), 0.52, WHITE, key)
+        for j in range(1, 33):
+            t = j / 33
+            mesh.beam(screen(0.014, t, 0.31), screen(0.986, t, 0.31), 0.227, ALLOY, key)
+            mesh.beam(screen(0.018, t, 0.57), screen(0.982, t, 0.57), 0.084, WHITE, key)
+        for j in range(1, 14):
+            t = j / 14
+            mesh.beam(screen(t, 0.018, 0.208), screen(t, 1, 0.208), 0.149, STEEL, key)
+            mesh.beam(screen(t, 1, 0), screen(t, 1, 2.96), 0.083, ALLOY, key)
+        mesh.beam(screen(0, 1, 2.92), screen(1, 1, 2.92), 0.296, WHITE, key)
+
+    pitch(a, first, d)
+    pitch(c, second, b)
+    g = Frame(q.centroid.x, q.centroid.y, front(first, d, key).a, key)
+    plant(g.outline([(-8, -3), (8, -3), (8, 3), (-8, 3)]), top, 1.39, key)
 
 
 def lumina(p):
@@ -450,8 +458,8 @@ def perspective(p):
     key = 61725
     base, top = 12.14, 61.74
     podium(p, key, 4.53, "100", (-1, 0), BRICK, True)
-    prism(p, 4.53, base, BRICK, key, LEAD)
-    prism(p, base, top, GLASS, key, LEAD)
+    envelope(p, 4.53, base, BRICK, key)
+    envelope(p, base, top, GLASS, key)
     for f, w in edges(p, key):
         if w < 1.9:
             continue
@@ -662,6 +670,15 @@ def casson(p, key, top, floors, name):
             elif four:
                 cap(f, 0, z, w, 0.31, 0.243, METAL)
         f.b(0, 0.182, top - 0.612, w + 0.426, 1.94, 0.612, stone)
+    if small:
+        # Keep the plant on the wider southern part of the irregular plan.
+        g = Frame(
+            -2203.92,
+            -622.32,
+            front((-2196.87, -635.17), (-2184.47, -579.05), key).a,
+            key,
+        )
+        attic = g.outline([(-13, -7), (13, -7), (13, 7), (-13, 7)])
     plant(attic, top - 0.64, 0.491, key)
 
 
@@ -702,7 +719,7 @@ def southbank(parcels):
         (FOUR, 61730, 100, 28, "4 CASSON SQUARE"),
         (SEVEN, 61732, 50, 13, "SEVEN"),
     ]:
-        casson(parcels[k], key, z, n, label)
+        casson(parcels[k].simplify(0.032), key, z, n, label)
 
 
 def draper(p):
@@ -870,7 +887,7 @@ def square(f, length, depth):
         f.flat(0, s * (depth / 2 - 0.27), 0.136, length, 0.104, 110)
         f.flat(0, s * (depth / 2 - 0.22), 0.138, length, 0.018, 227)
     for s in [-1, 1]:
-        g = f.at(length * 0.306 * s, depth * 0.289)
+        g = f.at(length * (0.151 if length > 30 else 0.306) * s, depth * 0.289)
         g.b(0, 0, 0.142, 2.782, 0.703, 0.291, 173)
         for j in range(6):
             g.b(0, (j - 2.5) * 0.128, 0.44, 3.066, 0.104, 0.098, 208)
@@ -880,7 +897,6 @@ def square(f, length, depth):
 
 def yards():
     from camden import street_tree
-    from fulham import Frame
 
     # Slots between the Castle Centre and St Gabriel Walk, then low planting
     # clear of the entrances between the new buildings behind the Shell tower.
@@ -943,7 +959,7 @@ CAMERAS = [
     ("St Gabriel Walk", (-1203.0, -1791.0, 1.94), (-1193.0, -1836.0, 10.0), 58),
     ("Draper House", (-1142.0, -2064.0, 81.0), (-1089.0, -1906.0, 55.0), 47),
     ("Lumina House", (-1157.0, -1646.0, 44.0), (-1080.0, -1753.0, 45.0), 57),
-    ("Two Fifty One", (-1108.0, -1536.0, 144.0), (-1057.0, -1439.0, 109.0), 32),
+    ("Two Fifty One", (-1199.0, -1513.0, 119.0), (-1059.0, -1433.0, 106.0), 29),
     ("Southwark Bridge Road", (-1046.0, -1483.0, 2.0), (-1061.0, -1460.0, 10.0), 56),
     ("Conquest Tower", (-1486.0, -1116.0, 67.0), (-1373.0, -1170.0, 47.0), 47),
     (
