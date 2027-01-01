@@ -38,9 +38,10 @@ key = (t >> 8) & 65535
 mat = t & 255
 assert not np.isin(key, np.arange(61720, 61736)).any()
 assert ((mat[(key >= 62700) & (key < 62957)]) == 235).all()
-for m in range(248, 252):
+assert (mat < 248).all()  # 248–255 belong to Fitzrovia and the Strand.
+for m in range(167, 171):
     assert (mat == m).sum() > 1000
-assert ((mat >= 248) & (key < 61800)).sum() == 0
+assert ((mat >= 167) & (mat <= 170) & (key < 61800)).sum() == 0
 assert set(key[(62100 <= key) & (key < 62400)]) == set(range(62100, 62344))
 assert np.sum((mat == 235) & (key >= 62700)) > 20000
 print(len(p), "new triangles in the study area, no duplicates or degenerate faces")
@@ -76,7 +77,7 @@ def check(tag, pts, idx):
     sel = (tag >> 8) & 65535
     m = tag & 255
     hit = ((sel >= 62700) & (sel < 62957) & (m == 235)) | (
-        (sel >= 61800) & (sel < 63000) & (m >= 248) & (m <= 251)
+        (sel >= 61800) & (sel < 63000) & (m >= 167) & (m <= 170)
     )
     if hit.any():
         r = pts[idx[hit], :2]

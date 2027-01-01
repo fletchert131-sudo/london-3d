@@ -13,7 +13,8 @@ from fulham import Frame
 from merchants import arch, basket, door, front, light, pane
 from mesh import poly, prism, shaft, tri
 
-STOCK, BROWN, RED, BUFF = 248, 249, 250, 251
+# Local finishes are gated by position and the study keys in Bank.metal.
+STOCK, BROWN, RED, BUFF = 167, 168, 169, 170
 STONE, TRIM, SHADOW, BRICK, LEAD = 171, 172, 173, 174, 175
 WHITE, IRON, BLACK, SLATE, STEEL = 222, 204, 205, 228, 229
 SASH, GLASS, SHOP = 235, 207, 231
@@ -1156,5 +1157,5 @@ def works(f, w, h):
             shaft(*f.p(u + 0.22, -0.384, 0.104), h - 0.285, 0.069, IRON, f.k, 7)
             for k in range(5):
                 f.b(u + 0.22, -0.298, 0.75 + k * 3.336, 0.175, 0.232, 0.089, 204)
-        upright(f, u, 0.103, 0.314, 0.309, h - 0.154, 249)
+        upright(f, u, 0.103, 0.314, 0.309, h - 0.154, BROWN)
         cap(f, u, 0.076, 0.443, 0.341, 0.889, 173)
