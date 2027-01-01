@@ -101,6 +101,7 @@ GROUPS = [
     "quaypark",
     "carmelite",
     "school",
+    "merchants",
 ]
 BATCH = 1900000
 

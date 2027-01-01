@@ -40,13 +40,14 @@ glyphs = {
     "7": "006028",
     "8": "105061635414030110 1405071858676554",
     "9": "0718586761501001031464",
+    "'": "3012",
     ".": "3435",
     " ": "",
 }
 
 
 def letters(f, name, x, y, z, w, h, material, road=False, weight=0.09, serif=False):
-    widths = [0.46 if ch in "I1." else 0.57 if ch == " " else 1 for ch in name]
+    widths = [0.46 if ch in "I1.'" else 0.57 if ch == " " else 1 for ch in name]
     step = w / (sum(widths) + 0.24 * (len(name) - 1))
     origin = -w * 0.5
     for ch, ww in zip(name, widths):

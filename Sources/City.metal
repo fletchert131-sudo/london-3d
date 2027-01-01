@@ -50,6 +50,9 @@ struct Day {
     float3 sun, beam, fill, sky, horizon;
     float dusk, night;
 };
+// Specialise at pipeline creation. Metal can omit the other path entirely,
+// including the four-direction ambient loop while the camera is moving.
+constant bool movingView [[function_constant(0)]];
 constant float PI = 3.14159265;
 inline uint mash(uint x) {
     x ^= x >> 16;
@@ -1312,7 +1315,7 @@ inline auto visibleHit(float3 pos, float3 dir, float from, float until, float co
         // part away, while keeping the same coverage for head-on sprays.
         else if (a.a.z<23. && all(abs(a.a.xy-float2(128.,320.))<310.)) {
             float incidence=abs(dot(norm(a,dir),dir));
-            leaf.x*=smoothstep(.025,.235,incidence);
+            leaf.x*=smoothstep(.077,.314,incidence);
         }
         if (leaf.x > limit)
             break;
@@ -1379,7 +1382,7 @@ inline float3 bounce(float3 p, float3 d, World world, FaceTable faces, thread co
 }
 
 inline float3 city(float3 eye, float3 d, World world, FaceTable faces, thread const Day &l, float cone,
-                   thread float &t, int motionPhase, device const Shop *windows, device const CourseField &courses,
+                   thread float &t, device const Shop *windows, device const CourseField &courses,
                    texture2d_array<float> displays, texture2d<float> aggregate, texture3d<float> streetLight, float4 jitter) {
     auto hit = visibleHit(eye, d, .085, 23500., cone, world, faces, l);
     t = hit.type == intersection_type::none ? 26000. : hit.distance;
@@ -1513,7 +1516,7 @@ inline float3 city(float3 eye, float3 d, World world, FaceTable faces, thread co
         // Coverage builds in the normal image history. No additional rays.
         float3 source=l.sun;
         float border=max(abs(p.x-128.),abs(p.y-320.));
-        if (motionPhase==0 && border<320. && p.z<23. && t<245.) {
+        if (!movingView && border<320. && p.z<23. && t<245.) {
             float spin=.057*fract(52.982*fract(dot(jitter.xy,float2(.06711056,.00583715))));
             float angle=2.*PI*fract(spin+jitter.z);
             float2 penumbra=sqrt(fract(jitter.w+.029))*float2(cos(angle),sin(angle));
@@ -1523,7 +1526,7 @@ inline float3 city(float3 eye, float3 d, World world, FaceTable faces, thread co
             source=normalize(source+.00464*blend*(penumbra.x*tangent+penumbra.y*cross(l.sun,tangent)));
         }
         float lampVis;
-        if (motionPhase!=0 && m==41 && border<310. && p.z<23.) {
+        if (movingView && m==41 && border<310. && p.z<23.) {
             // On a moving leaf use one shadow test and treat the first
             // neighbouring spray as a translucent occluder.
             intersector<triangle_data> probe;
@@ -1543,10 +1546,10 @@ inline float3 city(float3 eye, float3 d, World world, FaceTable faces, thread co
     float ao = .75 + .25 * smoothstep(0., 11., p.z);
     float3 bounceLight = 0.;
     float skyVis = 1.;
-    // A shiny surface gets its scene detail from the reflected ray.
-    // While turning, approximate its weaker diffuse term from orientation.
-    // At a cut there is no history to reconstruct the four ambient phases.
-    if (motionPhase != 0 && (motionPhase < 0 || f.glass > .16 || (m>=42 && m<=49))) {
+    // Retain primary rays, glass reflections and sunlight in motion. Reuse
+    // the baked sky below and estimate diffuse visibility from orientation.
+    // The four-direction contact pass runs at rest and in every photograph.
+    if (movingView) {
         float elevation=saturate(p.z*.061);
         float ambient=.672+.158*N.z+.128*elevation;
         ao*=ambient;
@@ -1561,11 +1564,7 @@ inline float3 city(float3 eye, float3 d, World world, FaceTable faces, thread co
         proximity.assume_geometry_type(geometry_type::triangle);
         float visibility = 0.;
         float contact = 0.;
-        // Share ambient directions between four consecutive reprojected
-        // frames. Full lighting remains in place for stills and photographs.
-        int stride = motionPhase == 0 ? 1 : 4;
-        int firstRay = max(0, motionPhase - 1);
-        for (int j = firstRay; j < 4; j += stride) {
+        for (int j = 0; j < 4; j++) {
             float a = 1.57 * float(j) + .329;
             float3 dir = normalize(N * .79 + axis * cos(a) + side * sin(a));
             // Fixed directions resolve the contact beneath a sill, but tracing
@@ -1586,7 +1585,7 @@ inline float3 city(float3 eye, float3 d, World world, FaceTable faces, thread co
                 float3 nearby = o + dir * obstacle.distance;
                 float3 warm = float3(.174, .134, .10) * (.43 + .57 * saturate(fn.z));
                 if (l.dusk < .5 && dot(fn, l.sun) > 0.) {
-                    float unblocked = motionPhase != 0 ? .42 : (shade(world, nearby + fn * .025, l.sun, 370.) ? .052 : 1.);
+                    float unblocked = shade(world, nearby + fn * .025, l.sun, 370.) ? .052 : 1.;
                     bounceLight += warm * unblocked * l.beam * max(0., dot(fn, l.sun));
                 } else if (l.dusk > .5 && nearby.z < 26.) {
                     float3 source = practical(nearby, fn, float3(.272), l);
@@ -1594,9 +1593,6 @@ inline float3 city(float3 eye, float3 d, World world, FaceTable faces, thread co
                 }
             }
         }
-        visibility *= float(stride);
-        contact *= float(stride);
-        bounceLight *= float(stride);
         if (home) {
             // Estimate the wider street as a diffuse source. Ground bounce
             // falls with height as more of the sky becomes visible.
@@ -1671,8 +1667,12 @@ inline float3 city(float3 eye, float3 d, World world, FaceTable faces, thread co
             uv+=.058*float2(noise(p.yz*8.41),noise(p.xz*7.19));
             float plate=.67*noise(uv*6.74)+.33*noise(p.yz*float2(9.,5.5))+
                         .27*noise(uv*18.)+.143*noise(uv*47.)-.035;
-            float3 bark=mix(float3(.083,.077,.058),float3(.239,.224,.173),smoothstep(.43,.49,plate));
-            bark=mix(bark,float3(.40,.371,.296),smoothstep(.72,.78,plate));
+            float3 bark=mix(float3(.070,.055,.035),float3(.192,.167,.114),smoothstep(.43,.49,plate));
+            bark=mix(bark,float3(.366,.337,.236),smoothstep(.72,.78,plate));
+            // Narrow vertical splits run through the darker, older plates.
+            float grain=noise(uv*float2(89.,13.));
+            float furrow=(1.-smoothstep(.18,.36,grain))*(1.-smoothstep(.4,.69,plate));
+            bark*=(.84+.25*grain-.29*furrow)*(1.-.23*smoothstep(2.,5.,p.z));
             float fade=1.-smoothstep(.013,.13,fp);
             f.albedo=mix(f.albedo,bark*(.66+.34*smoothstep(.09,1.16,p.z)),weight*fade*.81);
             openness+=weight*.23;
@@ -1767,7 +1767,7 @@ inline float3 city(float3 eye, float3 d, World world, FaceTable faces, thread co
         c += float3(.195, .112, .047) * v * v * (.46 + .45 * noise(p.xy * 2.6)) * pow(1. - nv, 2.);
     }
     // Keep reflected architecture in windows and skip only weak rough specular while turning.
-    if (f.glass > (motionPhase == 0 ? .015 : .066)) {
+    if (f.glass > (!movingView ? .015 : .066)) {
         float3 n = N;
         if(m==2 && (id==59201u || id==52800u)) {
             float2 flow = p.xy * float2(1.36,5.2) + noise(p.xy*.34);
@@ -1934,18 +1934,12 @@ kernel void traceCity(constant Frame &f [[buffer(0)]], device const uint *pack [
                        reinterpret_cast<device const uchar *>(levels + 2), levels[0], levels[1]};
     Day sun = lighting(f.options.z, env, relief, lamps, leaves, glow, planes, crowns);
     float t;
-    bool mesh = f.jitter.z > .5;
+    bool mesh = !movingView && f.jitter.z > .5;
     float cone = 2. * eye.up.w / size.y;
     float3 c;
     if (mesh) c = inspectMesh(eye.eye.xyz, D, world, faces, sun, cone, t);
     else {
-        // Offset neighbours by one phase to avoid a whole-frame brightness pulse.
-        int pattern = int(f.jitter.w);
-        // Amortise the four ambient directions over a 2x2 neighbourhood.
-        // Phase zero restores all directions per pixel on the first still frame.
-        int phase = pattern == 0 ? 0 : 1 + ((pattern - 1 + int(at.x & 1u)*2 + int(at.y & 1u)) & 3);
-        if (pattern!=0 && f.options.w==0.) phase=-1;
-        c = city(eye.eye.xyz, D, world, faces, sun, cone, t, phase, windows, courses, displays, aggregate, streetLight, float4(float2(at),f.jitter.xy));
+        c = city(eye.eye.xyz, D, world, faces, sun, cone, t, windows, courses, displays, aggregate, streetLight, float4(float2(at),f.jitter.xy));
     }
     if (!mesh && sun.dusk > .5)
         c += redLights(eye.eye.xyz, D, t);

@@ -993,7 +993,7 @@ struct MotionBudget {
 final class Renderer {
     let device: MTLDevice
     let queue: MTLCommandQueue
-    let trace, present, reduceLights, blurLights: MTLComputePipelineState
+    let trace, inFlight, present, reduceLights, blurLights: MTLComputePipelineState
     let relief, lamps, glow: MTLTexture
     let foliage, planes, streetLight, displays, aggregate: MTLTexture
     let crowns: MTLBuffer
@@ -1191,7 +1191,15 @@ final class Renderer {
         blit.generateMipmaps(for: displays)
         blit.endEncoding()
         mips.commit()
-        trace = try d.makeComputePipelineState(function: lib.makeFunction(name: "traceCity")!)
+        func pipeline(moving: Bool) throws -> MTLComputePipelineState {
+            var flag = moving
+            let constants = MTLFunctionConstantValues()
+            constants.setConstantValue(&flag, type: .bool, index: 0)
+            let kernel = try lib.makeFunction(name: "traceCity", constantValues: constants)
+            return try d.makeComputePipelineState(function: kernel)
+        }
+        trace = try pipeline(moving: false)
+        inFlight = try pipeline(moving: true)
         present = try d.makeComputePipelineState(function: lib.makeFunction(name: "develop")!)
         reduceLights = try d.makeComputePipelineState(function: lib.makeFunction(name: "gatherLights")!)
         blurLights = try d.makeComputePipelineState(function: lib.makeFunction(name: "softenLights")!)
@@ -1336,14 +1344,14 @@ final class Renderer {
             now: now, last: prev,
             options: Q(Float(w), Float(h), light, (reset || motion > 50) ? 0 : (motion < 0.0005 ? 0.935 : 0.72)),
             jitter: Q(Float(n) * 0.754877666, Float(n) * 0.56984029, showMesh ? 1 : -historyWeight,
-                      moving && motionScale < 1 ? Float(1 + (n & 3)) : 0))
+                      0))
         let cb = queue.makeCommandBuffer()!
         let enc = cb.makeComputeCommandEncoder()!
         func dispatch(_ ps: MTLComputePipelineState, _ x: Int, _ y: Int) {
             enc.setComputePipelineState(ps)
             enc.dispatchThreads(
                 MTLSize(width: x, height: y, depth: 1),
-                threadsPerThreadgroup: MTLSize(width: ps === trace ? 8 : 16, height: 8, depth: 1))
+                threadsPerThreadgroup: MTLSize(width: (ps === trace || ps === inFlight) ? 8 : 16, height: 8, depth: 1))
         }
         enc.setBytes(&u, length: MemoryLayout<Frame>.stride, index: 0)
         enc.setBuffer(faces, offset: 0, index: 1)
@@ -1363,7 +1371,7 @@ final class Renderer {
         enc.setBuffer(storeys, offset: 0, index: 5)
         enc.setTexture(history[frame & 1], index: 0)
         enc.setTexture(history[(frame + 1) & 1], index: 1)
-        dispatch(trace, w, h)
+        dispatch(moving && motionScale < 1 ? inFlight : trace, w, h)
         enc.setTexture(history[(frame + 1) & 1], index: 0)
         if light >= 2 {
             let x = radiance[0].width

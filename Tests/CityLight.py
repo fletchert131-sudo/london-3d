@@ -72,3 +72,30 @@ triangles[edit] = new[ids[edit]]
 areas = np.linalg.norm(np.cross(triangles[:,1]-triangles[:,0],triangles[:,2]-triangles[:,0]),axis=1)
 assert np.min(areas) > 1e-5
 print(len(active), "crowns,",len(vid),"single-use tips,",local.sum(),"sprays,", (box&~local).sum(),"rooftop sprays excluded")
+
+# Check the shipped positions, including reused tree IDs. A single exposed
+# edge of an old leaf carrier must be at most the terminal twig radius
+# from the corresponding tip in the replacement timber.
+member = d / "Outer/merchants-00.bin"
+_, nv, nf, _ = np.fromfile(member, "<u4", count=4).tolist()
+stem = np.memmap(member, "<f4", "r", offset=16, shape=(nv, 3))
+index = np.memmap(member, "<u4", "r", offset=16+nv*12, shape=(nf, 3))
+mat = np.memmap(member, "<u4", "r", offset=16+nv*12+nf*12, shape=(nf,))
+wood = (mat & 255) == 69
+wood_ids = (mat[wood] >> 8) & 65535
+assert np.array_equal(np.unique(wood_ids), active)
+order = np.argsort(wood_ids)
+caps = index[wood][:, 2]
+tree_keys = wood_ids[order]
+anchors = ((tags[f[local]] >> 8) & 65535) // 48
+worst = 0.0
+for tree in active:
+    first, last = np.searchsorted(tree_keys, (tree, tree+1))
+    # Caps end with a centre vertex. Limit the search to that vertex.
+    tips = np.unique(stem[caps[order[first:last]]], axis=0)
+    bases = np.unique(a[local][anchors == tree], axis=0)
+    for part in np.array_split(bases, 4):
+        q = part[:, None, :] - tips
+        worst = max(worst, np.einsum("ijk,ijk->ij", q, q).min(axis=1).max()**.5)
+print("Largest gap from a spray base to the timber",round(worst*1000,3),"mm")
+assert worst < .005

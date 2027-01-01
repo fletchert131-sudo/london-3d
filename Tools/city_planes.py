@@ -106,12 +106,12 @@ def atlas():
         # Branches finish in a rounded, asymmetric cluster. The triangle is
         # just a carrier. Keep its straight sides and cut end out of the shape.
         lean = (65,-44,-69,48)[slot]
-        trunk=[(512,6)]
+        trunk=[(512,0)]
         for j in range(1,19):
             trunk.append((512+int((lean+57*sin(.37*j+slot))*j/18),37+j*49))
         wood=(255,32,15,99)
         for j,(a,b) in enumerate(zip(trunk,trunk[1:])):
-            draw.line([a,b],fill=wood,width=max(2,10-j//2))
+            draw.line([a,b],fill=wood,width=max(3,12-j//2))
         for j in range(2,18):
             side=(-1)**j
             origin=trunk[j]
@@ -122,7 +122,7 @@ def atlas():
             for n in range(1,12):
                 f=n/11
                 q=(origin[0]+side*spread*f,origin[1]+(1.8+angle0)*spread*f*(.39-.30*f))
-                draw.line([prev,q],fill=wood,width=max(1,5-n//2))
+                draw.line([prev,q],fill=wood,width=max(2,6-n//2))
                 prev=q
                 if n<2 and j<6: continue
                 for k in (-1,1):

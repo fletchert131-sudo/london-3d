@@ -359,6 +359,18 @@ import simd
         corridor("Thirleby Road",V(-3800.51,-1449.79,2),V(-3796.15,-1467.49,2),[-3.74,-1.56,0,1.56,3.74])
         corridor("City Hall covered service drive",V(-3685.3,-1357.01,2),V(-3659.98,-1352.02,2),[-0.85,0,0.85])
         corridor("Bayswater service drive",V(-6692.71,120.04,2),V(-6687.72,100.36,2),[0])
+        // Check the mapped pavement and both openings at two eye heights.
+        // A plane stands on the line between the courtyard survey points.
+        for z in [Float(1.80), 2] {
+            let offsets:[Float] = [-0.38, 0, 0.38]
+            // The two bollards flank a narrower approach at the lower height.
+            corridor("Bulls Head Passage",V(-3.409,294.109,z),V(14.49,286.887,z),z < 2 ? [-0.30,0,0.30] : offsets)
+            corridor("Fenchurch arch",V(375.96,273.99,z),V(379.77,267.46,z),offsets)
+            corridor("Gracechurch shops",V(2.51,304.61,z),V(11.73,328.14,z),offsets)
+            corridor("Fenchurch approach",V(374.86,275.66,z),V(375.96,273.99,z),offsets)
+            corridor("Around the plane",V(379.77,267.46,z),V(383.82,263.41,z),offsets)
+            corridor("Into the courtyard",V(383.82,263.41,z),V(385.44,257.01,z),offsets)
+        }
         let lines:[(String,[V])] = [
             ("Leadenhall Market", [V(3.1,334.38,2.21),V(15.49,331.19,2),V(70.05,317.18,2),V(78.95,314.61,2),V(89.16,308.11,2),V(99.71,302.37,2)]),
             ("Market crossing", [V(63.17,290.26,2),V(70.05,317.18,2),V(72.15,326.16,2),V(73.65,331.63,2)]),

@@ -58,7 +58,7 @@ def foliage():
     (root / "Model" / "leaves.bin").write_bytes(canvas.tobytes())
 
 
-def plane(x, y, j, growth=1):
+def plane(x, y, j, growth=1, scaffold=None):
     rng = random.Random(9912 + j)
     h = rng.uniform(6.5, 12.1) * growth
     r = h * rng.uniform(0.231, 0.345) * (1.23 if growth > 1 else 1)
@@ -81,16 +81,23 @@ def plane(x, y, j, growth=1):
 
     fork = (x + rng.uniform(-0.18, 0.18), y + rng.uniform(-0.18, 0.18), h * 0.334)
     thick = 0.018 * h
-    shell(ring(x, y, 0.015, thick * 1.46, 8), ring(*fork, thick * 0.74, 8), 69, j)
-    if near:
-        box(x, y, 0.055, 1.14, 1.14, 0.037, 74, j)
+    # Replay the exact random stream to recover the anchors on an existing
+    # crown without changing the order or IDs of the packed leaf triangles.
+    if scaffold:
+        scaffold.stem(x, y, fork, thick)
+    else:
+        shell(ring(x, y, 0.015, thick * 1.46, 8), ring(*fork, thick * 0.74, 8), 69, j)
+        if near:
+            box(x, y, 0.055, 1.14, 1.14, 0.037, 74, j)
     n = 9 if near else 7
     for k in range(n):
         theta = 2.39996 * k + j
         base = shoot(fork, theta, r * 0.25, rng.uniform(0.36, 1.17))
         reach = r * rng.uniform(0.35, 0.72) * (1.0 - 0.55 * k / n)
         end = shoot(fork, theta, reach, h * (0.212 + 0.301 * k / n))
-        if near:
+        if scaffold:
+            scaffold.limb(fork, base, end, thick)
+        elif near:
             beam(fork, base, thick * 0.89, 69, j)
             beam(base, end, thick * 0.58, 69, j)
         else:
@@ -99,12 +106,16 @@ def plane(x, y, j, growth=1):
         for b in range(branches):
             phi = theta + b * 2.399
             tip = shoot(end, phi, r * rng.uniform(0.17, 0.362), r * rng.uniform(0.008, 0.404))
-            if near:
+            if scaffold:
+                scaffold.shoot(end, tip, thick)
+            elif near:
                 beam(end, tip, thick * 0.24, 69, j)
             close = math.dist((x, y), (289, 503)) < 72 or math.dist((x, y), (66, 144)) < 69
             if close:
                 for j0 in range(4):
                     mid = shoot(tip, phi + j0 * 1.57, r * 0.218, r * rng.uniform(-0.18, 0.243))
+                    if scaffold:
+                        continue
                     for axis in (0, 1):
 
                         def shift(pt, v, axis=axis):
@@ -134,4 +145,8 @@ def plane(x, y, j, growth=1):
                 def edge(sign, w=w, centre=centre, side=side):
                     return tuple(q + w * v * sign for q, v in zip(centre, side))
 
+                if scaffold:
+                    if s > 1 and close:
+                        scaffold.spur(tip, start, s)
+                    continue
                 tri(start, edge(-1), edge(1), 41, (j * 48 + (k * 3 + b * 5 + s) % 48))
