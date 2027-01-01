@@ -1,0 +1,109 @@
+"""Read the actual packed model. Check preserved landmarks and the Borough additions."""
+
+import hashlib
+import json
+from pathlib import Path
+
+import numpy as np
+import shapely as sh
+
+root = Path(__file__).resolve().parents[1]
+model = root / "Model"
+pack = model / "Outer" / "heightstudy-00.bin"
+data = np.fromfile(pack, "<u4")
+v, n = map(int, data[1:3])
+xyz = data[4 : 4 + 3 * v].view("<f4").reshape(-1, 3)
+ix = data[4 + 3 * v : -n].reshape(-1, 3)
+t = data[-n:]
+assert ix.max() < v and len(ix) == n
+# Hash only the prior triangle positions, order, solid flags and materials.
+# Vertex numbers themselves may change during de-duplication.
+prior = 336559
+assert (
+    hashlib.sha256(xyz[ix[:prior]].tobytes() + t[:prior].tobytes()).hexdigest()
+    == "f98b781337ea8d23d8c9c0dc815ec1dce60f6cd62b3ed3b66e9ea602b2add75b"
+)
+ix = ix[prior:]
+t = t[prior:]
+print(prior, "original faces unchanged including Two Fifty One")
+assert len(np.unique(np.sort(ix, axis=1), axis=0)) == len(t)
+p = xyz[ix]
+assert np.isfinite(p).all()
+assert np.all(p.min(axis=(0, 1)) > [-1070, -1700, -0.002])
+assert np.all(p.max(axis=(0, 1)) < [-140, -720, 39])
+assert (
+    np.linalg.norm(np.cross(p[:, 1] - p[:, 0], p[:, 2] - p[:, 0]), axis=1) > 1e-5
+).all()
+key = (t >> 8) & 65535
+mat = t & 255
+assert not np.isin(key, np.arange(61720, 61736)).any()
+assert ((mat[(key >= 62700) & (key < 62957)]) == 235).all()
+for m in range(248, 252):
+    assert (mat == m).sum() > 1000
+assert ((mat >= 248) & (key < 61800)).sum() == 0
+assert set(key[(62100 <= key) & (key < 62400)]) == set(range(62100, 62344))
+assert np.sum((mat == 235) & (key >= 62700)) > 20000
+print(len(p), "new triangles in the study area, no duplicates or degenerate faces")
+# The court is already a separate bespoke model. Neither a replacement
+# shell nor added streets belong inside its outer ring, including the wells.
+assert (
+    hashlib.sha256((model / "Outer/sessions-00.bin").read_bytes()).hexdigest()
+    == "d0d46ea4c95b16f9c7f012ec8db4b5d480e1b2dfb94fd71c1c8c0465b68bc1c4"
+)
+rings = json.loads((model / "borough-depth.json").read_bytes())["court"]
+court = sh.Polygon(rings[0]).buffer(-0.08)
+lo, hi = p[:, :, :2].min(1), p[:, :, :2].max(1)
+sel = (lo < [-790, -1250]).all(1) & (hi > [-927, -1356]).all(1)
+assert not sh.intersects(court, sh.convex_hull(sh.polygons(p[sel, :, :2]))).any()
+print("Original Sessions House retained without any new triangles inside the footprint")
+for k in [62135, 62140, 62156, 62170, 62171, 62211]:
+    subset = key == k
+    assert p[subset, :, 2].max() > 10 and p[subset, :, 2].min() < 0.3
+    assert sum(subset) > 1200 and np.unique(mat[subset]).size >= 7
+print(
+    "Works, chapel, Collinson Court, The Ship, David Bomberg House and police station verified"
+)
+for k in (62025, 62026):
+    assert (key == k).sum() > 300
+assert (key == 62027).sum() > 600
+for m in (107, 108, 129, 110):
+    assert ((key == 61801) & (mat == m)).sum() > 120
+print("Two games courts, site perimeter, street markings and gratings verified")
+
+
+# No change to unrelated materials sharing a key in a different tile.
+def check(tag, pts, idx):
+    sel = (tag >> 8) & 65535
+    m = tag & 255
+    hit = ((sel >= 62700) & (sel < 62957) & (m == 235)) | (
+        (sel >= 61800) & (sel < 63000) & (m >= 248) & (m <= 251)
+    )
+    if hit.any():
+        r = pts[idx[hit], :2]
+        assert not (
+            (r.max(1) > [-1150, -1700]).all(1) & (r.min(1) < [-140, -720]).all(1)
+        ).any()
+
+
+for f, _, _ in json.loads((model / "Outer/index.json").read_bytes()):
+    arr = np.memmap(model / "Outer" / f, dtype="<u4", mode="r")
+    nv, nf = map(int, arr[1:3])
+    last = prior if f == pack.name else nf
+    check(
+        arr[-nf:][:last],
+        arr[4 : 4 + nv * 3].view("<f4").reshape(-1, 3),
+        arr[4 + nv * 3 : -nf].reshape(-1, 3)[:last],
+    )
+check(
+    np.fromfile(model / "city.tags.bin", "<u4"),
+    np.concatenate(
+        [
+            np.fromfile(model / f"city{f}.bin", "<f4", offset=16 if not f else 0)
+            for f in ("", ".xyz", ".end")
+        ]
+    ).reshape(-1, 3),
+    np.concatenate(
+        [np.fromfile(model / f"city.{f}.bin", "<u4") for f in ("faces", "more", "last")]
+    ).reshape(-1, 3),
+)
+print("Neither local shader applies to an earlier face in the packed city")

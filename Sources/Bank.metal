@@ -205,7 +205,28 @@ inline Finish fitzroviaFinish(float3 p, float3 n, float3 d, int m, uint id, floa
 // Materials 104–247 correspond to bank_forms.py, mansion.py, poultry.py, ned.py, wren.py cheapside.py and press.py. Stone and metal
 // use real turns for the principal highlights. Fade the finer detail over distance.
 inline Finish bankSurface(float3 p, float3 n, float3 d, int m, uint id, float fp, thread const Day &l) {
-    if (m>=248) return fitzroviaFinish(p,n,d,m,id,fp,l);
+    if (m>=248) {
+        // Stock, soot-darkened stock, red dressings and buff engineering brick.
+        // Filter the bed and vertical joints independently of the larger rain stains.
+        if (m<=251 && id>=61800u && id<63000u && p.x> -1150. && p.x< -140. && p.y> -1700. && p.y< -720.) {
+            float2 st=abs(n.z)<.96 ? float2(dot(p.xy,normalize(float2(n.y,-n.x))),p.z) : p.xy;
+            float fine=1.-smoothstep(.025,.145,fp);
+            float2 unit=st/float2(.225,.076);
+            unit.x+=.5*fmod(floor(unit.y),2.);
+            float3 clay=m==248 ? float3(.352,.263,.171) : m==249 ? float3(.201,.15,.102) :
+                        m==250 ? float3(.255,.079,.041) : float3(.566,.461,.312);
+            float patch=noise(st*float2(.493,.283));
+            float wash=noise(st*float2(2.15,.152));
+            float age=.66+.23*patch+.21*wash+.17*rand(id);
+            float variation=hash(floor(unit),id);
+            float bed=max(gridLine(unit.y,.058,fp*8.5),gridLine(unit.x,.021,fp*3.));
+            float3 brick=clay*age*(1.+.61*(variation-.5)*fine);
+            float3 mortar=float3(.48,.427,.359)*(.79+.18*wash);
+            float3 surface=mix(brick,mortar,.52*mix(.15,bed,fine));
+            return Finish{surface*(.82+.18*smoothstep(.1,1.6,p.z)),surface*.024*l.dusk,.019,.76};
+        }
+        return fitzroviaFinish(p,n,d,m,id,fp,l);
+    }
     // Deep green ceramic on the Legacy wings and the reception desk.
     // Keep the narrower, warmer Fitzrovia pub tiles local to those streets.
     if (m==213 && id>=60451u && id<=60465u) {
@@ -423,6 +444,12 @@ inline Finish bankSurface(float3 p, float3 n, float3 d, int m, uint id, float fp
             }
             a.albedo=float3(.065,.043,.033)*(lum+.27);
             a.emission=tint*lum*max(.018,light)*(m==231 ? .293+.39*l.dusk : .113+.48*l.dusk);
+            if (m==235 && id>=62700u && id<62957u && p.x> -1150. && p.x< -140. && p.y> -1700. && p.y< -720.) {
+                float occupied=smoothstep(.39,.78,rand(id));
+                float shade=rand(id+231u);
+                a.albedo=mix(float3(.032,.047,.058),float3(.14,.126,.107),shade);
+                a.emission*=mix(.054,1.33,occupied)*mix(float3(1.),float3(.62,.85,1.38),shade);
+            }
             a.glass = m==231 ? .163 : .241;
             a.rough = .093;
         } else if (m == 232) {

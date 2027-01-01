@@ -1,5 +1,7 @@
 # Hyde Park, Paddington and Victoria
 
+[The background from Two Fifty One](BoroughDepth.md) covers the ordinary buildings either side of the junction and the roofscape towards the Shard.
+
 [Elephant and Castle to Waterloo](Elephant.md) follows the high rises from Walworth Road to the South Bank and the low buildings on St Gabriel Walk.
 
 [Camden Town to the Lock](Camden.md) covers the station, bank, pub, market, shops and railway crossing.

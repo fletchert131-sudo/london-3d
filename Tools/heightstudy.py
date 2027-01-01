@@ -866,3 +866,5 @@ def run():
     arena(p[ARENA])
     import elephant
     elephant.run()
+    import borough_depth
+    borough_depth.run()
