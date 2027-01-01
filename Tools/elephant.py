@@ -154,7 +154,7 @@ def podium(p, key, h, label, side, stone=STONE, shops=False):
                 b - 0.32,
                 h - 0.95,
                 INK,
-                SHOP if shops and not entry else GLASS,
+                SHOP if shops and not entry and (i + j // 2 + key) % 3 == 0 else GLASS,
                 3 if b > 3 else 2,
                 1,
             )
@@ -186,6 +186,19 @@ def podium(p, key, h, label, side, stone=STONE, shops=False):
                 for v in bays(b - 0.3, 6):
                     g.flat(v, -0.86, 3.254, 0.122, 0.116, LAMP)
             elif shops:
+                # Change tenants by pairs of bays. A clear upper transom and
+                # different sill treatments keep the window displays local.
+                if (i + j // 2 + key) % 3 == 1:
+                    for u in bays(b - 0.46, 5):
+                        g.wall(u, -0.084, 0.352, 0.046, 2.574, BRASS)
+                    g.wall(0, -0.105, 0.368, b - 0.421, 0.654, STEEL)
+                    g.wall(0, -0.107, 1.024, b - 0.416, 0.061, ALLOY)
+                elif (i + j // 2 + key) % 3 == 2:
+                    for z in [0.918, 1.513]:
+                        for u in bays(b - 0.53, 9):
+                            g.wall(u, -0.117, z, 0.124, 0.046, ALLOY)
+                    g.wall(0, -0.115, 0.324, b - 0.39, 0.17, BRASS)
+                cap(g, 0, 3.612, b - 0.323, 0.139, 0.12, STEEL)
                 g.b(0, -0.134, 3.07, b - 0.34, 0.18, 0.46, INK)
                 for v in bays(b - 0.8, 4):
                     g.flat(v, -0.172, 3.064, 0.154, 0.071, LAMP)
@@ -808,7 +821,20 @@ def pavilion(p):
         n = round(w / 4.22)
         for i, x in enumerate(bays(w, n)):
             upright(f, x - w / n / 2 + 0.24, 0.042, 0.47, 0.435, 12.86, WHITE)
-            pane(f, x + 0.246, 0.317, w / n - 0.632, 3.16, STEEL, SHOP, 3, 1)
+            pane(
+                f,
+                x + 0.246,
+                0.317,
+                w / n - 0.632,
+                3.16,
+                STEEL,
+                SHOP if i % 5 in (1, 2) else GLASS,
+                3,
+                1,
+            )
+            if i % 5 in (0, 4):
+                f.wall(x + 0.246, -0.126, 0.324, w / n - 0.662, 0.679, STEEL)
+                f.wall(x + 0.246, -0.138, 0.989, w / n - 0.628, 0.06, BRASS)
             for j in range(3):
                 z = 3.801 + j * 2.966
                 f.wall(x + 0.196, -0.121, z, w / n - 0.42, 0.807, BRASS)
@@ -830,7 +856,27 @@ def pavilion(p):
 
 def leisure(p):
     key = 61735
-    prism(p, 0, 16.5, INK, key, LEAD)
+    # The mapped footway runs hard against the north-east corner. Recess
+    # its ground-floor glazing behind the timber upper storeys.
+    lower = inset(p, 0.723)
+    envelope(lower, 0, 4.32, INK, key)
+    prism(p, 4.32, 16.5, INK, key, LEAD)
+    for f, w in edges(lower, key):
+        if w > 15:
+            pane(
+                f,
+                0,
+                0.34,
+                w * 0.777,
+                3.294,
+                INK,
+                GLASS,
+                round(w * 0.777 / 1.28),
+                1,
+                -0.132,
+            )
+            cap(f, 0, 0.239, w * 0.782, 0.204, 0.106, STEEL)
+
     for f, w in edges(p, key):
         if w < 1.6:
             continue
@@ -846,7 +892,7 @@ def leisure(p):
                 208 if i % 9 not in (2, 6) else 173,
             )
         if w > 16:
-            for z in (0.34, 5.47, 10.737):
+            for z in (5.47, 10.737):
                 pane(
                     f,
                     0,
@@ -861,7 +907,8 @@ def leisure(p):
                 )
                 cap(f, 0, z - 0.103, w * 0.782, 0.241, 0.109, STEEL)
         elif 10 < w < 16:
-            pane(f, 0, 0.21, w - 0.352, 9.311, STEEL, GLASS, 8, 3, -0.188)
+            pane(f, 0, 4.32, w - 0.352, 5.201, STEEL, GLASS, 8, 2, -0.188)
+            pane(f, 0, 0.21, w - 1.5, 4.11, STEEL, GLASS, 8, 1, 0.316)
             for j, c in enumerate("CASTLE"):
                 x = (j - 2.5) * 1.313
                 f.sign(
@@ -870,7 +917,7 @@ def leisure(p):
                 f.wall(x, -0.207, 4.007, 1.312, 0.43, [226, 226, 227, 227, 217, 217][j])
     rim(p, 16.5, 0.373, 0.169, STEEL, key)
     f = front((-1211.25, -1857.94), (-1211.83, -1844.42), key)
-    threshold(f.at(0.895, 0), "THE CASTLE CENTRE")
+    threshold(f.at(0.895, 0.361), "THE CASTLE CENTRE")
     f.b(-1.447, 22.24, 16.5, 12.23, 16.11, 1.096, STEEL)
     for x in bays(11, 8):
         f.b(x - 1.447, 22.24, 17.6, 0.926, 15.41, 0.191, ALLOY)
@@ -909,7 +956,7 @@ def yards():
             (-1205.2, -1825.6, 6.21),
             (-1204.5, -1836, 5.52),
             (-1203.9, -1844.7, 5.82),
-            (-2158.3, -636.65, 6.52),
+            (-2158.93, -638.12, 6.52),
             (-2142.7, -642.26, 5.328),
             (-2179.1, -632.7, 6.04),
             (-2167.4, -637, 5.96),
