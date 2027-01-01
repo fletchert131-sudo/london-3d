@@ -1,5 +1,7 @@
 # Hyde Park, Paddington and Victoria
 
+[Two high streets](Broadway.md) records the City and Fulham Broadway pilot, its source photographs, dimensions and remaining approximations.
+
 [Market Streets](Merchants.md) covers the two stone frontages and the pub on Fenchurch Street, Gracechurch Street, Central Avenue and the central London planes.
 
 The [boroughs register](Boroughs.md) covers the wider city, including the sports grounds, Thames crossings and new shopping streets. The [City Atlas register](CityAtlas.md) covers Blackfriars, Battersea, the Oval, Brockwell Lido, residential streets and garden squares.

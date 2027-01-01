@@ -444,6 +444,8 @@ inline Finish bankSurface(float3 p, float3 n, float3 d, int m, uint id, float fp
         } else {
             a.albedo = m==222 ? float3(.849,.806,.692) : m==223 ? float3(.312,.025,.061) :
                        m==224 ? float3(.016,.179,.099) : float3(.737,.024,.021);
+            if (id==61541u && m==224 && p.x < -7600.)
+                a.albedo=float3(.012,.053,.032);
             a.albedo *= .92+.14*noise(st*7.);
             a.emission = a.albedo * l.dusk * (m==226 ? .28 : .091);
         }
@@ -549,6 +551,16 @@ inline Finish bankSurface(float3 p, float3 n, float3 d, int m, uint id, float fp
             float part=hash(float2(course,row),31);
             float3 base=m==171?float3(.598,.556,.485):m==172?float3(.735,.696,.593):m==173?float3(.346,.328,.293):float3(.184,.067,.045);
             if(brick) base=mix(base*(.67+.55*part),float3(.37,.284,.202),.55*joints);
+            // The large fired panels on the Walham Green station building
+            // have much wider beds and more colour variation than stock brick.
+            if (brick && (id==61541u || id==61542u) && p.x < -7600.) {
+                float2 tile=float2((p.x+7702.03)*1.386,p.z*2.667);
+                tile.x+=.5*fmod(floor(tile.y),2.);
+                float kiln=hash(floor(tile),71);
+                float seam=max(gridLine(tile.x,.007,fp),gridLine(tile.y,.015,fp*2.1));
+                base=mix(float3(.413,.153,.069),float3(.62,.294,.146),kiln);
+                base*=(1.-.38*seam)*(.916+.1*rain);
+            }
             if(m==171) base*=(.957+.086*part)*(1.-.34*joints);
             if(p.x < -1912. && !brick){
                 float run=noise(uv*float2(2.7,.141));

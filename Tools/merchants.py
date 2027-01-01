@@ -791,6 +791,8 @@ def badge(f, x, ink, letters):
 
 
 def avenue():
+    from broadway import joinery
+
     # North counts up from Gracechurch. South returns from the crossing.
     # The 10 existing structural bays are retained. Set-outs within them
     # approximate the unit widths in the market's November 2026 directory.
@@ -865,15 +867,7 @@ def avenue():
                 f.wall(x, -0.236, 0.327, 0.734, 0.309, BRONZE)
                 f.wall(x, -0.243, 0.354, 0.681, 0.251, ink)
             f.b(0, -0.176, 2.683, pitch - 0.402, 0.094, 0.069, ink)
-            for j in range(7):
-                x = (j - 3) * 0.511
-                for sign in (-1, 1):
-                    f.bar(
-                        (x, -0.224, 2.756),
-                        (x + sign * 0.219, -0.224, 3.12),
-                        0.018,
-                        GILT,
-                    )
+            joinery(f, kind, name, ink, pos, pitch)
             if 4 <= i <= 9 and s == -1:
                 # Upper restaurant windows tie six bays together.
                 f.b(0, -0.241, 4.409, pitch - 0.087, 0.153, 0.298, WINE)
@@ -895,6 +889,9 @@ def run():
     harris()
     deco()
     avenue()
+    from broadway import run as crossings
+
+    crossings()
 
 
 def update_displays():

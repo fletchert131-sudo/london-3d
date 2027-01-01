@@ -149,6 +149,10 @@ def directory():
             "Stamford Bridge",
             "chelsea",
             slice(None),
+            ("Fulham Broadway", (-7707, -3331, 1.79), (-7694, -3319, 4.461), 43),
+            ("Walham Green", (-7690, -3336, 1.88), (-7694, -3319, 5.21), 49),
+            ("Fulham Broadway Station", (-7631, -3329, 1.83), (-7633, -3316, 6.385), 57),
+            ("Fulham Town Hall", (-7655, -3320, 1.87), (-7652, -3338, 7.6), 65),
             shop("Fulham Road", -8040.05, -3497.13, -8029.93, -3493.31),
         ),
         group(

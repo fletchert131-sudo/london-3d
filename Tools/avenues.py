@@ -129,6 +129,11 @@ def run(survey=None):
             f = rack(f, "stop", canopy)
             if f is None:
                 continue
+            # Fulham Broadway. At this pinch point the mapped flag sits in
+            # the walking line. Set its base just behind the built kerb.
+            if (x, y) == (-7639.48, -3318.17):
+                f = Frame(-7641.02, -3319.28, theta, key=f.key)
+                canopy = False
             # Fit the pole beneath the flag. Both faces of the timetable
             # case clear the pole when viewed obliquely from the pavement.
             post(f, 0, 0, 2.52, 0.05, 132)
