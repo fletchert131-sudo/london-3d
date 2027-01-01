@@ -1,3 +1,7 @@
+# London 1.24 · Elephant and Castle to Waterloo
+
+The [tower study](Elephant.md) and [Southwark streets](BoroughDepth.md) describe the extent of the reconstruction. The complete model passed checks at 41 landmark positions, 801 street positions and on 6,560 flight routes. Geometry and clearance checks cannot establish photographic accuracy or predict interactive performance on another Mac.
+
 # London 1.23 · Camden
 
 The [street register](Camden.md) describes the new study. The complete model passed all 41 landmark and 787 street positions and 6,560 flight routes. Coverage tests cannot establish the accuracy of a reconstruction or predict manual performance on another Mac.
