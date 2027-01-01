@@ -56,6 +56,9 @@ def run(survey=None):
 
     def light(f, detail):
         if detail:
+            # The inferred island column at Camden Lock sits under the new
+            # railway deck. Leave clearance below the crossbeams at 5.22 m.
+            drop = 2.55 if hypot(f.x + 4253.39, f.y - 3541.20) < 0.25 else 0.0
             f.lathe(
                 0,
                 0,
@@ -65,14 +68,14 @@ def run(survey=None):
                     (0.47, 0.116),
                     (1.34, 0.114),
                     (1.46, 0.078),
-                    (6.87, 0.052),
+                    (6.87 - drop, 0.052),
                 ],
                 124,
                 6,
             )
-            f.rail((0, 0, 6.77), (0, 1.02, 7.01), 0.092, 124)
-            f.block(0, 1.22, 7.01, 0.335, 0.746, 0.128, 118)
-            f.block(0, 1.22, 6.978, 0.27, 0.592, 0.048, 123)
+            f.rail((0, 0, 6.77 - drop), (0, 1.02, 7.01 - drop), 0.092, 124)
+            f.block(0, 1.22, 7.01 - drop, 0.335, 0.746, 0.128, 118)
+            f.block(0, 1.22, 6.978 - drop, 0.27, 0.592, 0.048, 123)
         else:
             post(f, 0, 0, 6.53, 0.082, 124)
             f.face((0, 0, 6.42), (0, 0.63, 6.69), (0, 0.63, 6.774), (0, 0, 6.53), 124)

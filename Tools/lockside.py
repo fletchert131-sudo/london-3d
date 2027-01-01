@@ -234,7 +234,8 @@ def faience(f, w, entrance):
             course(f, u, 10.012, 0.215 * pitch, 0.129, 0.215, ASH)
             course(f, u, 12.409, 0.19 * pitch, 0.241, 0.176, BRICK)
             f.b(u, -0.162, 12.406, 0.203, 0.144, 0.302, WHITE)
-        for j in (-0.5, 0.5):
+        # Adjacent bays share one striped pier.
+        for j in ((-0.5, 0.5) if not i else (0.5,)):
             u = x + j * pitch
             for k in range(10):
                 course(
@@ -736,7 +737,8 @@ def public_house():
             else:
                 pane(g, x, 1.092, pitch - 0.172, 1.96, INK, 231, 4, 4, -0.142)
                 course(g, x, 0.331, pitch - 0.203, 0.497, 0.149, INK)
-            for s in (-1, 1):
+            # Draw each common stile and its capital once.
+            for s in ((-1, 1) if not i else (1,)):
                 u = x + s * pitch / 2
                 course(g, u, 0.162, 0.139, 3.042, 0.311, INK)
                 course(g, u, 2.954, 0.179, 0.192, 0.354, BRONZE)
