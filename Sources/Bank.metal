@@ -264,7 +264,7 @@ inline Finish bankSurface(float3 p, float3 n, float3 d, int m, uint id, float fp
     // The Elephant to Waterloo. Keep lighting changes on these surveyed plots.
     // Shallow reflections on the glass guards, bronze anodising at One,
     // the yellow slab nosing at Highpoint and grey-green spandrels at Lambeth.
-    if (id>=61720u && id<=61735u && p.x< -1000. && p.y< -535.) {
+    if (id>=61720u && id<=61735u && p.x> -2400. && p.x< -1000. && p.y> -2100. && p.y< -535.) {
         if (id==61735u && (m==226 || m==227 || m==217)) {
             float3 letters=m==226 ? float3(.91,.034,.016) :
                 m==227 ? float3(1.,.244,.009) : float3(.96,.683,.045);

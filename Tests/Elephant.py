@@ -110,3 +110,22 @@ print("Roof equipment, bench clearances and unique architectural faces passed.")
 handles = xyz[ix[(ids == 61721) & (material == 227)]]
 low = handles[handles[:, :, 2].max(axis=1) < 2.5]
 assert len(low) and low[:, :, 0].max() < -1194.35
+
+# Material IDs repeat across districts. In particular, two older windows
+# on Stevenage Road share keys with the Shell Centre and York Road.
+shader = (d.parents[1] / "Sources/Bank.metal").read_text()
+bounds = "p.x> -2400. && p.x< -1000. && p.y> -2100. && p.y< -535."
+assert "id>=61720u && id<=61735u && " + bounds in shader
+surfaces = xyz[ix[(ids >= 61720) & (ids <= 61735)]]
+assert (surfaces[:, :, :2] > [-2400, -2100]).all() and (
+    surfaces[:, :, :2] < [-1000, -535]
+).all()
+file = d / "stevenage-00.bin"
+with file.open("rb") as f:
+    _, v, n, _ = struct.unpack("<4sIII", f.read(16))
+    pos = np.fromfile(f, "<f4", 3 * v).reshape(-1, 3)
+    ix = np.fromfile(f, "<u4", 3 * n).reshape(-1, 3)
+    tags = np.fromfile(f, "<u4")
+same = (tags & 255 == 207) & np.isin((tags >> 8) & 65535, [61727, 61731])
+assert same.sum() == 4 and (pos[ix[same], 0] < -2400).all()
+print("Four pre-existing window triangles remain outside the district finish.")
