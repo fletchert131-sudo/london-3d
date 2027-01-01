@@ -440,10 +440,32 @@ inline Finish bankSurface(float3 p, float3 n, float3 d, int m, uint id, float fp
         } else if (m>=227) {
             a.albedo = m==227 ? float3(.393,.444,.476) : m==228 ? float3(.038,.051,.062) : float3(.142,.177,.206);
             a.glass = m==227 ? .181 : .06;
+            // The two painted plate girders face different streets.
+            if ((id==61560u || id==61563u) && p.y>3520. && m<229) {
+                float streak=noise(st*float2(6.31,.181));
+                float3 body=id==61560u ? float3(.173,.48,.532) : float3(.048,.084,.206);
+                if (m==227) a.albedo=body*(.761+.34*streak+.14*noise(st*1.7));
+                else if (p.z>6.) a.albedo=float3(.024,.074,.096)*(.78+.31*streak);
+                a.glass=.049;
+            }
+            if (id==61564u && m==228 && p.y>3250.) {
+                a.albedo=float3(.025,.109,.166)*(.739+.359*noise(st*float2(4.1,.218)));
+                a.glass=.078;
+                a.emission=a.albedo*l.dusk*.137;
+            }
             a.rough = .164;
         } else {
             a.albedo = m==222 ? float3(.849,.806,.692) : m==223 ? float3(.312,.025,.061) :
                        m==224 ? float3(.016,.179,.099) : float3(.737,.024,.021);
+            if (id==61561u && m==223 && p.y>3200.) {
+                float2 unit=st*float2(2.127,4.31);
+                unit.x+=.5*fmod(floor(unit.y),2.);
+                float grout=max(gridLine(unit.x,.009,fp),gridLine(unit.y,.021,fp*2.));
+                a.albedo=mix(float3(.141,.012,.023),float3(.232,.029,.043),hash(floor(unit),id));
+                a.albedo=mix(a.albedo,float3(.48,.331,.286),grout*.339*fine);
+                a.glass=.064;
+                a.rough=.228;
+            }
             if (id==61541u && m==224 && p.x < -7600.)
                 a.albedo=float3(.012,.053,.032);
             a.albedo *= .92+.14*noise(st*7.);
@@ -551,6 +573,13 @@ inline Finish bankSurface(float3 p, float3 n, float3 d, int m, uint id, float fp
             float part=hash(float2(course,row),31);
             float3 base=m==171?float3(.598,.556,.485):m==172?float3(.735,.696,.593):m==173?float3(.346,.328,.293):float3(.184,.067,.045);
             if(brick) base=mix(base*(.67+.55*part),float3(.37,.284,.202),.55*joints);
+            if (brick && (id==61560u || id==61562u) && p.y>3480.) {
+                float3 stock=mix(float3(.219,.137,.074),float3(.567,.391,.19),part);
+                float wash=noise(uv*float2(2.51,.31));
+                base=mix(stock*(.70+.39*wash),float3(.56,.485,.377),.61*joints);
+                float up=exp(-.514*abs(p.z-4.25))*smoothstep(4.,4.27,p.z);
+                a.emission=stock*float3(.84,.473,.153)*l.dusk*up;
+            }
             // The large fired panels on the Walham Green station building
             // have much wider beds and more colour variation than stock brick.
             if (brick && (id==61541u || id==61542u) && p.x < -7600.) {

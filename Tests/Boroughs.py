@@ -73,7 +73,9 @@ assert len(groups) == 47 and len({name for name, _ in groups}) == 47
 names = [shot[0] for _, points in groups for shot in points]
 fulham = {"Fulham Broadway", "Walham Green", "Fulham Broadway Station", "Fulham Town Hall"}
 assert fulham <= {v[0] for v in dict(groups)["Stamford Bridge"]}
-assert len(names) == len(set(names)) == 629 + len(fulham), "Missing or ambiguous named opening"
+camden = {'Hawley Wharf', 'Camden Lock', 'Camden Town Station', 'Camden Market Hall', 'The Camden Eye', 'Camden Town Bank'}
+assert camden <= {v[0] for v in dict(groups)["Camden Town"]}
+assert len(names) == len(set(names)) == 629 + len(fulham) + len(camden), "Missing or ambiguous named opening"
 for name, points in groups:
     assert points and all(q[0] != "Pending" for q in points)
     for title, p, t, fov in points:

@@ -235,6 +235,12 @@ let boroughs: [(name:String, views:[Site])] = [
     ("Camden Town", [
         Site("Camden High Street", V(-4116.7524, 3386.5859, 1.862), V(-4115.7666, 3394.3715, 4.951), 65),
         Site("Camden shopfronts", V(-4119.4813, 3396.6025, 1.776), V(-4114.8224, 3393.7236, 2.467), 65),
+        Site("Camden Lock", V(-4236, 3522, 1.87), V(-4267, 3556, 4.45), 51),
+        Site("Camden Market Hall", V(-4216, 3505, 1.87), V(-4237, 3509, 5.36), 53),
+        Site("Hawley Wharf", V(-4245, 3531, 1.92), V(-4211, 3509, 4.1), 52),
+        Site("Camden Town Bank", V(-4043.86, 3238.2, 1.91), V(-4035.49, 3257.55, 5.66), 54),
+        Site("Camden Town Station", V(-4015.4, 3273.88, 1.9), V(-4027.5, 3276.88, 6.2), 68),
+        Site("The Camden Eye", V(-4014, 3269, 1.93), V(-4008.62, 3282.41, 5.7), 58),
     ]),
     ("Lord’s Cricket Ground", [
         Site("Lord’s Cricket Ground", V(-6119.4714, 1940.1849, 119), V(-6124.7797, 2174.2614, 8), 41),
