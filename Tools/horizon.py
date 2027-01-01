@@ -159,7 +159,10 @@ def draw():
         cap(plan(poly(r), 0.04), 3, 11)
     for r in data["parks"]:
         cap(plan(poly(r), 0.02), 2, 7)
+    from elephant import INNER
     for i, r, h, brick in data["buildings"]:
+        if i in INNER:
+            continue
         if i in (24642569,742635807) or i in railstation.EXCLUDE: continue  # Bespoke Arbor and Blackfriars station.
         p = poly(r)
         material = 30 if brick else (31, 32, 33, 34, 35, 36 if h > 27 else 33)[i % 6]

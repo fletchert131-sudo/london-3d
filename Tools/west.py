@@ -79,7 +79,10 @@ def plots(data, polys, tree):
     ]
     import strand_blocks, river_stages
 
+    from elephant import INNER
     for (i, r, h, l), q in zip(data["plots"], polys):
+        if i in INNER:
+            continue
         # River studies in blackfriars.py and wharf.py supersede these prisms.
         if i in (389881291,389881294,659501771,28815418,25298098,28967337,121558828,77739560):
             continue

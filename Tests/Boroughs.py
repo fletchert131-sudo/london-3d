@@ -75,7 +75,9 @@ fulham = {"Fulham Broadway", "Walham Green", "Fulham Broadway Station", "Fulham 
 assert fulham <= {v[0] for v in dict(groups)["Stamford Bridge"]}
 camden = {'Hawley Wharf', 'Camden Lock', 'Camden Town Station', 'Camden Market Hall', 'The Camden Eye', 'Camden Town Bank'}
 assert camden <= {v[0] for v in dict(groups)["Camden Town"]}
-assert len(names) == len(set(names)) == 629 + len(fulham) + len(camden), "Missing or ambiguous named opening"
+elephant = {'UNCLE Elephant and Castle', 'One The Elephant', 'The Castle Centre', 'St Gabriel Walk', 'Draper House', 'Lumina House', 'Two Fifty One', 'Southwark Bridge Road', 'Conquest Tower', 'The Perspective Building', 'Urbanest Westminster Bridge', 'Casson Square', 'Southbank Place', 'Shell Centre'}
+assert elephant <= {v[0] for v in dict(groups)["Elephant & Castle"]}
+assert len(names) == len(set(names)) == 629 + len(fulham) + len(camden) + len(elephant), "Missing or ambiguous named opening"
 for name, points in groups:
     assert points and all(q[0] != "Pending" for q in points)
     for title, p, t, fov in points:

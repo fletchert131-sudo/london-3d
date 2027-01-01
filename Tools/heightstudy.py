@@ -864,3 +864,5 @@ def run():
     strata(p[STRATA])
     carrara(p[CARRARA])
     arena(p[ARENA])
+    import elephant
+    elephant.run()

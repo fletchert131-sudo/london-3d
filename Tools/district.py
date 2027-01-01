@@ -298,10 +298,11 @@ def fitted_plots():
     from ecoworld import EXCLUDE as embassy_flats
     from arcade import EXCLUDE as derry
     from heightstudy import EXCLUDE as towers
+    from elephant import EXCLUDE as elephant
 
     return (
         kilburn_plots | prima_plots | gasworks | dulwich_plots | hackney_plots | warwick_plots
-        | lido_pairs | electric_boulevard | lords_flats | embassy_flats | towers
+        | lido_pairs | electric_boulevard | lords_flats | embassy_flats | towers | elephant
         | derry  # Derry & Toms was clipped at the old boundary
     )
 

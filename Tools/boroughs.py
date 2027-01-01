@@ -114,10 +114,14 @@ def write(group):
         levels=np.frombuffer(district.storeys,dtype=np.uint8)
         assert len(levels)==len(raw)
         profiles=bytearray()
-    # Keep the four later residential chunks byte-identical after the
-    # seven-face Derry & Toms fragment is replaced by its full frontage.
-    first = BATCH - 7 if group == "fabric" else BATCH
-    cuts = [0, *range(first, len(raw), BATCH), len(raw)]
+    # Preserve downstream cuts after replacement of the Derry fragment (7)
+    # and two Elephant plots (50) in the first section. Another 52 triangles
+    # from the second section were replaced by the Elephant study.
+    cuts = [0]
+    for v in range(BATCH, len(raw), BATCH):
+        removed = 57 if v == BATCH else 109
+        cuts.append(v - removed if group == "fabric" else v)
+    cuts.append(len(raw))
     for start, end in zip(cuts, cuts[1:]):
         q = raw[start:end]
         assert np.isfinite(q).all()

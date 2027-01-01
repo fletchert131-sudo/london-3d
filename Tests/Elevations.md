@@ -1,5 +1,7 @@
 # Hyde Park, Paddington and Victoria
 
+[Elephant and Castle to Waterloo](Elephant.md) follows the high rises from Walworth Road to the South Bank and the low buildings on St Gabriel Walk.
+
 [Camden Town to the Lock](Camden.md) covers the station, bank, pub, market, shops and railway crossing.
 
 [Two high streets](Broadway.md) records the City and Fulham Broadway pilot, its source photographs, dimensions and remaining approximations.

@@ -261,6 +261,58 @@ inline Finish bankSurface(float3 p, float3 n, float3 d, int m, uint id, float fp
     float2 tex = float2(p.x+p.y*.68,p.z+p.y*.39);
     float fine = 1.-smoothstep(.014,.12,fp);
     Finish a={float3(.3),float3(0),0.,.5};
+    // The Elephant to Waterloo. Keep lighting changes on these surveyed plots.
+    // Shallow reflections on the glass guards, bronze anodising at One,
+    // the yellow slab nosing at Highpoint and grey-green spandrels at Lambeth.
+    if (id>=61720u && id<=61735u && p.x< -1000. && p.y< -535.) {
+        if (id==61735u && (m==226 || m==227 || m==217)) {
+            float3 letters=m==226 ? float3(.91,.034,.016) :
+                m==227 ? float3(1.,.244,.009) : float3(.96,.683,.045);
+            return Finish{letters,letters*(.16+.62*l.dusk),.092,.43};
+        }
+        if (m==227 && id<=61721u) {
+            float3 metal=id==61720u ? float3(.96,.542,.037) : float3(.476,.284,.116);
+            return Finish{metal*(.93+.091*noise(st*float2(5.3,.316))),metal*l.dusk*.026,.148,.284};
+        }
+        if (m==207) {
+            float cut=.89+.106*noise(st*.62);
+            return Finish{float3(.079,.143,.164)*cut,float3(.009,.014,.017),.34,.163};
+        }
+        if (m==235) {
+            float2 cell=float2(3.42,3.23);
+            float plinth=5.;
+            switch (id) {
+                case 61720u: cell=float2(3.61,3.008); plinth=5.4; break;
+                case 61721u: cell=float2(3.32,3.148); plinth=5.12; break;
+                case 61722u: cell=float2(3.08,2.93); plinth=4.73; break;
+                case 61723u: cell=float2(3.56,2.991); plinth=10.9; break;
+                case 61724u: cell=float2(2.43,2.982); plinth=5.15; break;
+                case 61725u: cell=float2(3.21,3.1); break;
+                case 61726u: cell=float2(2.03,3.177); break;
+                case 61727u: cell=float2(2.55,3.77); plinth=6.4; break;
+                case 61731u: cell=float2(3.62,4.03); plinth=6.2; break;
+            }
+            float2 xy=(st-float2(0.,plinth))/cell;
+            float2 room=floor(xy);
+            float chance=hash(room,id);
+            float shade=hash(room.yx+float2(1.,5.),id+17u);
+            float2 parallax=float2(dot(d.xy,float2(n.y,-n.x)),d.z)*.32/max(.28,abs(dot(n,d)));
+            float2 uv=fract(xy+parallax);
+            float fold=.73+.27*cos(uv.x*53.+shade*7.)*fine;
+            float blinds=1.-smoothstep(.0,.029,uv.y-.40-.61*shade);
+            float drape=smoothstep(.25,.41,abs(uv.x-.5)+.26*chance)*fold;
+            float soft=.71+.23*noise(st*.36);
+            bool office=id==61727u || id==61731u;
+            float3 pane=id==61725u ? float3(.106,.212,.203) : id==61722u ? float3(.125,.197,.254) :
+                 id==61720u ? float3(.019,.083,.112) : float3(.049,.096,.13);
+            float3 curtain=mix(float3(.248,.221,.19),float3(.176,.207,.224),shade);
+            float3 colour=mix(pane,curtain,office?.14:.58*step(.48,shade)*drape)*soft;
+            float3 lamp=mix(float3(1.,.593,.293),float3(.688,.826,1.),office?.47+.5*shade:shade*.58);
+            float on=office ? smoothstep(.47,.77,chance) : smoothstep(.61,.94,chance);
+            float glow=on*(.143+.391*blinds)*(.98-.48*drape)*(.27+.73*l.dusk)*soft;
+            return Finish{colour,lamp*glow+pane*.094,.205+.087*shade,.093+.091*chance};
+        }
+    }
     // The two Wren churches and the Cheapside shopfronts. The warm
     // floodlights fall away between projecting cornices and pilasters.
     // Fleet Street. Separate the polished black glass and stainless steel of
