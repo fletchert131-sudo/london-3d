@@ -133,7 +133,7 @@ lanes = sh.union_all(
 
 def paint(m):
     return sh.union_all(
-        sh.polygons(p[np.isin(key, [61801, 61802]) & (mat == m), :, :2])
+        sh.polygons(p[np.isin(key, [61801, 61802, 61805]) & (mat == m), :, :2])
     )
 
 
@@ -160,3 +160,23 @@ assert set(key[(key >= 62400) & (key < 62600)]) == set(range(62400, 62470))
 for tag in [62132, 62682, 62400, 62410]:
     assert (key == tag).sum() > 300 and len(set(mat[key == tag])) >= 6
 print("All new solids in the pedestrian band clear the surveyed horizon roads")
+
+# Eye-height access passes can miss kerbs and yellow or red paint that
+# trace a seam across a bend. Inspect the packed top surface independently,
+# leaving the deliberate stop box and crossing bars out of the edge test.
+streets = json.loads((model / "trinity.json").read_bytes())["streets"]
+assert len(streets) == 52
+centre = sh.union_all(
+    [
+        sh.LineString(path).buffer(3.88 if name == "Great Dover Street" else 1.61)
+        for _, name, path in streets
+    ]
+).intersection(sh.box(-681.88, -1430.91, -179.09, -948.09))
+asphalt = sh.union_all(sh.polygons(p[(key == 61802) & (mat == 104), :, :2]))
+assert centre.area > 10400
+assert centre.difference(asphalt).area < 0.001
+for code in [105, 106, 108, 110, 113, 129]:
+    top = sh.polygons(p[(key == 61802) & (mat == code), :, :2])
+    assert len(top) and not sh.intersects(top, centre).any(), code
+assert ((key == 61805) & (mat == 108)).sum() > 30
+print(len(streets), "way sections clear of kerbs, paving, drains and edge paint")

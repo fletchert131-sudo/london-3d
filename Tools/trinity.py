@@ -300,6 +300,13 @@ def church(i, p, h, k):
     # Long roof and lantern have different axes on the two churches.
     rf = front.at(0, 18.7, pi / 2) if george else front.at(0, 18.2)
     w, d = (37.3, 17.83) if george else (32.75, 20.25)
+    # Stone attic course above the cornice. Both original flat-roof service
+    # blocks must sit wholly below the new pitches, including their corners.
+    rise = 1.422 if george else 0.991
+    rf.b(0, 0, h - 0.068, w, d, rise + 0.068, TRIM if george else BATH)
+    rf.b(0, 0, h + rise - 0.272, w + 0.179, d + 0.179, 0.191, TRIM)
+    rf.b(0, 0, h + rise - 0.074, w + 0.259, d + 0.259, 0.073, LEAD)
+    h += rise
     for s in (-1, 1):
         rf.plate(
             (-w / 2, s * d / 2, h),
@@ -823,6 +830,18 @@ def streets(data, roads, tree):
     blocked = sh.union_all(tree.geometries)
     green = sh.union_all([poly(r) for r in data["parks"] if area.intersects(poly(r))])
     free = area.difference(blocked.buffer(0.026)).difference(green)
+    lines = [(i, n, sh.LineString(p)) for i, n, p in extra["streets"]]
+    # The original extract has square ends where ways split at bends. Close
+    # those joints before deriving any footway, gully or line. Match the
+    # 10 m and 5 m road classes in horizon.py and keep paint on original tar.
+    surveyed = roads
+    joins = [
+        l.buffer(5 if n == "Great Dover Street" else 2.5, quad_segs=6)
+        for _, n, l in lines
+    ]
+    joined = sh.union_all([roads, *joins])
+    rounded = joined.buffer(1.86, quad_segs=5).buffer(-1.86, quad_segs=5)
+    roads = joined.union(rounded.simplify(0.024))
     lanes = roads.intersection(area)
     paving = roads.buffer(3.557, quad_segs=3).difference(roads).intersection(free)
     for q in mesh.pieces(paving):
@@ -839,7 +858,6 @@ def streets(data, roads, tree):
     tiles(edge(3.249, 3.428), 0.128, 111, k)
     tiles(edge(-0.337, -0.004), 0.055, 113, k)
     tiles(lanes.intersection(free).buffer(-0.034), 0.049, 104, k)
-    lines = [(i, n, sh.LineString(p)) for i, n, p in extra["streets"]]
     eligible = [l for _, n, l in lines if n == "Great Dover Street"]
     main = sh.union_all(eligible)
     # A bus bay or a crossing interrupts both stripes. Drains have their own gaps.
@@ -856,7 +874,7 @@ def streets(data, roads, tree):
 
     def box(g, w, d, into):
         q = rect(g, w, d)
-        if lanes.contains(q):
+        if lanes.contains(q) and surveyed.contains(q):
             into.append(q)
 
     for x, y in extra["crossings"]:
@@ -880,6 +898,7 @@ def streets(data, roads, tree):
                     for i, m in enumerate((126, 127, 125)):
                         pole.b(0, -0.137, 2.878 + i * 0.371, 0.228, 0.087, 0.232, m)
                         pole.b(0, -0.233, 3.118 + i * 0.371, 0.297, 0.219, 0.044, IRON)
+    stop_key = 61805
     for point in map(sh.Point, extra["stops"]):
         l = min(eligible, key=point.distance)
         u = pose(l, l.project(point))
@@ -887,8 +906,8 @@ def streets(data, roads, tree):
         b = u.at(0, s * 3.082, pi if s < 0 else 0)
         gaps.append(rect(b, 21.8, 4.636))
         q = rect(b, 17.91, 2.767)
-        if lanes.contains(q):
-            b.key = k
+        if lanes.contains(q) and surveyed.contains(q):
+            b.key = stop_key
             for side in (-1, 1):
                 for j in range(10):
                     box(b.at((j - 4.5) * 1.81, side * 1.308), 1.21, 0.121, bays0)
@@ -955,14 +974,16 @@ def streets(data, roads, tree):
     tiles(marks, 0.075, 107, k)
     tiles(grates, 0.079, 110, k)
     avoid = sh.union_all([marks, grates, *gaps]).buffer(0.102, quad_segs=2)
-    paint = sh.union_all([edge(-0.511, -0.407), edge(-0.324, -0.231)]).difference(avoid)
+    paint = sh.union_all([edge(-0.519, -0.411), edge(-0.339, -0.231)]).difference(avoid)
+    paint = paint.intersection(surveyed.buffer(-0.003, quad_segs=3))
     red = main.buffer(6.491, quad_segs=3)
     tiles(paint.intersection(red), 0.072, 129, k)
     minor = sh.union_all([l for _, n, l in lines if n != "Great Dover Street"]).buffer(
         3.18, quad_segs=3
     )
+    tiles(sh.union_all(bays0), 0.073, 108, stop_key)
     tiles(
-        sh.union_all(bays0).union(paint.difference(red).intersection(minor)),
+        paint.difference(red).intersection(minor),
         0.073,
         108,
         k,
