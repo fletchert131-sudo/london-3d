@@ -1346,3 +1346,5 @@ def run():
     liberty(AMORY.child(0, 0, key=58470), rng)
     from riverlight import wharf_detail
     wharf_detail()
+    import northquay
+    northquay.draw()

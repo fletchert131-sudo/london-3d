@@ -282,6 +282,9 @@ def envelope(rec):
                 z -= rise
             roof = (a, b, c, d, rise)
 
+    # At Crossrail Place the remaining 15.85 m are the garden and curved canopy in eastbank.
+    if i == 281015404:
+        z = 12.15
     return z, m, key, roof, None, cell
 
 

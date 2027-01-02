@@ -49,3 +49,5 @@ The [High Road register](Kilburn.md#the-high-road-at-buckley-road) covers thirte
 ## County Hall and the skyline approaches
 
 [Riverlight references, mapped dimensions and estimates](Riverlight.md) cover Westminster, London Bridge, Tower Bridge, Canary Wharf and St Paul’s.
+
+[North Quay, Crossrail Place and the secondary office façades](NorthQuay.md) includes the site sources, completed-design estimates and garden view checks.

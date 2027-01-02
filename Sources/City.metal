@@ -369,7 +369,53 @@ __attribute__((noinline)) Finish riverSurface(Face face, float3 p, float3 n, uin
 inline bool dwellingWall(int m, uint id) {
     return m == 33 && ((id >= 49204u && id < 49604u) || (id >= 49804u && id < 50004u));
 }
+// North Quay. The same glazing, frit and ceramic fins are visible from both the dock and the air.
+__attribute__((noinline)) Finish quayFinish(float3 p, float3 n, uint id, float fp, thread const Day &l) {
+    float s=dot(p.xy-float2(4643.04,-428.22),float2(.9852,-.1714));
+    float t=dot(p.xy-float2(4643.04,-428.22),float2(.1714,.9852));
+    float u=abs(dot(n.xy,float2(.1714,.9852)))>.59 ? s:t;
+    float h=p.z;
+    float dn=l.dusk;
+    float3 amber=float3(1.,.662,.322);
+    float3 silver=float3(.582,.735,.929);
+    if (id<=64644u) {
+        float3 c=id==64640u?float3(.031,.081,.128):float3(.073,.126,.157);
+        float join=gridLine(u*.69,.027,fp*.701);
+        float mottled=hash(float2(floor(u*.69),floor(h*.23)),id);
+        float glow=id==64641u?.25:id==64642u?.189:id==64643u?.34:id==64644u?.085:0.;
+        float3 lamp=id==64642u?silver:id==64644u?float3(.492,.627,.746):amber;
+        float blind=smoothstep(.26,.31,fract(h*1.82));
+        float depth=mix(.68+blind*.24,1.,smoothstep(.04,.32,fp));
+        float3 interior=lamp*glow*dn*(.62+.53*mottled)*depth;
+        return Finish{c*(.95+.14*mottled-.67*join),interior*(1.-join*.84),id==64640u?.61:.325,.102};
+    }
+    if(id==64645u || id==64646u) {
+        float rib=gridLine(h*.85,.02,fp);
+        float3 ceramic=id==64645u?float3(.57,.179,.082):float3(.722,.451,.282);
+        ceramic*=.91+.15*hash(floor(float2(u*2.,h*.207)),id)-.38*rib;
+        return Finish{ceramic,ceramic*dn*(.16+.077*noise(float2(u*.39,h*.06))),.088,.38};
+    }
+    if(id==64647u || id==64648u){
+        float3 c=mix(float3(.297,.432,.511),float3(.74,.806,.82),id==64647u?.43:.81);
+        float etch=gridLine(s*.51,.016,fp*.7);
+        float3 glow=mix(float3(.202,.207,.201),float3(.83,.639,.357),.47+.3*noise(float2(s*.093,t*.23)));
+        return Finish{c*(1.-etch*.23),glow*dn*(id==64647u?.218:.295),.251,.281};
+    }
+    if(id==64649u) {
+        float3 oak=float3(.711,.427,.173)*(.86+.18*noise(float2(s*.75,t*5.7)));
+        return Finish{oak,oak*dn*.231,.031,.534};
+    }
+    if(id==64650u) {
+        float patch=noise(float2(s*.132,t*.14));
+        float joint=max(gridLine(s*.167,.008,fp*.17),gridLine(t*.13,.008,fp*.14));
+        float3 hardstanding=float3(.313,.282,.237)*(.76+.265*patch+.146*noise(p.xy*1.93)-joint*.31);
+        return Finish{hardstanding,hardstanding*dn*.096,.026,.805};
+    }
+    return Finish{float3(.765,.708,.628),amber*dn*.81,.052,.3};
+}
 __attribute__((noinline)) Finish building(Face face, float3 p, float3 n, float3 d, int m, uint id, float fp, thread const Day &l) {
+    if (m==235 && id>=64640u && id<=64651u && p.x>4200. && p.x<5120. && p.y> -870. && p.y< -215.)
+        return quayFinish(p,n,id,fp,l);
     if (m==1 && id==61324u)
         return Finish{float3(.162,.137,.118),float3(.007,.006,.005)*l.dusk,.022,.7};
     if (m==1 && id==61323u) {
