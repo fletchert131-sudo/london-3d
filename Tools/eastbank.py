@@ -1344,3 +1344,5 @@ def run():
     passage(SOUTH.child(0, 0, key=58490), False)
     amory(AMORY, rng)
     liberty(AMORY.child(0, 0, key=58470), rng)
+    from riverlight import wharf_detail
+    wharf_detail()

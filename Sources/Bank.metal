@@ -689,6 +689,13 @@ inline Finish bankSurface(float3 p, float3 n, float3 d, int m, uint id, float fp
                 a.albedo *= (.877+.164*grime)*(m==173 ? .806 : 1.);
                 lamp += falloff*(id==2011 ? .102+.204*(1.-fluting) : .243)*smoothstep(-.84,.05,n.z);
                 if (p.z<12.) lamp *= .79;
+                // Keep the colonnade dark behind the illuminated shafts.
+                float radius = length(radial);
+                if (id==2011 && p.z>41.9 && p.z<53.63) {
+                    lamp *= .367+.873*smoothstep(16.86,19.58,radius);
+                }
+                float downlight = .82+.18*dot(n,normalize(float3(-.58,-.67,.41)));
+                lamp *= downlight*(m==173?.691:1.06);
                 arch = .87+.13*arch;
             }
             a.emission=a.albedo*mix(float3(1.,.864,.675),honey,.39*rain)*night*lamp*arch;
@@ -710,7 +717,12 @@ inline Finish bankSurface(float3 p, float3 n, float3 d, int m, uint id, float fp
             a.emission=a.albedo*night*float3(.72,.811,1.)*(.105+.18*max(0.,n.z));
             if(id==2011 && p.z>65.)
                 a.emission += a.albedo * night * float3(.763,.819,.892) *
-                    (.043+.119*exp(-abs(p.z-65.7)*.15)+.097*exp(-abs(p.z-84.)*.58));
+                    (.025+.148*exp(-abs(p.z-65.7)*.15)+.163*exp(-abs(p.z-84.)*.58));
+            if (id==2011 && p.z>65. && m==176) {
+                // Pick out the raised lead rolls, letting the opposing side fall off.
+                float edge=.47+.53*saturate(dot(n,normalize(float3(-.4,-.85,.22))));
+                a.emission+=float3(.063,.061,.058)*edge*night;
+            }
         } else if(m==177) {
             a.albedo=float3(.89,.505,.097)*wear;
             a.glass=.24;

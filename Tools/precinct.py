@@ -161,12 +161,9 @@ def portcullis():
 def county():
     # Riverside semicircle and columned pediment, flanked by long mansard wings.
     g = Frame(-2432.5, -882.46, -0.129, key=2942)
-    g.block(61, 0, 0.05, 54, 220, 22.516, 212)
+    from riverlight import county_ranges
+    county_ranges(g)
     for s in [-1, 1]:
-        g.block(17, s * 69.65, 0.12, 34, 81.31, 22.391, 198)
-        hip(g, 0.01, 52, s * 69.65 - 40.64, s * 69.65 + 40.64, 22.49, 7.19, 5.641, 204)
-        u = g.child(22, 110.3 * s, -s * pi / 2)
-        grid(u, 44, 11, [(1.5, 2.6), (6, 3), (10.45, 2.98), (14.787, 2.27), (18.663, 2.052)], 1.755)
         for j in range(5):
             stack(g, 8, s * (33 + j * 17.25), 27.12, 4.964, 1.846)
     for k in range(15):

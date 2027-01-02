@@ -45,3 +45,7 @@ Run `python Tests/Elevations.py` alongside `python Tests/Paint.py` and `./check.
 ## Kilburn
 
 The [High Road register](Kilburn.md#the-high-road-at-buckley-road) covers thirteen replacement plots, the two retained venues, the Buckley Road junction and the fitted room at Espalier Gardens. It separates evidence for the street frontage from estimates for internal layouts and the back of the terraces.
+
+## County Hall and the skyline approaches
+
+[Riverlight references, mapped dimensions and estimates](Riverlight.md) cover Westminster, London Bridge, Tower Bridge, Canary Wharf and St Paul’s.

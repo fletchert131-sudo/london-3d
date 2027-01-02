@@ -305,10 +305,107 @@ struct Finish {
 #include "Bank.metal"
 #include "Praed.metal"
 #include "Street.metal"
+// River elevations. All cut lines are in metres and fade when smaller than the pixel footprint.
+__attribute__((noinline)) Finish riverSurface(Face face, float3 p, float3 n, uint id, float fp, thread const Day &l) {
+    float night = l.dusk;
+    float h = p.z;
+    float2 stone = p.xy - float2(-2432.5,-882.46);
+    float2 local = float2(dot(stone,float2(.99169,-.12864)),dot(stone,float2(.12864,.99169)));
+    if (id == 62480u) {
+        float u = abs(n.x) > abs(n.y) ? local.y : local.x;
+        float2 course = float2(u*4.86,h*6.72);
+        course.x += floor(course.y)*.5;
+        float shade = .89+.19*noise(float2(u*.18,h*.63));
+        float lap = (.16*gridLine(course.y,.063,fp*5.)+.076*gridLine(course.x,.048,fp*4.))
+                    * (1.-smoothstep(.05,.24,fp));
+        float3 tile = float3(.205,.082,.049)*(shade-lap);
+        return Finish{tile,tile*float3(.107,.068,.039)*night,.023,.82};
+    }
+    if (id == 62481u) {
+        float u = abs(n.x)>abs(n.y)?local.y:local.x;
+        float row = h/(h<5.73?.484:.658);
+        float2 uv = float2(u*.84+floor(row)*.5,row);
+        float joint = max(gridLine(uv.y,.016,fp*1.63),gridLine(uv.x,.011,fp*.83));
+        float3 limestone = float3(.714,.659,.551)*(.932+.087*hash(floor(uv),31)+.052*noise(float2(u*.79,h*.23))-.18*joint);
+        float graze = pow(.5+.5*cos(u*1.499),3.)*exp(-abs(h-6.11)*.125);
+        float3 wash = limestone*float3(1.,.71,.43)*night*(.058+.235*graze+.077*exp(-abs(h-19.)*.328));
+        return Finish{limestone,wash,.013,.76};
+    }
+    if (id == 62487u) {
+        float transom=gridLine(p.x/2.5,.048,fp*.4);
+        float3 light=mix(float3(.36,.275,.172),float3(.105,.143,.159),.5+.5*sin(p.x*.19+p.y*.092));
+        return Finish{float3(.058,.106,.148),light*night*(1.-transom),.27,.184};
+    }
+    if (id == 62483u)
+        return Finish{float3(.87,.77,.56),float3(1.,.59,.258)*(.12+1.84*night),.038,.4};
+    if (id == 62485u || id == 62486u) {
+        float along = abs(n.x)>.65?p.y:p.x;
+        float seam = gridLine(h*5.4,.107,fp*5.);
+        float3 metal = (id==62485u?float3(.49,.54,.59):float3(.119,.144,.16))*(.97-.37*seam+.04*noise(p.xy*.78));
+        float warmth = .017+.012*cos(along*.78);
+        return Finish{metal,metal*warmth*night,.134,.47};
+    }
+    // Each glazing quad uses its own bounds. Both triangles share the same room and blinds.
+    float3 lo = min(face.a.xyz,min(face.b.xyz,face.c.xyz));
+    float3 hi = max(face.a.xyz,max(face.b.xyz,face.c.xyz));
+    float2 size = max(float2(length(hi.xy-lo.xy),hi.z-lo.z),float2(.01));
+    float2 uv = float2(length(abs(p.xy-(hi.xy+lo.xy)*.5)),h-lo.z)/size;
+    float2 cell = floor(float2((hi.x+lo.x)*.147+(hi.y+lo.y)*.109,lo.z*.341));
+    float suite = hash(cell,id);
+    float lamp = hash(floor(float2(lo.x+lo.y*.779,lo.z)),13);
+    float2 aa = clamp(fp/size,.002,.39);
+    float edge = max(smoothstep(.448-aa.x,.448+aa.x,uv.x),smoothstep(.446-aa.y,.446+aa.y,abs(uv.y-.5)));
+    float mullion = 1.-smoothstep(.016-aa.x,.016+aa.x,uv.x);
+    float crossbar = 1.-smoothstep(.019-aa.y,.019+aa.y,abs(uv.y-.629));
+    float bars = max(edge,max(mullion,crossbar)*(1.-smoothstep(.085,.31,fp)));
+    float blind = smoothstep(.935-.35*lamp-aa.y,.935-.35*lamp+aa.y,uv.y)*step(.47,lamp);
+    bool historic = id==62482u;
+    float3 hue = mix(float3(1.,.656,.349),float3(.665,.814,1.),historic?.103:.24+.69*lamp);
+    float lit = smoothstep(.57,.77,suite+.21*(lamp-.4));
+    float3 room = hue*(.56+.47*lamp)*lit*(1.-.69*blind)*night;
+    float3 paint = historic?float3(.51,.482,.41):float3(.155,.177,.192);
+    return Finish{mix(float3(.044,.064,.092)+.146*blind,paint,bars),room*(historic?.67:.227)*(1.-bars),.213*(1.-bars),.22};
+}
 inline bool dwellingWall(int m, uint id) {
     return m == 33 && ((id >= 49204u && id < 49604u) || (id >= 49804u && id < 50004u));
 }
 __attribute__((noinline)) Finish building(Face face, float3 p, float3 n, float3 d, int m, uint id, float fp, thread const Day &l) {
+    if (m==1 && id==61324u)
+        return Finish{float3(.162,.137,.118),float3(.007,.006,.005)*l.dusk,.022,.7};
+    if (m==1 && id==61323u) {
+        float joint=gridLine(p.x*.306+p.y*.534,.012,fp*.615);
+        float3 aggregate=float3(.589,.511,.414)*(.881+.193*noise(p.xy*6.)-.21*joint);
+        return Finish{aggregate,aggregate*float3(.084,.058,.038)*l.dusk,.014,.689};
+    }
+    if (id==2942u && m==216 && p.z>25.) {
+        return Finish{float3(.097,.245,.192),float3(.011,.042,.032)*l.dusk,.197,.46};
+    }
+    if (id==881u && m==232) {
+        float seam=gridLine(p.x*.801,.043,fp*.801);
+        float3 zinc=float3(.646,.693,.715)*(.951+.048*noise(p.xy*.641)-.31*seam);
+        float r=dot(n.xy,float2(.38,.925));
+        return Finish{zinc,zinc*float3(.061,.061,.058)*max(.08,.89+1.4*r)*l.dusk,.129,.416};
+    }
+    if (id==50600u && p.z>212.34 && p.z<234.85 && (m==227 || m==176)) {
+        // The steel pyramid catches the grazers at its foot. Keep the apex dark.
+        float3 metal=float3(.498,.55,.604)*(.92+.085*noise(p.xy*1.21));
+        float ledge=exp(-.139*(p.z-212.34));
+        return Finish{metal,metal*float3(.421,.446,.474)*ledge*l.dusk,.199,.36};
+    }
+    if (id>=61310u && id<=61323u && m>=167 && m<=170) {
+        float u=dot(p.xy,float2(-n.y,n.x)), z=p.z;
+        float3 body = m==167?float3(.361,.251,.151):m==168?float3(.267,.14,.083):
+                      m==169?float3(.309,.098,.063):float3(.495,.386,.284);
+        bool concrete=id==61310u;
+        float v=z*(concrete?.77:12.84);
+        float2 q=float2(u*(concrete?.31:4.49)+floor(v)*.5,v);
+        float joint=max(gridLine(q.x,.022,fp*(concrete?.3:4.49)),gridLine(v,.033,fp*(concrete?.77:12.84)));
+        float streak=noise(float2(u*.82,z*.057));
+        float3 brick=body*(.79+.183*streak+.135*hash(floor(q),16)-.32*joint);
+        float pool=.038+.154*exp(-.156*max(0.,z-2.5))*pow(.5+.5*cos(.76*u),2.);
+        return Finish{brick,brick*float3(1.,.702,.368)*l.dusk*pool,.017,.75};
+    }
+    if (m==235 && id>=62480u && id<=62487u) return riverSurface(face,p,n,id,fp,l);
     if (dwellingWall(m, id))
         return dwelling(p,n,d,face,fp,l);
     if (m==88) m=120;

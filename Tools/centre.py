@@ -436,6 +436,8 @@ def run():
     fitzrovia.draw()
     import royal
     royal.draw()
+    import riverlight
+    riverlight.details()
     retail.write()
     save()
 

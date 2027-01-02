@@ -5,13 +5,14 @@ from shapely.geometry import LineString
 from mesh import beam, data, poly, quad
 
 
-def station():
+def station(ribs_only=False):
     footprint = next(poly(p) for i, p, *_ in data["buildings"] if i == 140152277)
     paths = {i: LineString(pts) for i, pts, kind, *_ in data["roads"] if kind == "rail"}
-    frontage(footprint)
+    if not ribs_only:
+        frontage(footprint)
     deck = footprint.buffer(-0.28)
     # Every running rail is clipped, including the throat. No columns on Tooley Street.
-    for path in paths.values():
+    for path in (() if ribs_only else paths.values()):
         line = path.intersection(deck)
         for seg in getattr(line, "geoms", [line]):
             if seg.is_empty or seg.length < 2:
@@ -47,6 +48,11 @@ def station():
             pts = [at(f) for f in (0.016, 0.119, 0.229, 0.46, 0.73, 0.984)]
             if j in prev and prev[j][0][0] == x - 5:
                 q = prev[j]
+                if ribs_only:
+                    from riverlight import roof_trusses
+                    roof_trusses(q, pts, j, (x+84)//5)
+                    prev[j] = pts
+                    continue
                 for m in range(5):
                     quad(q[m], q[m + 1], pts[m + 1], pts[m], 230 if m == 1 else 232, 881)
                     beam(q[m], pts[m], 0.083, 228 if m < 2 else 227, 881)
