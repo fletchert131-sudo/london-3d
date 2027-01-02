@@ -1,4 +1,8 @@
-# London 1.24 · Elephant and Castle to Waterloo
+# London 1.25 · North Quay and the Thames
+
+Open the map with **M** and look for **One Churchill Place**. Follow the dock past the timber lattice of Crossrail Place to the ceramic fins of One North Quay. The [North Quay study](Tests/NorthQuay.md) shows how we interpreted the finished tower and the works beside it.
+
+Across the river from Parliament, look for the two courtyards at County Hall. South of Borough station, the terraces, workshops and balconies along Great Dover Street continue towards Newington Gardens. See [the river approaches](Tests/Riverlight.md) and [the Trinity streets](Tests/Trinity.md) for references and estimates.
 
 Search the map for **Two Fifty One**. Look past the white roof truss towards the Shard, then down to the access balconies, workshop roofs and games courts beside Newington Gardens. From **Newington Causeway**, follow the junction round to The Ship at 68 Borough Road. Fourteen new views cover the route from Elephant and Castle towards Waterloo. See the [tower study](Tests/Elephant.md) and [Southwark streets](Tests/BoroughDepth.md) for sources, dates and estimated details.
 
@@ -26,7 +30,7 @@ City and Landmarks have 41 pins between them. The source build opens at the Shar
 
 See the [Praed Street study](Tests/Praed.md) and the [earlier western streets](Tests/Elevations.md) for the approaches to Hyde Park and the stations.
 
-[London 1.24 for Mac](https://github.com/fletchert131-sudo/london-3d/releases/download/v1.24/London.zip) · [Full project](https://github.com/fletchert131-sudo/london-3d/archive/refs/tags/v1.24.zip) · [System requirements](#run-it)
+[London 1.25 for Mac](https://github.com/fletchert131-sudo/london-3d/releases/download/v1.25/London.zip) · [Full project](https://github.com/fletchert131-sudo/london-3d/archive/refs/tags/v1.25.zip) · [System requirements](#run-it)
 
 ![At the corner of Buckley Road](Gallery/Buckley.jpg)
 
@@ -126,7 +130,7 @@ The [Adelphi](https://historicengland.org.uk/listing/the-list/list-entry/1264304
 
 ## Tower lights
 
-**London 1.24** includes the full model from the Shard to Parliament and BT Tower. Start at the Shard, press **apostrophe** to fly to the tower and press **L** twice for dusk.
+**London 1.25** includes the full model from the Shard to Parliament and BT Tower. Start at the Shard, press **apostrophe** to fly to the tower and press **L** twice for dusk.
 
 ![BT Tower after dark](Gallery/Tower-Lights.jpg)
 
@@ -299,7 +303,7 @@ The [tower model](Tools/angel_court.py) uses the mapped 101 m part above the ori
 
 **Free to fly.** You don’t need a GitHub account or AI tokens. The app runs offline on an Apple silicon Mac with macOS 26 or later and Metal ray tracing. M3 or newer recommended.
 
-1. [Download London.zip](https://github.com/fletchert131-sudo/london-3d/releases/download/v1.24/London.zip), unzip it and open **London**.
+1. [Download London.zip](https://github.com/fletchert131-sudo/london-3d/releases/download/v1.25/London.zip), unzip it and open **London**.
 2. Press **R** for a tour or **7** to fly to Tower Bridge. Drag to look around and hold **W** to move forward.
 
 **Want to reuse it?** See the [model](Model/) and [source code](Sources/). The code uses the [MIT licence](LICENSE). The [map data has separate terms and credits](#map).

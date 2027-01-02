@@ -1,3 +1,7 @@
+# London 1.25 · North Quay and the Thames
+
+See [North Quay](NorthQuay.md), [the river approaches](Riverlight.md) and [the Trinity streets](Trinity.md). The complete model passed clearance checks at 41 landmark positions, 801 street positions and on 6,560 flight routes. These checks do not measure resemblance to the real buildings or predict performance on another Mac.
+
 # London 1.24 · Elephant and Castle to Waterloo
 
 The [tower study](Elephant.md) and [Southwark streets](BoroughDepth.md) describe the extent of the reconstruction. The complete model passed checks at 41 landmark positions, 801 street positions and on 6,560 flight routes. Geometry and clearance checks cannot establish photographic accuracy or predict interactive performance on another Mac.
